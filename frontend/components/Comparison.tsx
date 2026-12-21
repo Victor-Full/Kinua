@@ -170,6 +170,8 @@ export default function Comparison({ history }: { history: Assessment[] }) {
                       Avaliação {i ? "B" : "A"} · {item.assessment.status}
                     </h3>
                     {item.analysis.media.mime.startsWith("video/") ? (
+                      // Vídeo clínico sem áudio: não há fala a legendar.
+                      // eslint-disable-next-line jsx-a11y/media-has-caption
                       <video
                         controls
                         src={"/api/media/" + item.analysis.media_id}

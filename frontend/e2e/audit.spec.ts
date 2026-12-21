@@ -38,9 +38,15 @@ test("patient create edit reopen and preserved optional fields", async ({
     "111111",
   );
   await page.getByLabel("Telefone", { exact: true }).fill("222222");
+  // Recarregar antes da resposta cancelaria o PATCH em máquinas lentas.
+  const saved = page.waitForResponse(
+    (r) =>
+      r.request().method() === "PATCH" && r.url().includes("/api/patients/"),
+  );
   await page
     .getByRole("button", { name: "Salvar paciente", exact: true })
     .click();
+  expect((await saved).ok()).toBe(true);
   await page.reload();
   await page.getByRole("button", { name: "Pacientes", exact: true }).click();
   await page
