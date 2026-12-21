@@ -25,7 +25,7 @@ export default function ProtocolCatalog({
   const { data: catalog, error: catalogError } = useApiQuery(
     queries.protocols(),
   );
-  const { data: pending = [], error: pendingError } = useApiQuery(
+  const { data: pending, error: pendingError } = useApiQuery(
     queries.pendingProtocols(),
   );
   const start = useApiMutation((versionId: string) =>
@@ -89,41 +89,44 @@ export default function ProtocolCatalog({
           </p>
         )}
       </section>
-      <section className="panel">
-        <h2>Protocolos em andamento</h2>
-        {pending.length ? (
-          <DataTable
-            label="Protocolos em andamento"
-            columns={["Paciente", "Protocolo", "Progresso", "Retomar"]}
-          >
-            {pending.map((p) => (
-              <tr key={p.assessment.id}>
-                <td>{p.patient_name}</td>
-                <td>
-                  {p.name} · {p.version}
-                </td>
-                <td>
-                  {p.completed_steps}/{p.total_steps}
-                </td>
-                <td>
-                  <Button
-                    variant="text"
+      {/* Só depois do catálogo: antes, este painel pularia de lugar. */}
+      {pending && (catalog || catalogError) && (
+        <section className="panel">
+          <h2>Protocolos em andamento</h2>
+          {pending.length ? (
+            <DataTable
+              label="Protocolos em andamento"
+              columns={["Paciente", "Protocolo", "Progresso", "Retomar"]}
+            >
+              {pending.map((p) => (
+                <tr key={p.assessment.id}>
+                  <td>{p.patient_name}</td>
+                  <td>
+                    {p.name} · {p.version}
+                  </td>
+                  <td>
+                    {p.completed_steps}/{p.total_steps}
+                  </td>
+                  <td>
+                    <Button
+                      variant="text"
 
-                    onClick={() => onOpen(p.assessment.id)}
-                  >
-                    Continuar
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </DataTable>
-        ) : (
-          <EmptyState
-            title="Nenhum roteiro pendente"
-            description="Os protocolos iniciados poderão ser retomados aqui."
-          />
-        )}
-      </section>
+                      onClick={() => onOpen(p.assessment.id)}
+                    >
+                      Continuar
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </DataTable>
+          ) : (
+            <EmptyState
+              title="Nenhum roteiro pendente"
+              description="Os protocolos iniciados poderão ser retomados aqui."
+            />
+          )}
+        </section>
+      )}
     </>
   );
 }

@@ -78,13 +78,14 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: npm ci
         working-directory: frontend
-      - run: npx playwright install --with-deps chrome
+      - run: npx playwright install --with-deps chrome firefox webkit
         working-directory: frontend
       - name: Stack sintética + Playwright
         run: frontend/scripts/e2e-stack.sh
         env:
           E2E_DATABASE_URL: postgresql+psycopg://test:test-only-password@127.0.0.1:5432/kinua_e2e
           E2E_PYTHON: python
+          E2E_ALL_BROWSERS: "1"
           E2E_WORKDIR: ${{ runner.temp }}/kinua-e2e
       - if: failure()
         uses: actions/upload-artifact@v7

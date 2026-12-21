@@ -7,6 +7,9 @@
 # Uso local:
 #   E2E_DATABASE_URL=postgresql+psycopg://user:senha@127.0.0.1:5432/kinua_e2e \
 #     frontend/scripts/e2e-stack.sh [argumentos do playwright]
+#
+# E2E_ALL_BROWSERS=1 roda também Firefox, iPhone, iPad e Android (é o que o CI faz).
+# Precisa de: npx playwright install --with-deps chrome firefox webkit
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -99,11 +102,17 @@ E2E_BACKEND="$ROOT/backend" \
 E2E_DEMO_DATABASE="$E2E_DATABASE_URL" \
 E2E_DEMO_STORAGE="$WORK/demo-media" \
   bash -c '
-    if [ "$#" -gt 0 ]; then exec npx playwright test "$@"; fi
+    if [ "$#" -gt 0 ]; then
+      # Sem projeto escolhido, só o Chrome, que roda a suíte inteira.
+      case " $* " in *" --project"*) ;; *) set -- --project=chrome "$@" ;; esac
+      exec npx playwright test "$@"
+    fi
     # demo.spec conta as clínicas demo do banco; precisa rodar antes de
     # demo-auth.spec, que cria outras clínicas demo no mesmo banco sintético.
-    npx playwright test e2e/demo.spec.ts &&
-      npx playwright test --grep-invert "isolated demo seed"
+    npx playwright test --project=chrome e2e/demo.spec.ts &&
+      npx playwright test --project=chrome --grep-invert "isolated demo seed" &&
+      { [ "${E2E_ALL_BROWSERS:-0}" != "1" ] ||
+        npx playwright test --project=firefox --project=iphone --project=ipad --project=android; }
   ' _ "$@" || status=$?
 
 if [ "$status" -ne 0 ]; then
