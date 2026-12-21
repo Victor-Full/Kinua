@@ -1,27 +1,14 @@
 "use client";
-import { useState, useEffect } from "react";
 import { UserAccess } from "./PlatformAdmin";
-import { api } from "@/engines/http/client";
-import { errorMessage } from "@/engines/http/errors";
 import { formatDateTime } from "@/engines/domain/formatters";
-type User = { id: string; name: string; email: string; role: string };
+import type { User } from "@/engines/api/types";
+import { useApiQuery } from "@/shared/hooks/useApiQuery";
+import { queries } from "@/shared/api/queries";
 export default function SettingsView({ user }: { user: User }) {
-  const [audits, setAudits] = useState<
-      { id: string; action: string; created_at: string; resource_id: string }[]
-    >([]),
-    [error, setError] = useState("");
-  async function load() {
-    if (user.role === "admin") {
-      try {
-        setAudits(await api<typeof audits>("/admin/audit"));
-      } catch (e) {
-        setError(errorMessage(e));
-      }
-    }
-  }
-  useEffect(() => {
-    void load();
-  }, []);
+  const { data: audits = [], error } = useApiQuery({
+    ...queries.clinicAudit(),
+    enabled: user.role === "admin",
+  });
   return (
     <>
       <section className="panel">

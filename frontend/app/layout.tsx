@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./brand.css";
 import "./protocols.css";
+import AppProviders from "@/shared/providers/AppProviders";
 import localFont from "next/font/local";
 const manrope = localFont({
   src: "../public/brand/fonts/Manrope-Variable.ttf",
@@ -31,7 +32,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className={manrope.variable}>
-      <body>{children}</body>
+      <body>
+        <AppProviders>{children}</AppProviders>
+      </body>
     </html>
   );
 }

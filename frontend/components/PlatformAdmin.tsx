@@ -1,7 +1,7 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { api, patch, post } from "@/engines/http/client";
-import { errorMessage } from "@/engines/http/errors";
+import { useState } from "react";
+import { keepPreviousData } from "@tanstack/react-query";
+import { kinua } from "@/engines/api/endpoints";
 import {
   planLabels,
   roleLabels,
@@ -10,36 +10,18 @@ import {
 import { formatDateTime } from "@/engines/domain/formatters";
 import { toDatetimeLocal, toUtcIso } from "@/engines/domain/datetime";
 import KinuaLogo from "./brand/KinuaLogo";
-type Access = {
-  expires_at: string | null;
-  allowed: boolean;
-  code: string | null;
-  days_remaining: number | null;
-};
-type Clinic = {
-  is_demo: boolean;
-  id: string;
-  name: string;
-  is_active: boolean;
-  plan_code: string;
-  subscription_status: string;
-  access_starts_at: string | null;
-  access_expires_at: string | null;
-  max_users: number | null;
-  access: Access;
-};
-type Member = {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  clinic_id: string;
-  is_active: boolean;
-  access_starts_at: string | null;
-  access_expires_at: string | null;
-  last_login_at: string | null;
-  access: Access;
-};
+import { formNumber, formText } from "@/engines/domain/form";
+import type {
+  Access,
+  Clinic,
+  ClinicPatch,
+  Member,
+  UserCreate,
+} from "@/engines/api/types";
+import { useApiAction } from "@/shared/hooks/useApiMutation";
+import { useApiQuery } from "@/shared/hooks/useApiQuery";
+import { useDebounced } from "@/shared/hooks/useDebounced";
+import { queries } from "@/shared/api/queries";
 const dateLabel = (v: string | null) =>
   v ? formatDateTime(v) : "Sem expiração";
 const inputDate = toDatetimeLocal;
@@ -82,75 +64,59 @@ export function UserAccess({
   platform?: boolean;
   clinics?: Clinic[];
 }) {
-  const base = platform ? "/platform/users" : "/admin/users";
-  const [members, setMembers] = useState<Member[]>([]),
-    [selected, setSelected] = useState<Member | null>(null),
+  const scope = platform ? "platform" : "clinic";
+  const [selected, setSelected] = useState<Member | null>(null),
     [q, setQ] = useState(""),
     [clinic, setClinic] = useState(""),
     [status, setStatus] = useState(""),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
     [message, setMessage] = useState("");
-  const load = useCallback(async () => {
-    setBusy(true);
-    try {
-      setMembers(
-        await api<Member[]>(
-          base + "?" + new URLSearchParams({ q, clinic_id: clinic, status }),
-        ),
-      );
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }, [base, q, clinic, status]);
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 200);
-    return () => clearTimeout(timer);
-  }, [load]);
+  const filter = useDebounced({ q, clinic_id: clinic, status }, 200);
+  const list = useApiQuery({
+    ...queries.members(scope, filter),
+    placeholderData: keepPreviousData,
+  });
+  const action = useApiAction({ invalidates: [["members"], ["platform"]] });
+  const members = list.data ?? [],
+    busy = action.busy || list.refreshing,
+    error = action.error || list.error;
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
-    setBusy(true);
-    setError("");
+    const is_active = formText(f, "is_active") === "true";
     setMessage("");
-    try {
-      if (selected) {
-        if (
-          f.get("is_active") === "false" &&
-          !window.confirm("Suspender este usuário e encerrar suas sessões?")
-        )
-          return;
-        await patch(base + "/" + selected.id, {
-          role: f.get("role"),
-          is_active: f.get("is_active") === "true",
-          access_starts_at: iso(f.get("access_starts_at")),
-          access_expires_at: iso(f.get("access_expires_at")),
-          suspension_reason: f.get("suspension_reason") || null,
+    if (
+      selected &&
+      !is_active &&
+      !window.confirm("Suspender este usuário e encerrar suas sessões?")
+    )
+      return;
+    const saved = await action.run(async () => {
+      const access = {
+        role: formText<NonNullable<UserCreate["role"]>>(f, "role"),
+        access_starts_at: iso(f.get("access_starts_at")),
+        access_expires_at: iso(f.get("access_expires_at")),
+      };
+      if (selected)
+        await kinua.updateMember(scope, selected.id, {
+          ...access,
+          is_active,
+          suspension_reason: formText(f, "suspension_reason") || null,
         });
-      } else {
-        await post(base, {
-          name: f.get("name"),
-          email: f.get("email"),
-          password: f.get("password"),
-          role: f.get("role"),
+      else
+        await kinua.createMember(scope, {
+          ...access,
+          name: formText(f, "name"),
+          email: formText(f, "email"),
+          password: formText(f, "password"),
           is_active: true,
-          access_starts_at: iso(f.get("access_starts_at")),
-          access_expires_at: iso(f.get("access_expires_at")),
-          ...(platform ? { clinic_id: f.get("clinic_id") } : {}),
+          ...(platform ? { clinic_id: formText(f, "clinic_id") } : {}),
         });
-      }
-      setSelected(null);
-      form.reset();
-      setMessage("Acesso salvo.");
-      await load();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    });
+    if (!saved) return;
+    setSelected(null);
+    form.reset();
+    setMessage("Acesso salvo.");
   }
   return (
     <section className="panel">
@@ -348,56 +314,41 @@ export default function PlatformAdmin({
   onLogout: () => Promise<void>;
 }) {
   const [tab, setTab] = useState("Visão geral"),
-    [clinics, setClinics] = useState<Clinic[]>([]),
-    [stats, setStats] = useState<Record<string, number>>({}),
-    [logs, setLogs] = useState<
-      {
-        id: string;
-        action: string;
-        actor_id: string;
-        resource_id: string;
-        created_at: string;
-        changes: unknown;
-      }[]
-    >([]),
     [selected, setSelected] = useState<Clinic | null>(null),
     [q, setQ] = useState(""),
     [tenantMode, setTenantMode] = useState("all"),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
     [message, setMessage] = useState("");
-  const load = useCallback(async () => {
-    setBusy(true);
-    try {
-      const [c, s, a] = await Promise.all([
-        api<Clinic[]>("/platform/clinics"),
-        api<Record<string, number>>("/platform/dashboard"),
-        api<typeof logs>("/platform/audit"),
-      ]);
-      setClinics(c);
-      setStats(s);
-      setLogs(a);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const clinicList = useApiQuery(queries.clinics()),
+    statsQuery = useApiQuery(queries.platformStats()),
+    audit = useApiQuery(queries.platformAudit());
+  const action = useApiAction({ invalidates: [["platform"], ["members"]] });
+  const clinics = clinicList.data ?? [],
+    stats = statsQuery.data ?? {},
+    logs = audit.data ?? [];
+  const busy =
+      action.busy ||
+      clinicList.refreshing ||
+      statsQuery.refreshing ||
+      audit.refreshing,
+    error = action.error || clinicList.error || statsQuery.error || audit.error;
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    const subscription_status = formText<
+      NonNullable<ClinicPatch["subscription_status"]>
+    >(f, "subscription_status");
     const body = {
-      name: f.get("name"),
-      plan_code: f.get("plan_code"),
-      subscription_status: f.get("subscription_status"),
-      is_active: f.get("subscription_status") !== "suspended",
+      name: formText(f, "name"),
+      plan_code: formText<NonNullable<ClinicPatch["plan_code"]>>(
+        f,
+        "plan_code",
+      ),
+      subscription_status,
+      is_active: subscription_status !== "suspended",
       access_starts_at: iso(f.get("access_starts_at")),
       access_expires_at: iso(f.get("access_expires_at")),
-      max_users: f.get("max_users") ? Number(f.get("max_users")) : null,
-      suspension_reason: f.get("suspension_reason") || null,
+      max_users: formNumber(f, "max_users"),
+      suspension_reason: formText(f, "suspension_reason") || null,
     };
     if (
       body.subscription_status === "suspended" &&
@@ -405,24 +356,14 @@ export default function PlatformAdmin({
     )
       return;
     await mutate(async () => {
-      if (selected) await patch("/platform/clinics/" + selected.id, body);
-      else await post("/platform/clinics", body);
+      if (selected) await kinua.updateClinic(selected.id, body);
+      else await kinua.createClinic(body);
       setSelected(null);
     });
   }
-  async function mutate(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError("");
+  async function mutate(task: () => Promise<unknown>) {
     setMessage("");
-    try {
-      await action();
-      setMessage("Alteração salva.");
-      await load();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    if (await action.run(task)) setMessage("Alteração salva.");
   }
   const labels: Record<string, string> = {
     clinics: "Todas as clínicas",
@@ -444,10 +385,7 @@ export default function PlatformAdmin({
           <span className="eyebrow">ADMINISTRAÇÃO DA PLATAFORMA</span>
           <h1>Gestão de acessos</h1>
         </div>
-        <button
-          className="secondary"
-          onClick={() => void onLogout().catch((e) => setError(e.message))}
-        >
+        <button className="secondary" onClick={() => void action.run(onLogout)}>
           Sair
         </button>
       </header>
@@ -573,27 +511,26 @@ export default function PlatformAdmin({
                   disabled={busy}
                   onClick={() =>
                     void mutate(async () => {
-                      const c = await post<Clinic>(
-                        "/platform/clinics/" + selected.id + "/extend",
-                        { days: 7, trial: true },
-                      );
+                      const c = await kinua.extendClinic(selected.id, {
+                        days: 7,
+                        trial: true,
+                      });
                       setSelected(c);
                     })
                   }
                 >
                   Teste 7 dias
                 </button>
-                {[7, 30, 90, 365].map((days) => (
+                {([7, 30, 90, 365] as const).map((days) => (
                   <button
                     className="secondary"
                     disabled={busy}
                     key={days}
                     onClick={() =>
                       void mutate(async () => {
-                        const c = await post<Clinic>(
-                          "/platform/clinics/" + selected.id + "/extend",
-                          { days },
-                        );
+                        const c = await kinua.extendClinic(selected.id, {
+                          days,
+                        });
                         setSelected(c);
                       })
                     }
@@ -606,7 +543,7 @@ export default function PlatformAdmin({
                   disabled={busy}
                   onClick={() =>
                     void mutate(async () => {
-                      await patch("/platform/clinics/" + selected.id, {
+                      await kinua.updateClinic(selected.id, {
                         access_expires_at: null,
                         access_starts_at: null,
                         subscription_status: "active",

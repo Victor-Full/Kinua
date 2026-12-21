@@ -27,6 +27,11 @@ jobs:
         working-directory: backend
         env:
           DATABASE_URL: postgresql+psycopg://test:test-only-password@127.0.0.1:5432/biometria_test
+      - name: Contrato OpenAPI do frontend está atualizado
+        run: python scripts/export_openapi.py --check
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://test:test-only-password@127.0.0.1:5432/biometria_test
   frontend:
     runs-on: ubuntu-latest
     steps:
@@ -40,7 +45,7 @@ jobs:
         working-directory: frontend
       - run: npm run audit
         working-directory: frontend
-      - run: npm run prepare:vision && npm run typecheck && npm run lint && npm test && npm run build
+      - run: npm run contract:check && npm run prepare:vision && npm run typecheck && npm run lint && npm test && npm run build
         working-directory: frontend
 
   e2e:

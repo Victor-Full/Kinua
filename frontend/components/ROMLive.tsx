@@ -1,18 +1,21 @@
 "use client";
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { MediaPipePoseProvider } from "@/vision/provider";
-import { drawSkeleton } from "@/vision/draw";
-import { post } from "@/engines/http/client";
+import { useState, type RefObject } from "react";
+import { kinua } from "@/engines/api/endpoints";
 import { errorMessage } from "@/engines/http/errors";
 import { sideLabels } from "@/engines/domain/labels";
 import { formatDegrees, formatPercent } from "@/engines/domain/formatters";
-import type { Measurement } from "@/engines/api/types";
-import type { ROMDefinition } from "@/engines/api/protocols";
+import type {
+  Measurement,
+  ROMDefinition,
+  ROMPreviewInput,
+} from "@/engines/api/types";
+import { frameBrightness } from "@/shared/media/frame";
+import { usePoseLoop } from "@/shared/hooks/usePoseLoop";
 
+/** Prévia durante a gravação: montar inicia, desmontar encerra. */
 export default function ROMLive({
   video,
   canvas,
-  active,
   config,
   side,
   view,
@@ -20,98 +23,54 @@ export default function ROMLive({
 }: {
   video: RefObject<HTMLVideoElement | null>;
   canvas: RefObject<HTMLCanvasElement | null>;
-  active: boolean;
   config: ROMDefinition;
-  side: string;
-  view: string;
+  side: ROMPreviewInput["side"];
+  view: ROMPreviewInput["view"];
   confirmed: boolean;
 }) {
   const [measures, setMeasures] = useState<Measurement[]>([]),
+    [maxima, setMaxima] = useState<Record<string, number>>({}),
     [error, setError] = useState(""),
     [messages, setMessages] = useState<string[]>([]);
-  const maxima = useRef<Record<string, number>>({});
-  useEffect(() => {
-    if (!active) {
-      setMeasures([]);
-      return;
-    }
-    let stopped = false,
-      processing = false;
-    maxima.current = {};
-    setError("");
-    const detector = new MediaPipePoseProvider();
-    const timer = setInterval(async () => {
-      const v = video.current;
-      if (stopped || processing || !v || v.readyState < 2) return;
-      processing = true;
-      try {
-        const pose = await detector.detect(await createImageBitmap(v));
-        if (stopped) return;
-        if (canvas.current)
-          drawSkeleton(
-            canvas.current,
-            pose.landmarks,
-            v.videoWidth,
-            v.videoHeight,
-          );
-        if (!confirmed) {
-          setMessages(["Confirme o plano e o nivelamento antes de medir."]);
-          setMeasures([]);
-          return;
-        }
-        const sample = document.createElement("canvas");
-        sample.width = 16;
-        sample.height = 16;
-        const ctx = sample.getContext("2d")!;
-        ctx.drawImage(v, 0, 0, 16, 16);
-        const pixels = ctx.getImageData(0, 0, 16, 16).data;
-        let sum = 0;
-        for (let i = 0; i < pixels.length; i += 4)
-          sum +=
-            0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
-        const data = await post<{
-          measurements: Measurement[];
-          quality: { messages: string[] };
-        }>("/rom/preview", {
-          movement: config.movement,
-          side,
-          view,
-          landmarks: pose.landmarks,
-          width: v.videoWidth,
-          height: v.videoHeight,
-          brightness: sum / (256 * 255),
-          plane_confirmed: true,
-        });
-        if (stopped) return;
-        for (const m of data.measurements)
-          if (m.value !== null)
-            maxima.current[m.key] = Math.max(
-              maxima.current[m.key] ?? m.value,
-              m.value,
-            );
-        setMeasures(data.measurements);
-        setMessages(data.quality.messages);
-        setError("");
-      } catch (e) {
-        if (!stopped) {
-          setError(errorMessage(e));
-          setMeasures([]);
-          if (canvas.current) {
-            const ctx = canvas.current.getContext("2d");
-            ctx?.clearRect(0, 0, canvas.current.width, canvas.current.height);
-          }
-        }
-      } finally {
-        processing = false;
+  usePoseLoop({
+    video,
+    canvas,
+    active: true,
+    fps: 3,
+    async onPose(pose, source, isCurrent) {
+      if (!confirmed) {
+        setMessages(["Confirme o plano e o nivelamento antes de medir."]);
+        setMeasures([]);
+        return;
       }
-    }, 333);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-      detector.close();
-    };
-  }, [active, config, side, view, confirmed, video, canvas]);
-  if (!active) return null;
+      const data = await kinua.previewROM({
+        movement: config.movement,
+        side,
+        view,
+        landmarks: pose.landmarks,
+        width: source.videoWidth,
+        height: source.videoHeight,
+        brightness: frameBrightness(source),
+        plane_confirmed: true,
+      });
+      if (!isCurrent()) return;
+      setMaxima((current) => {
+        const next = { ...current };
+        for (const { key, value } of data.measurements)
+          if (value !== null) next[key] = Math.max(next[key] ?? value, value);
+        return next;
+      });
+      setMeasures(data.measurements);
+      setMessages(data.quality.messages);
+      setError("");
+    },
+    onError(reason) {
+      setError(errorMessage(reason));
+      setMeasures([]);
+      const c = canvas.current;
+      c?.getContext("2d")?.clearRect(0, 0, c.width, c.height);
+    },
+  });
   return (
     <div className="rom-live">
       <span className="eyebrow">ROM AO VIVO · PRÉVIA</span>
@@ -123,7 +82,7 @@ export default function ROMLive({
               {formatDegrees(m.value, "Indisponível")}
             </strong>
             <p className="small">
-              Máximo na prévia: {maxima.current[m.key]?.toFixed(1) ?? "—"}° ·
+              Máximo na prévia: {maxima[m.key]?.toFixed(1) ?? "—"}° ·
               visibilidade {formatPercent(m.confidence)}
             </p>
           </div>

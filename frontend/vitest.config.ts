@@ -4,10 +4,11 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      include: ["engines/**/*.ts"],
+      include: ["engines/**/*.ts", "shared/**/*.{ts,tsx}"],
+      exclude: ["**/*.gen.ts"],
       reporter: ["text"],
       thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
     },

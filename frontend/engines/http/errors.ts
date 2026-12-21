@@ -29,3 +29,16 @@ export function messageFromDetail(
     return "Acesso indisponível. Consulte o administrador.";
   return fallback;
 }
+
+/** O servidor respondeu com sucesso, mas fora do formato combinado. */
+export class ContractError extends Error {
+  constructor(
+    readonly path: string,
+    readonly fields: string[],
+  ) {
+    super(
+      "O servidor respondeu em um formato inesperado. Atualize a página e, se continuar, avise o suporte.",
+    );
+    this.name = "ContractError";
+  }
+}

@@ -1,7 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { api, post } from "@/engines/http/client";
-import { errorMessage } from "@/engines/http/errors";
+import { useState } from "react";
+import { kinua } from "@/engines/api/endpoints";
 import { sideLabels } from "@/engines/domain/labels";
 import {
   formatDate,
@@ -10,8 +9,15 @@ import {
   formatDegrees,
   formatPercent,
 } from "@/engines/domain/formatters";
-import type { Patient, Analysis } from "@/engines/api/types";
-import type { ROMDefinition, ROMRecord } from "@/engines/api/protocols";
+import type {
+  Analysis,
+  Patient,
+  ROMHistoryRecord,
+  ROMStart,
+} from "@/engines/api/types";
+import { useApiMutation } from "@/shared/hooks/useApiMutation";
+import { useApiQuery } from "@/shared/hooks/useApiQuery";
+import { queries } from "@/shared/api/queries";
 import EmptyState from "./ui/EmptyState";
 
 export function ROMLauncher({
@@ -23,34 +29,15 @@ export function ROMLauncher({
   patientId?: string;
   onOpen: (id: string) => void;
 }) {
-  const [definitions, setDefinitions] = useState<ROMDefinition[]>([]),
-    [patient, setPatient] = useState(patientId || patients[0]?.id || ""),
+  const [patient, setPatient] = useState(patientId || patients[0]?.id || ""),
     [movement, setMovement] = useState("shoulder_flexion"),
-    [side, setSide] = useState("right"),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  useEffect(() => {
-    api<ROMDefinition[]>("/rom/movements")
-      .then(setDefinitions)
-      .catch((e) => setError(e.message));
-  }, []);
+    [side, setSide] = useState<NonNullable<ROMStart["side"]>>("right");
+  const { data: definitions = [], error: movementsError } = useApiQuery(
+    queries.romMovements(),
+  );
   const config = definitions.find((d) => d.movement === movement);
-  async function start() {
-    setBusy(true);
-    setError("");
-    try {
-      const r = await post<{ assessment_id: string }>("/rom/assessments", {
-        patient_id: patient,
-        movement,
-        side,
-      });
-      onOpen(r.assessment_id);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const start = useApiMutation(kinua.startROM);
+  const error = start.error || movementsError;
   return (
     <>
       <section className="panel">
@@ -93,7 +80,10 @@ export function ROMLauncher({
           </label>
           <label>
             Lado do ROM
-            <select value={side} onChange={(e) => setSide(e.target.value)}>
+            <select
+              value={side}
+              onChange={(e) => setSide(e.target.value as typeof side)}
+            >
               <option value="right">Direito</option>
               <option value="left">Esquerdo</option>
               {config?.plane === "frontal" && (
@@ -140,7 +130,14 @@ export function ROMLauncher({
             {error}
           </p>
         )}
-        <button disabled={busy || !patient || !config} onClick={start}>
+        <button
+          disabled={start.busy || !patient || !config}
+          onClick={() =>
+            start.run({ patient_id: patient, movement, side }, (r) =>
+              onOpen(r.assessment_id),
+            )
+          }
+        >
           Iniciar avaliação ROM
         </button>
         {!patients.length && (
@@ -177,7 +174,7 @@ export function ROMSummary({
       <div className="rom-value-grid">
         {records.map((r) => {
           const current =
-            analysis.frames[frame]?.measurements?.values[r.side + "_rom"];
+            analysis.frames[frame]?.measurements?.values?.[r.side + "_rom"];
           return (
             <article key={r.id}>
               <span>{sideLabels[r.side]}</span>
@@ -219,8 +216,8 @@ export function ROMSummary({
       </div>
       {records.length === 2 &&
         (() => {
-          const left = analysis.frames[frame]?.measurements?.values.left_rom,
-            right = analysis.frames[frame]?.measurements?.values.right_rom;
+          const left = analysis.frames[frame]?.measurements?.values?.left_rom,
+            right = analysis.frames[frame]?.measurements?.values?.right_rom;
           return (
             <p>
               Diferença absoluta D/E neste frame:{" "}
@@ -248,31 +245,15 @@ export function ROMHistory({
   patientId: string;
   onOpen: (id: string) => void;
 }) {
-  const [rows, setRows] = useState<ROMRecord[]>([]),
-    [definitions, setDefinitions] = useState<ROMDefinition[]>([]),
-    [error, setError] = useState(""),
-    [movement, setMovement] = useState(""),
+  const history = useApiQuery(queries.patientROM(patientId)),
+    movements = useApiQuery(queries.romMovements());
+  const [chosen, setMovement] = useState(""),
     [side, setSide] = useState("right");
-  useEffect(() => {
-    let gone = false;
-    Promise.all([
-      api<ROMRecord[]>(`/patients/${patientId}/rom`),
-      api<ROMDefinition[]>("/rom/movements"),
-    ])
-      .then(([r, d]) => {
-        if (!gone) {
-          setRows(r);
-          setDefinitions(d);
-          setMovement(r.at(-1)?.movement || "knee_flexion");
-        }
-      })
-      .catch((e) => {
-        if (!gone) setError(e.message);
-      });
-    return () => {
-      gone = true;
-    };
-  }, [patientId]);
+  const rows = history.data ?? [],
+    definitions = movements.data ?? [],
+    error = history.error || movements.error;
+  // Sem escolha do usuário, mostra o movimento medido por último.
+  const movement = chosen || rows.at(-1)?.movement || "knee_flexion";
   const filtered = rows.filter(
       (r) => r.movement === movement && r.side === side,
     ),
@@ -291,7 +272,7 @@ export function ROMHistory({
     high = Math.max(...series.map((r) => r.peak_value), 1),
     span = Math.max(1, high - low);
   const x = (i: number) => 40 + (i / Math.max(1, series.length - 1)) * 600,
-    y = (r: ROMRecord) => 155 - ((r.peak_value - low) / span) * 120;
+    y = (r: ROMHistoryRecord) => 155 - ((r.peak_value - low) / span) * 120;
   return (
     <section className="panel">
       <span className="eyebrow">HISTÓRICO ROM</span>

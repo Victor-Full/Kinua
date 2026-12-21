@@ -20,6 +20,14 @@ BASE_URL="http://127.0.0.1:${FRONTEND_PORT}"
 PASSWORD="${E2E_PASSWORD:-E2e-$(openssl rand -hex 12)}"
 PLATFORM_PASSWORD="${E2E_PLATFORM_PASSWORD:-E2e-$(openssl rand -hex 12)}"
 
+# Um servidor antigo na porta faria os testes rodarem contra o código errado.
+for port in "$BACKEND_PORT" "$FRONTEND_PORT"; do
+  if (exec 3<> "/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+    echo "Porta $port já está em uso. Encerre o processo antes de rodar."
+    exit 1
+  fi
+done
+
 mkdir -p "$WORK/media" "$WORK/demo-media" "$WORK/logs"
 PIDS=()
 cleanup() {
@@ -65,7 +73,7 @@ if [ "${E2E_SKIP_BUILD:-0}" != "1" ]; then
   npm run prepare:vision
   BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" npm run build
 fi
-BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" PORT="$FRONTEND_PORT" npm run start \
+BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" PORT="$FRONTEND_PORT" node scripts/start.mjs \
   > "$WORK/logs/frontend.log" 2>&1 &
 PIDS+=($!)
 

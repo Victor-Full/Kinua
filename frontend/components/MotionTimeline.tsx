@@ -30,9 +30,11 @@ export default function MotionTimeline({
   const measurable = analysis.measurements.filter((m) => m.value !== null);
   const frames = analysis.frames;
   const [key, setKey] = useState(
-    measurable.some((m) => m.key === analysis.motion?.signal)
-      ? analysis.motion!.signal
-      : measurable[0]?.key || "",
+    () =>
+      (
+        measurable.find((m) => m.key === analysis.motion?.signal) ??
+        measurable[0]
+      )?.key ?? "",
   );
   const metric = analysis.measurements.find((m) => m.key === key);
   const frame = frames[selected] || frames[0],
@@ -86,7 +88,7 @@ export default function MotionTimeline({
       ? key.replace("right_", "left_")
       : null;
   const values = (metricKey: string) =>
-    frames.map((f) => f.measurements?.values[metricKey] ?? null);
+    frames.map((f) => f.measurements?.values?.[metricKey] ?? null);
   const primary = values(key),
     secondary = partner ? values(partner) : [];
   const all = [...primary, ...secondary].filter((v): v is number => v !== null);
@@ -136,7 +138,7 @@ export default function MotionTimeline({
         </div>
         {!analysis.motion?.rom && (
           <span className="badge">
-            {analysis.motion?.phase_detection.cycles.filter((c) => c.complete)
+            {analysis.motion?.phase_detection?.cycles.filter((c) => c.complete)
               .length || 0}{" "}
             ciclos completos · experimental
           </span>
@@ -179,8 +181,8 @@ export default function MotionTimeline({
           </div>
           <p className="small muted">
             Variação temporal:{" "}
-            {frame.measurements?.velocity[key] != null
-              ? `${frame.measurements.velocity[key]!.toFixed(2)} ${metric?.unit}/s`
+            {frame.measurements?.velocity?.[key] != null
+              ? `${frame.measurements.velocity[key].toFixed(2)} ${metric?.unit}/s`
               : "indisponível nesta amostra"}
           </p>
           {partner &&
@@ -281,7 +283,7 @@ export default function MotionTimeline({
         </text>
       </svg>
       <div className="button-row">
-        {analysis.motion?.phase_detection.events.map((event, i) => (
+        {analysis.motion?.phase_detection?.events.map((event, i) => (
           <button
             className="secondary"
             key={i}

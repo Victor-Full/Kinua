@@ -1,0 +1,148 @@
+import * as z from "zod/mini";
+import { api, apiBlob, patch, post, upload } from "../http/client";
+import { parseResponse } from "./contract";
+import * as s from "./schemas";
+import type {
+  AnalyzeInput,
+  AssessmentInput,
+  AssessmentUpdate,
+  CaptureStart,
+  ClinicCreate,
+  ClinicExtension,
+  ClinicPatch,
+  LoginInput,
+  PatientInput,
+  PatientUpdate,
+  ReviewInput,
+  ROMPreviewInput,
+  ROMStart,
+  StepUpdate,
+  UserCreate,
+  UserPatch,
+  VideoJobInput,
+} from "./types";
+
+type Schema = z.ZodMiniType;
+
+const read = async <S extends Schema>(schema: S, path: string) =>
+  parseResponse(schema, await api(path), path);
+const create = async <S extends Schema>(
+  schema: S,
+  path: string,
+  body: unknown = {},
+) => parseResponse(schema, await post(path, body), path);
+const change = async <S extends Schema>(
+  schema: S,
+  path: string,
+  body: unknown,
+) => parseResponse(schema, await patch(path, body), path);
+
+function sendFile(path: string, file: Blob, name: string, view: string) {
+  const form = new FormData();
+  form.append("file", file, name);
+  form.append("view", view);
+  return upload(path, form).then((data) =>
+    parseResponse(s.idSchema, data, path),
+  );
+}
+
+export type MemberScope = "clinic" | "platform";
+export type MemberFilter = { q: string; clinic_id: string; status: string };
+const membersPath = (scope: MemberScope) =>
+  scope === "platform" ? "/platform/users" : "/admin/users";
+
+/** Todas as operações do backend usadas pelo app, em um lugar só. */
+export const kinua = {
+  login: (body: LoginInput) => create(s.ignoredSchema, "/auth/login", body),
+  logout: () => create(s.ignoredSchema, "/auth/logout"),
+  me: () => read(s.userSchema, "/auth/me"),
+  dashboard: () => read(s.dashboardSchema, "/dashboard"),
+
+  patients: () => read(z.array(s.patientSchema), "/patients"),
+  createPatient: (body: PatientInput) =>
+    create(s.patientSchema, "/patients", body),
+  updatePatient: (id: string, body: PatientUpdate) =>
+    change(s.patientSchema, `/patients/${id}`, body),
+  patientAssessments: (id: string) =>
+    read(z.array(s.assessmentSummarySchema), `/patients/${id}/assessments`),
+  patientROM: (id: string) =>
+    read(z.array(s.romHistoryRecordSchema), `/patients/${id}/rom`),
+
+  assessment: (id: string) => read(s.assessmentSchema, `/assessments/${id}`),
+  createAssessment: (body: AssessmentInput) =>
+    create(s.assessmentSummarySchema, "/assessments", body),
+  updateAssessment: (id: string, body: AssessmentUpdate) =>
+    change(s.assessmentSchema, `/assessments/${id}`, body),
+  analysisSeries: (id: string) =>
+    read(z.array(s.frameSchema), `/analyses/${id}/series`),
+  reviewFinding: (id: string, body: ReviewInput) =>
+    create(s.ignoredSchema, `/findings/${id}/review`, body),
+  compare: (a: string, b: string) =>
+    read(s.comparisonSchema, `/comparisons?${new URLSearchParams({ a, b })}`),
+
+  uploadPhoto: (id: string, photo: Blob, view: string) =>
+    sendFile(`/assessments/${id}/media`, photo, "capture.jpg", view),
+  uploadVideo: (id: string, video: File, view: string) =>
+    sendFile(`/assessments/${id}/videos`, video, video.name, view),
+  media: (id: string) =>
+    apiBlob(`/media/${id}`, "Falha ao carregar a captura salva."),
+  analyze: (id: string, body: AnalyzeInput) =>
+    create(s.assessmentSchema, `/assessments/${id}/analyze`, body),
+
+  jobs: (id: string) => read(z.array(s.jobSchema), `/assessments/${id}/jobs`),
+  createJob: (id: string, body: VideoJobInput) =>
+    create(s.jobSchema, `/assessments/${id}/jobs`, body),
+  cancelJob: (id: string) => create(s.ignoredSchema, `/jobs/${id}/cancel`),
+
+  protocols: () => read(s.protocolCatalogSchema, "/protocols"),
+  pendingProtocols: () =>
+    read(z.array(s.pendingProtocolSchema), "/protocols/pending"),
+  startProtocol: (patient_id: string, version_id: string) =>
+    create(s.startedSchema, "/assessment-protocols", {
+      patient_id,
+      version_id,
+    }),
+  saveStep: (id: string, step: string, body: StepUpdate) =>
+    change(
+      s.protocolRunSchema,
+      `/assessment-protocols/${id}/steps/${step}`,
+      body,
+    ),
+  captureStep: (id: string, step: string, body: CaptureStart) =>
+    create(
+      s.startedSchema,
+      `/assessment-protocols/${id}/steps/${step}/capture`,
+      body,
+    ),
+  completeProtocol: (id: string, conclusion: string) =>
+    create(s.ignoredSchema, `/assessment-protocols/${id}/complete`, {
+      conclusion,
+    }),
+
+  romMovements: () => read(z.array(s.romDefinitionSchema), "/rom/movements"),
+  startROM: (body: ROMStart) =>
+    create(s.startedSchema, "/rom/assessments", body),
+  previewROM: (body: ROMPreviewInput) =>
+    create(s.romPreviewSchema, "/rom/preview", body),
+
+  members: (scope: MemberScope, filter: MemberFilter) =>
+    read(
+      z.array(s.memberSchema),
+      `${membersPath(scope)}?${new URLSearchParams(filter)}`,
+    ),
+  createMember: (scope: MemberScope, body: UserCreate) =>
+    create(s.memberSchema, membersPath(scope), body),
+  updateMember: (scope: MemberScope, id: string, body: UserPatch) =>
+    change(s.memberSchema, `${membersPath(scope)}/${id}`, body),
+  clinicAudit: () => read(z.array(s.auditSchema), "/admin/audit"),
+
+  clinics: () => read(z.array(s.clinicSchema), "/platform/clinics"),
+  createClinic: (body: ClinicCreate) =>
+    create(s.clinicSchema, "/platform/clinics", body),
+  updateClinic: (id: string, body: ClinicPatch) =>
+    change(s.clinicSchema, `/platform/clinics/${id}`, body),
+  extendClinic: (id: string, body: ClinicExtension) =>
+    create(s.clinicSchema, `/platform/clinics/${id}/extend`, body),
+  platformStats: () => read(s.platformStatsSchema, "/platform/dashboard"),
+  platformAudit: () => read(z.array(s.auditSchema), "/platform/audit"),
+};
