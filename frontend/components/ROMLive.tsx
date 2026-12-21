@@ -2,8 +2,12 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { MediaPipePoseProvider } from "@/vision/provider";
 import { drawSkeleton } from "@/vision/draw";
-import { post, type Measurement } from "@/lib/api";
-import { sideLabels, type ROMDefinition } from "@/lib/protocols";
+import { post } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import { sideLabels } from "@/engines/domain/labels";
+import { formatDegrees, formatPercent } from "@/engines/domain/formatters";
+import type { Measurement } from "@/engines/api/types";
+import type { ROMDefinition } from "@/engines/api/protocols";
 
 export default function ROMLive({
   video,
@@ -90,7 +94,7 @@ export default function ROMLive({
         setError("");
       } catch (e) {
         if (!stopped) {
-          setError((e as Error).message);
+          setError(errorMessage(e));
           setMeasures([]);
           if (canvas.current) {
             const ctx = canvas.current.getContext("2d");
@@ -116,11 +120,11 @@ export default function ROMLive({
           <div key={m.key}>
             <strong>
               {sideLabels[m.details.side]}:{" "}
-              {m.value === null ? "Indisponível" : m.value.toFixed(1) + "°"}
+              {formatDegrees(m.value, "Indisponível")}
             </strong>
             <p className="small">
               Máximo na prévia: {maxima.current[m.key]?.toFixed(1) ?? "—"}° ·
-              visibilidade {(m.confidence * 100).toFixed(0)}%
+              visibilidade {formatPercent(m.confidence)}
             </p>
           </div>
         ))}

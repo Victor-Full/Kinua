@@ -1,3 +1,4 @@
+import { formatInteger } from "@/engines/domain/formatters";
 import type { LucideIcon } from "lucide-react";
 export default function MetricCard({
   label,
@@ -16,7 +17,7 @@ export default function MetricCard({
           <Icon size={20} aria-hidden="true" />
         </span>
       </div>
-      <strong>{value.toLocaleString("pt-BR")}</strong>
+      <strong>{formatInteger(value)}</strong>
       <span className="metric-caption">Registros da clínica</span>
     </article>
   );

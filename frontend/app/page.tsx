@@ -20,9 +20,21 @@ import {
   FileText,
 } from "lucide-react";
 import Link from "next/link";
-import { api, post, type Patient, type Assessment } from "@/lib/api";
+import { api, post } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import {
+  assessmentKindLabels,
+  assessmentStatusLabels,
+} from "@/engines/domain/labels";
+import {
+  formatCalendarDate,
+  formatDateTime,
+  formatLongDate,
+} from "@/engines/domain/formatters";
+import type { Patient, Assessment } from "@/engines/api/types";
 import PlatformAdmin from "@/components/PlatformAdmin";
-import AccessBlocked, { type AccessStatus } from "@/components/AccessBlocked";
+import AccessBlocked from "@/components/AccessBlocked";
+import { onAccessDenied, type AccessStatus } from "@/engines/session/access";
 import PatientForm from "@/components/PatientForm";
 import Capture from "@/components/Capture";
 import VideoCapture from "@/components/VideoCapture";
@@ -51,18 +63,6 @@ type Dashboard = {
   pending: number;
   last_30_days: number;
   recent: Assessment[];
-};
-const statusLabels: Record<string, string> = {
-  draft: "Em preparação",
-  review: "A revisar",
-  completed: "Concluída",
-};
-const kindLabels: Record<string, string> = {
-  postural: "Postural",
-  functional: "Funcional",
-  movement: "Movimento",
-  sports: "Esportiva",
-  followup: "Acompanhamento",
 };
 
 export default function Home() {
@@ -97,8 +97,7 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => {
-    const denied = (event: Event) => {
-      const detail = (event as CustomEvent<AccessStatus>).detail;
+    return onAccessDenied((detail) => {
       if (detail.code !== "session_expired") setAccessBlocked(detail);
       setUser(null);
       setPatients([]);
@@ -107,9 +106,7 @@ export default function Home() {
       setHistory([]);
       setAssessment(null);
       setProtocolPending(false);
-    };
-    window.addEventListener("kinua-access-denied", denied);
-    return () => window.removeEventListener("kinua-access-denied", denied);
+    });
   }, []);
   useEffect(() => {
     if (!user) return;
@@ -127,7 +124,7 @@ export default function Home() {
       setPatients(p);
       setDashboard(d);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     }
   }
   useEffect(() => {
@@ -147,7 +144,7 @@ export default function Home() {
     try {
       setHistory(await api<Assessment[]>("/patients/" + p.id + "/assessments"));
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     }
   }
   async function openAssessment(id: string) {
@@ -161,7 +158,7 @@ export default function Home() {
       setSection("analysis");
       setNewAssessment(false);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -194,7 +191,7 @@ export default function Home() {
       await refresh();
       await openAssessment(a.id);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -209,7 +206,7 @@ export default function Home() {
       setAssessment(null);
       setPatient(null);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     }
   }
   if (loading)
@@ -389,13 +386,7 @@ export default function Home() {
                 }}
               />
             </label>
-            <span className="header-date">
-              {new Date().toLocaleDateString("pt-BR", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </span>
+            <span className="header-date">{formatLongDate(new Date())}</span>
             <button
               className="avatar header-profile"
               aria-label="Abrir configurações da conta"
@@ -488,7 +479,7 @@ export default function Home() {
                     <label>
                       Tipo
                       <select name="kind">
-                        {Object.entries(kindLabels).map(([k, v]) => (
+                        {Object.entries(assessmentKindLabels).map(([k, v]) => (
                           <option key={k} value={k}>
                             {v}
                           </option>
@@ -693,10 +684,7 @@ export default function Home() {
                     <div>
                       <h2>{patient.name}</h2>
                       <p className="muted">
-                        Nascimento:{" "}
-                        {new Date(
-                          patient.birth_date + "T12:00:00",
-                        ).toLocaleDateString("pt-BR")}
+                        Nascimento: {formatCalendarDate(patient.birth_date)}
                       </p>
                       <p>
                         {String(
@@ -764,11 +752,7 @@ export default function Home() {
                             <td>
                               <strong>{p.name}</strong>
                             </td>
-                            <td>
-                              {new Date(
-                                p.birth_date + "T12:00:00",
-                              ).toLocaleDateString("pt-BR")}
-                            </td>
+                            <td>{formatCalendarDate(p.birth_date)}</td>
                             <td>{p.details.sport || "Não informado"}</td>
                             <td>
                               <button
@@ -861,11 +845,13 @@ export default function Home() {
                   </button>
                   <h1>{patient?.name || "Avaliação corporal"}</h1>
                   <p>
-                    {kindLabels[assessment.kind]} ·{" "}
-                    {new Date(assessment.created_at).toLocaleString("pt-BR")}
+                    {assessmentKindLabels[assessment.kind]} ·{" "}
+                    {formatDateTime(assessment.created_at)}
                   </p>
                 </div>
-                <span className="badge">{statusLabels[assessment.status]}</span>
+                <span className="badge">
+                  {assessmentStatusLabels[assessment.status]}
+                </span>
               </div>
               {assessment.protocol_parent_id && (
                 <button

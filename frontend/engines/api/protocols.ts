@@ -83,14 +83,3 @@ export type ProtocolCatalog = {
     protocol: { name: string; category_id: string };
   }[];
 };
-export const stepLabels: Record<string, string> = {
-  not_started: "Não iniciada",
-  in_progress: "Em andamento",
-  completed: "Concluída",
-  skipped: "Ignorada com justificativa",
-};
-export const sideLabels: Record<string, string> = {
-  right: "Direito",
-  left: "Esquerdo",
-  bilateral: "Bilateral",
-};

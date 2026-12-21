@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
-import { api, post, type Patient } from "@/lib/api";
+import { patch, post } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import type { Patient } from "@/engines/api/types";
 export default function PatientForm({
   onSaved,
   onCancel,
@@ -36,17 +38,14 @@ export default function PatientForm({
     try {
       onSaved(
         patient
-          ? await api<Patient>("/patients/" + patient.id, {
-              method: "PATCH",
-              body: JSON.stringify({
-                ...data,
-                expected_revision: patient.revision,
-              }),
+          ? await patch<Patient>("/patients/" + patient.id, {
+              ...data,
+              expected_revision: patient.revision,
             })
           : await post<Patient>("/patients", data),
       );
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

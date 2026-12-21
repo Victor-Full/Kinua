@@ -16,3 +16,4 @@ frontend/public/pose-worker.js
 test-results/
 playwright-report/
 *.tsbuildinfo
+coverage/

@@ -1,13 +1,16 @@
 "use client";
+import { downloadReport } from "@/engines/media/download";
 import { useEffect, useRef, useState } from "react";
-import { api, post, type Assessment } from "@/lib/api";
-import {
-  stepLabels,
-  sideLabels,
-  type ProtocolRun,
-  type ProtocolStep,
-  type ROMDefinition,
-} from "@/lib/protocols";
+import { api, patch, post } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import { sideLabels, stepLabels } from "@/engines/domain/labels";
+import { formatDateTime } from "@/engines/domain/formatters";
+import type { Assessment } from "@/engines/api/types";
+import type {
+  ProtocolRun,
+  ProtocolStep,
+  ROMDefinition,
+} from "@/engines/api/protocols";
 
 export default function ProtocolWorkspace({
   assessment,
@@ -65,18 +68,15 @@ export default function ProtocolWorkspace({
       const value = conclusionValue.current;
       if (done || value === conclusionSaved.current) return true;
       try {
-        await api(`/assessments/${assessment.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            conclusion: value,
-            expected_conclusion: conclusionSaved.current,
-          }),
+        await patch(`/assessments/${assessment.id}`, {
+          conclusion: value,
+          expected_conclusion: conclusionSaved.current,
         });
         conclusionSaved.current = value.trim();
         setSavedConclusion(value);
         return true;
       } catch (e) {
-        setError((e as Error).message);
+        setError(errorMessage(e));
         return false;
       }
     });
@@ -94,18 +94,9 @@ export default function ProtocolWorkspace({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/assessments/${assessment.id}/report`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Não foi possível gerar o relatório.");
-      const url = URL.createObjectURL(await response.blob());
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `protocolo-${assessment.id}.pdf`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadReport(assessment.id, "protocolo");
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -121,7 +112,7 @@ export default function ProtocolWorkspace({
       });
       onChanged(await api<Assessment>(`/assessments/${assessment.id}`));
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -267,12 +258,9 @@ function StepEditor({
       setBusy(true);
       setError("");
       try {
-        const r = await api<ProtocolRun>(
+        const r = await patch<ProtocolRun>(
           `/assessment-protocols/${assessmentId}/steps/${step.step_key}`,
-          {
-            method: "PATCH",
-            body: JSON.stringify({ ...value, revision: revision.current }),
-          },
+          { ...value, revision: revision.current },
         );
         revision.current = r.steps.find((s) => s.id === step.id)!.revision;
         saved.current = JSON.stringify(value);
@@ -282,7 +270,7 @@ function StepEditor({
         }
         return true;
       } catch (e) {
-        if (mounted.current) setError((e as Error).message);
+        if (mounted.current) setError(errorMessage(e));
         return false;
       } finally {
         if (mounted.current) setBusy(false);
@@ -335,7 +323,7 @@ function StepEditor({
       );
       onOpen(r.assessment_id);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -477,12 +465,12 @@ function StepEditor({
       )}
       {step.started_at && (
         <p className="small muted">
-          Iniciada em {new Date(step.started_at).toLocaleString("pt-BR")}
+          Iniciada em {formatDateTime(step.started_at)}
         </p>
       )}
       {step.completed_at && (
         <p className="small muted">
-          Concluída em {new Date(step.completed_at).toLocaleString("pt-BR")}
+          Concluída em {formatDateTime(step.completed_at)}
         </p>
       )}
     </section>

@@ -1,4 +1,5 @@
 "use client";
+import { imageFileError } from "@/engines/media/files";
 import { useEffect, useRef, useState } from "react";
 import {
   Camera,
@@ -9,10 +10,17 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { MediaPipePoseProvider } from "@/vision/provider";
-import { cameraError } from "@/lib/camera";
+import { apiBlob, post, upload } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import {
+  cameraError,
+  onCameraEnded,
+  openCamera,
+  stopStream,
+} from "@/engines/media/camera";
+import type { Assessment } from "@/engines/api/types";
 import { drawSkeleton } from "@/vision/draw";
 import type { PoseProvider } from "@/vision/types";
-import { api, post, type Assessment } from "@/lib/api";
 
 const views = [
   ["anterior", "Anterior"],
@@ -51,7 +59,7 @@ export default function Capture({
   }
   function stop() {
     running.current = false;
-    stream.current?.getTracks().forEach((t) => t.stop());
+    stopStream(stream.current);
     stream.current = null;
     setLive(false);
   }
@@ -60,7 +68,7 @@ export default function Capture({
     return () => {
       mounted.current = false;
       running.current = false;
-      stream.current?.getTracks().forEach((t) => t.stop());
+      stopStream(stream.current);
       provider.current?.close();
     };
   }, []);
@@ -123,7 +131,7 @@ export default function Capture({
         );
       } catch (e) {
         if (running.current) {
-          setError((e as Error).message);
+          setError(errorMessage(e));
           stop();
           provider.current?.close();
           provider.current = null;
@@ -141,30 +149,18 @@ export default function Capture({
     setPreview("");
     setPoseInfo("Carregando detector corporal…");
     try {
-      if (!navigator.mediaDevices?.getUserMedia)
-        throw new Error("Câmera indisponível. Abra em localhost ou HTTPS.");
-      stream.current = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          facingMode: "environment",
-        },
-        audio: false,
-      });
+      stream.current = await openCamera();
       if (!mounted.current) {
-        stream.current.getTracks().forEach((t) => t.stop());
+        stopStream(stream.current);
         return;
       }
-      stream.current.getVideoTracks().forEach((t) =>
-        t.addEventListener("ended", () => {
-          if (mounted.current) {
-            stop();
-            setError(
-              "A câmera foi desconectada. Conecte novamente ou envie uma foto.",
-            );
-          }
-        }),
-      );
+      onCameraEnded(stream.current, () => {
+        if (!mounted.current) return;
+        stop();
+        setError(
+          "A câmera foi desconectada. Conecte novamente ou envie uma foto.",
+        );
+      });
       if (video.current) {
         video.current.srcObject = stream.current;
         await video.current.play();
@@ -201,12 +197,9 @@ export default function Capture({
     setBlob(null);
     setPreview("");
     setError("");
-    if (file.size > 20 * 1024 * 1024) {
-      setError("Use uma imagem de até 20 MB.");
-      return;
-    }
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Use JPEG, PNG ou WebP.");
+    const refused = imageFileError(file);
+    if (refused) {
+      setError(refused);
       return;
     }
     try {
@@ -229,7 +222,7 @@ export default function Capture({
       setPreview(URL.createObjectURL(b));
       setPoseInfo("Foto pronta para análise.");
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     }
   }
   async function analyze() {
@@ -241,18 +234,16 @@ export default function Capture({
       const form = new FormData();
       form.append("file", blob, "capture.jpg");
       form.append("view", view);
-      const media = await api<{ id: string }>(
+      const media = await upload<{ id: string }>(
         "/assessments/" + assessment.id + "/media",
-        { method: "POST", body: form },
+        form,
       );
       setStage("Detectando landmarks reais…");
-      const response = await fetch("/api/media/" + media.id, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Falha ao carregar a captura salva.");
-      const result = await getProvider().detect(
-        await createImageBitmap(await response.blob()),
+      const saved = await apiBlob(
+        "/media/" + media.id,
+        "Falha ao carregar a captura salva.",
       );
+      const result = await getProvider().detect(await createImageBitmap(saved));
       if (!result.landmarks.length)
         throw new Error(
           "Não foi possível detectar um corpo nesta captura. A imagem foi salva; repita com melhor enquadramento.",
@@ -279,7 +270,7 @@ export default function Capture({
         setPlane(false);
       }
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
       setStage("");

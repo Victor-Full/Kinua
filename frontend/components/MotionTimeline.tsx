@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Analysis } from "@/lib/api";
+import type { Analysis } from "@/engines/api/types";
 import { drawSkeleton } from "@/vision/draw";
 const phases: Record<string, string> = {
   sampled: "Amostra ROM",

@@ -1,8 +1,20 @@
 "use client";
+import {
+  recordingExtension,
+  recordingMime,
+  videoFileError,
+} from "@/engines/media/files";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Square, Upload, Play, LoaderCircle } from "lucide-react";
-import { api, post, type Assessment, type ProcessingJob } from "@/lib/api";
-import { cameraError } from "@/lib/camera";
+import { api, post, upload } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import {
+  cameraError,
+  onCameraEnded,
+  openCamera,
+  stopStream,
+} from "@/engines/media/camera";
+import type { Assessment, ProcessingJob } from "@/engines/api/types";
 import ROMLive from "./ROMLive";
 export default function VideoCapture({
   assessment,
@@ -40,7 +52,7 @@ export default function VideoCapture({
       mounted.current = false;
       if (timer.current) clearInterval(timer.current);
       if (recorder.current?.state === "recording") recorder.current.stop();
-      stream.current?.getTracks().forEach((t) => t.stop());
+      stopStream(stream.current);
     };
   }, []);
   useEffect(
@@ -68,7 +80,7 @@ export default function VideoCapture({
         )
           onSaved(await api<Assessment>("/assessments/" + assessment.id));
       } catch (e) {
-        if (!gone) setError((e as Error).message);
+        if (!gone) setError(errorMessage(e));
       }
     }, 1500);
     return () => {
@@ -80,8 +92,9 @@ export default function VideoCapture({
     setFile(null);
     setPreview("");
     setError("");
-    if (f.size > 100 * 1024 * 1024) {
-      setError("Limite de 100 MB.");
+    const refused = videoFileError(f);
+    if (refused) {
+      setError(refused);
       return;
     }
     setFile(f);
@@ -91,7 +104,7 @@ export default function VideoCapture({
   function stop() {
     if (recorder.current?.state === "recording") recorder.current.stop();
     if (timer.current) clearInterval(timer.current);
-    stream.current?.getTracks().forEach((t) => t.stop());
+    stopStream(stream.current);
     setRecording(false);
   }
   async function record() {
@@ -100,35 +113,22 @@ export default function VideoCapture({
     setPreview("");
     setFile(null);
     try {
-      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
-        throw new Error(
-          "Gravação indisponível. Use HTTPS/localhost ou envie um vídeo.",
-        );
-      stream.current = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          facingMode: "environment",
-        },
-        audio: false,
-      });
+      const unavailable =
+        "Gravação indisponível. Use HTTPS/localhost ou envie um vídeo.";
+      if (!window.MediaRecorder) throw new Error(unavailable);
+      stream.current = await openCamera(unavailable);
       if (!mounted.current) {
-        stream.current.getTracks().forEach((t) => t.stop());
+        stopStream(stream.current);
         return;
       }
-      stream.current.getVideoTracks().forEach((t) =>
-        t.addEventListener("ended", () => {
-          if (mounted.current) {
-            stop();
-            setError(
-              "A câmera foi desconectada. Confira a gravação antes de continuar.",
-            );
-          }
-        }),
-      );
-      const mime = ["video/webm;codecs=vp8", "video/webm", "video/mp4"].find(
-        (m) => MediaRecorder.isTypeSupported(m),
-      );
+      onCameraEnded(stream.current, () => {
+        if (!mounted.current) return;
+        stop();
+        setError(
+          "A câmera foi desconectada. Confira a gravação antes de continuar.",
+        );
+      });
+      const mime = recordingMime((m) => MediaRecorder.isTypeSupported(m));
       if (!mime)
         throw new Error("Navegador sem formato compatível de gravação.");
       const parts: Blob[] = [];
@@ -145,7 +145,7 @@ export default function VideoCapture({
       };
       recorder.current.onstop = () => {
         if (mounted.current) {
-          const ext = mime.includes("mp4") ? "mp4" : "webm";
+          const ext = recordingExtension(mime);
           selectFile(new File(parts, "captura." + ext, { type: mime }));
         }
       };
@@ -190,15 +190,15 @@ export default function VideoCapture({
       const form = new FormData();
       form.append("file", file);
       form.append("view", view);
-      const media = await api<{ id: string }>(
+      const media = await upload<{ id: string }>(
         "/assessments/" + assessment.id + "/videos",
-        { method: "POST", body: form },
+        form,
       );
       await startJob(media.id);
       setFile(null);
       setStage("");
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setStage("");
       setBusy(false);
@@ -211,7 +211,7 @@ export default function VideoCapture({
         await api<ProcessingJob[]>("/assessments/" + assessment.id + "/jobs"),
       );
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     }
   }
   async function retry(job: ProcessingJob) {
@@ -223,7 +223,7 @@ export default function VideoCapture({
       );
       setJobs(jobs.map((j) => (j.id === next.id ? next : j)));
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,5 @@
 "use client";
-import type { Finding } from "@/lib/api";
+import type { Finding } from "@/engines/api/types";
 const regions = [
   { key: "head", name: "Cabeça", x: 100, y: 28 },
   { key: "shoulder", name: "Ombros", x: 100, y: 72 },
