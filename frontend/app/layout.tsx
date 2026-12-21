@@ -11,7 +11,10 @@ const manrope = localFont({
   weight: "200 800",
 });
 export const metadata: Metadata = {
-  title: "KINUA · Análise corporal inteligente",
+  title: {
+    default: "KINUA · Análise corporal inteligente",
+    template: "%s · KINUA",
+  },
   description: "Plataforma inteligente de análise corporal e movimento humano.",
   icons: { icon: "/favicon.svg", apple: "/brand/kinua-icon-180.png" },
   robots: {

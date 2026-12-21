@@ -1,0 +1,96 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { currentItem } from "@/features/shell/navigation";
+import { patientFrom } from "@/shared/patientQuery";
+import {
+  UnsavedChangesProvider,
+  useNavigate,
+  useUnsavedChanges,
+} from "@/shared/providers/UnsavedChanges";
+import { routes } from "@/shared/routes";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+beforeEach(() => {
+  push.mockClear();
+  window.history.replaceState(null, "", "/");
+});
+afterEach(cleanup);
+
+describe("routes", () => {
+  it("leva o paciente no endereço só quando há um escolhido", () => {
+    expect(routes.newAssessment()).toBe("/avaliacoes/nova");
+    expect(routes.protocols("a b")).toBe("/protocolos?paciente=a%20b");
+    expect(routes.rom("1")).toBe("/rom?paciente=1");
+  });
+  it("não deixa um id sair da própria rota", () => {
+    expect(routes.patient("../x")).toBe("/pacientes/..%2Fx");
+    expect(routes.editPatient("1")).toBe("/pacientes/1/editar");
+    expect(routes.assessment("a?b")).toBe("/avaliacoes/a%3Fb");
+  });
+});
+
+describe("patientFrom", () => {
+  it.each([
+    [{ paciente: "1" }, "1"],
+    [{ paciente: "" }, undefined],
+    [{ paciente: ["1", "2"] }, undefined],
+    [{}, undefined],
+  ])("%o", async (query, expected) => {
+    expect(await patientFrom(Promise.resolve(query))).toBe(expected);
+  });
+});
+
+describe("currentItem", () => {
+  it.each([
+    ["/", "Início"],
+    ["/pacientes/1/editar", "Pacientes"],
+    ["/avaliacoes", "Avaliações"],
+    ["/avaliacoes/1", "Análise"],
+    ["/rom", "ROM"],
+    ["/romance", undefined],
+  ])("%s", (path, label) => {
+    expect(currentItem(path)?.label).toBe(label);
+  });
+});
+
+describe("alterações não salvas", () => {
+  const render = () =>
+    renderHook(() => ({ ...useUnsavedChanges(), navigate: useNavigate() }), {
+      wrapper: UnsavedChangesProvider,
+    });
+
+  it("segura a navegação enquanto há pendência", () => {
+    const { result } = render();
+    act(() => result.current.setPending(true));
+    result.current.navigate("/rom");
+    expect(push).not.toHaveBeenCalled();
+    act(() => result.current.setPending(false));
+    result.current.navigate("/rom");
+    expect(push).toHaveBeenCalledWith("/rom");
+  });
+
+  it("segura o voltar sem empilhar endereços repetidos", () => {
+    const { result } = render();
+    const pushState = vi.spyOn(window.history, "pushState");
+    act(() => result.current.setPending(true));
+    act(() => result.current.setPending(false));
+    act(() => result.current.setPending(true));
+    expect(pushState).toHaveBeenCalledTimes(1);
+    // O voltar do navegador tira a marca do histórico.
+    window.history.replaceState(null, "", "/");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(pushState).toHaveBeenCalledTimes(2);
+    act(() => result.current.setPending(false));
+    window.history.replaceState(null, "", "/");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(pushState).toHaveBeenCalledTimes(2);
+  });
+
+  it("avisa quando falta o provedor", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => renderHook(() => useUnsavedChanges())).toThrow("ausente");
+  });
+});

@@ -85,7 +85,7 @@ test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and
   expect((await demo.request.get("/api/platform/dashboard")).status()).toBe(
     403,
   );
-  await demo.getByRole("button", { name: "Pacientes", exact: true }).click();
+  await demo.getByRole("link", { name: "Pacientes", exact: true }).click();
   await expect(
     demo.getByText("Ana Demonstração", { exact: true }).first(),
   ).toBeVisible();

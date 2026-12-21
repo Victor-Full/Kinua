@@ -31,7 +31,7 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
     page.getByRole("heading", { name: "Gestão de acessos" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Pacientes", exact: true }),
+    page.getByRole("link", { name: "Pacientes", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Clínicas", exact: true }).click();
   await page.getByLabel("Nome da clínica").fill(clinicName);
@@ -133,7 +133,7 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
   await login(clinicPage, email);
   await expect(clinicPage.getByRole("heading", { name: /Olá,/ })).toBeVisible();
   await clinicPage
-    .getByRole("button", { name: "Configurações", exact: true })
+    .getByRole("link", { name: "Configurações", exact: true })
     .click();
   await clinicPage.getByLabel("Nome", { exact: true }).fill("Profissional QA");
   await clinicPage
@@ -159,7 +159,9 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
   });
   expect(assessment.status()).toBe(201);
   await clinicPage.reload();
-  await expect(clinicPage.getByRole("heading", { name: /Olá,/ })).toBeVisible();
+  await expect(
+    clinicPage.getByRole("heading", { name: "Configurações", exact: true }),
+  ).toBeVisible();
   await page
     .getByRole("row")
     .filter({ hasText: email })

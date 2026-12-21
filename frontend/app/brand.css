@@ -96,20 +96,20 @@ textarea:focus-visible {
   color: var(--on-sidebar);
   font-size: 10px;
 }
-.sidebar nav button {
+.sidebar nav a {
   color: var(--on-sidebar);
   border-radius: var(--radius-sm);
   min-height: 44px;
 }
-.sidebar nav button.active,
-.sidebar nav button:hover:not(:disabled) {
+.sidebar nav a.active,
+.sidebar nav a:hover:not([aria-disabled="true"]) {
   background: var(--sidebar-active) !important;
   color: var(--brand-white);
 }
-.sidebar nav button.active {
+.sidebar nav a.active {
   box-shadow: inset 3px 0 var(--brand-teal);
 }
-.sidebar nav button.active svg {
+.sidebar nav a.active svg {
   color: var(--brand-teal);
 }
 .sidebar .clinical-note,
@@ -161,7 +161,7 @@ textarea:focus-visible {
 .sidebar-collapsed .sidebar nav {
   margin-top: 75px;
 }
-.sidebar-collapsed .sidebar nav button {
+.sidebar-collapsed .sidebar nav a {
   padding: 13px;
 }
 .sidebar-collapsed .sidebar-bottom {
@@ -540,8 +540,8 @@ textarea {
     border-top: 1px solid var(--sidebar-line);
     z-index: var(--z-navigation);
   }
-  .sidebar nav button,
-  .sidebar-collapsed .sidebar nav button {
+  .sidebar nav a,
+  .sidebar-collapsed .sidebar nav a {
     flex-direction: column;
     gap: 4px;
     padding: 8px 4px;
@@ -553,7 +553,7 @@ textarea {
   .sidebar-collapsed .sidebar nav .nav-label {
     display: inline;
   }
-  .sidebar nav button.active {
+  .sidebar nav a.active {
     box-shadow: inset 0 2px var(--brand-teal);
   }
   .sidebar-bottom,

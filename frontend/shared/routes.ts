@@ -1,0 +1,19 @@
+/** Endereços das telas. Nenhuma tela escreve uma URL à mão. */
+const withPatient = (path: string, patientId?: string) =>
+  patientId ? `${path}?paciente=${encodeURIComponent(patientId)}` : path;
+
+export const routes = {
+  home: "/",
+  patients: "/pacientes",
+  newPatient: "/pacientes/novo",
+  patient: (id: string) => `/pacientes/${encodeURIComponent(id)}`,
+  editPatient: (id: string) => `/pacientes/${encodeURIComponent(id)}/editar`,
+  assessments: "/avaliacoes",
+  newAssessment: (patientId?: string) =>
+    withPatient("/avaliacoes/nova", patientId),
+  assessment: (id: string) => `/avaliacoes/${encodeURIComponent(id)}`,
+  protocols: (patientId?: string) => withPatient("/protocolos", patientId),
+  rom: (patientId?: string) => withPatient("/rom", patientId),
+  reports: "/relatorios",
+  settings: "/configuracoes",
+};

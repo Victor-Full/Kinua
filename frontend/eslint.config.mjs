@@ -38,6 +38,7 @@ const config = [
                 "next/*",
                 "@tanstack/*",
                 "**/components/**",
+                "**/features/**",
                 "**/app/**",
                 "**/shared/**",
               ],
@@ -57,8 +58,14 @@ const config = [
         {
           patterns: [
             {
-              group: ["**/components/**", "**/app/**", "**/http/client"],
-              message: "shared/ depende só de engines/ (e de vision/ para a câmera).",
+              group: [
+                "**/components/**",
+                "**/features/**",
+                "**/app/**",
+                "**/http/client",
+              ],
+              message:
+                "shared/ depende só de engines/ (e de vision/ para a câmera).",
             },
           ],
         },
@@ -67,7 +74,11 @@ const config = [
   },
   {
     // O acesso ao backend passa sempre pelos contratos de engines/api.
-    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    files: [
+      "app/**/*.{ts,tsx}",
+      "components/**/*.{ts,tsx}",
+      "features/**/*.{ts,tsx}",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -97,7 +108,8 @@ const config = [
       "no-restricted-syntax": [
         "error",
         {
-          selector: "JSXOpeningElement[name.name=/^(button|input|select|textarea|table)$/]",
+          selector:
+            "JSXOpeningElement[name.name=/^(button|input|select|textarea|table)$/]",
           message: "Use os componentes de shared/ui.",
         },
       ],
