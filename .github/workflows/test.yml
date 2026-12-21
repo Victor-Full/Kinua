@@ -44,7 +44,9 @@ jobs:
         working-directory: frontend
 
   e2e:
-    runs-on: ubuntu-latest
+    # Fixo: o libportaudio2 do Ubuntu 26.04 exige um servidor PulseAudio e
+    # derruba o import do MediaPipe no worker.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       postgres:
