@@ -10,7 +10,7 @@ import { queries } from "@/shared/api/queries";
 import EmptyState from "@/shared/ui/EmptyState";
 import { Button } from "@/shared/ui/Button";
 import { DataTable } from "@/shared/ui/DataTable";
-import { ErrorMessage } from "@/shared/ui/feedback";
+import { ErrorMessage, Loading } from "@/shared/ui/feedback";
 import { SelectField } from "@/shared/ui/Field";
 
 export default function ProtocolCatalog({
@@ -31,7 +31,10 @@ export default function ProtocolCatalog({
   const start = useApiMutation((versionId: string) =>
     kinua.startProtocol(choice.selected, versionId),
   );
-  const error = start.error || catalogError || pendingError;
+  const error = start.error || choice.error || catalogError || pendingError;
+  // Espera os pacientes: o filtro por nome empurraria os cartões ao chegar.
+  if (!choice.ready && !choice.error)
+    return <Loading>Carregando pacientes…</Loading>;
   return (
     <>
       <section className="panel">

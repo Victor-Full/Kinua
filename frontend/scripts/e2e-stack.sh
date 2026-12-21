@@ -109,10 +109,14 @@ E2E_DEMO_STORAGE="$WORK/demo-media" \
     fi
     # demo.spec conta as clínicas demo do banco; precisa rodar antes de
     # demo-auth.spec, que cria outras clínicas demo no mesmo banco sintético.
-    npx playwright test --project=chrome e2e/demo.spec.ts &&
-      npx playwright test --project=chrome --grep-invert "isolated demo seed" &&
-      { [ "${E2E_ALL_BROWSERS:-0}" != "1" ] ||
-        npx playwright test --project=firefox --project=iphone --project=ipad --project=android; }
+    # Uma falha não esconde as outras: todas as partes rodam até o fim.
+    failed=0
+    npx playwright test --project=chrome e2e/demo.spec.ts || failed=1
+    npx playwright test --project=chrome --grep-invert "isolated demo seed" || failed=1
+    if [ "${E2E_ALL_BROWSERS:-0}" = "1" ]; then
+      npx playwright test --project=firefox --project=iphone --project=ipad --project=android || failed=1
+    fi
+    exit "$failed"
   ' _ "$@" || status=$?
 
 if [ "$status" -ne 0 ]; then

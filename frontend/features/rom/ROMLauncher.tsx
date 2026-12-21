@@ -6,7 +6,7 @@ import { useApiMutation } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { queries } from "@/shared/api/queries";
 import { Button } from "@/shared/ui/Button";
-import { ErrorMessage } from "@/shared/ui/feedback";
+import { ErrorMessage, Loading } from "@/shared/ui/feedback";
 import { SelectField } from "@/shared/ui/Field";
 import PatientSelect from "@/features/patients/PatientSelect";
 import { usePatientChoice } from "@/features/patients/usePatientChoice";
@@ -28,7 +28,9 @@ export default function ROMLauncher({
   );
   const config = definitions.find((d) => d.movement === movement);
   const start = useApiMutation(kinua.startROM);
-  const error = start.error || movementsError;
+  const error = start.error || choice.error || movementsError;
+  if (!choice.ready && !choice.error)
+    return <Loading>Carregando pacientes…</Loading>;
   return (
     <>
       <section className="panel">
