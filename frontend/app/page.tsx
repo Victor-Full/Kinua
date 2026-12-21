@@ -20,8 +20,9 @@ import {
   FileText,
 } from "lucide-react";
 import Link from "next/link";
-import { api, post } from "@/engines/http/client";
-import { errorMessage } from "@/engines/http/errors";
+import { useQueryClient } from "@tanstack/react-query";
+import { kinua } from "@/engines/api/endpoints";
+import { formText } from "@/engines/domain/form";
 import {
   assessmentKindLabels,
   assessmentStatusLabels,
@@ -31,7 +32,10 @@ import {
   formatDateTime,
   formatLongDate,
 } from "@/engines/domain/formatters";
-import type { Patient, Assessment } from "@/engines/api/types";
+import type { AssessmentInput, Patient } from "@/engines/api/types";
+import { useApiAction } from "@/shared/hooks/useApiMutation";
+import { useApiQuery } from "@/shared/hooks/useApiQuery";
+import { queries, setSession, storeAssessment } from "@/shared/api/queries";
 import PlatformAdmin from "@/components/PlatformAdmin";
 import AccessBlocked from "@/components/AccessBlocked";
 import { onAccessDenied, type AccessStatus } from "@/engines/session/access";
@@ -50,166 +54,137 @@ import EmptyState from "@/components/ui/EmptyState";
 import ProtocolCatalog from "@/components/ProtocolCatalog";
 import ProtocolWorkspace from "@/components/ProtocolWorkspace";
 import { ROMLauncher, ROMHistory } from "@/components/ROM";
-type User = {
-  is_demo?: boolean;
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-};
-type Dashboard = {
-  patients: number;
-  assessments: number;
-  pending: number;
-  last_30_days: number;
-  recent: Assessment[];
-};
-
 export default function Home() {
   const [accessBlocked, setAccessBlocked] = useState<AccessStatus | null>(null);
-  const [user, setUser] = useState<User | null>(null),
-    [loading, setLoading] = useState(true),
-    [protocolPending, setProtocolPending] = useState(false),
+  const client = useQueryClient();
+  const [protocolPending, setProtocolPending] = useState(false),
     [section, setSection] = useState("dashboard"),
-    [patients, setPatients] = useState<Patient[]>([]),
-    [dashboard, setDashboard] = useState<Dashboard | null>(null),
-    [patient, setPatient] = useState<Patient | null>(null),
-    [history, setHistory] = useState<Assessment[]>([]),
-    [assessment, setAssessment] = useState<Assessment | null>(null),
+    [patientId, setPatientId] = useState<string | null>(null),
+    [assessmentId, setAssessmentId] = useState<string | null>(null),
     [tab, setTab] = useState("capture"),
     [adding, setAdding] = useState(false),
     [query, setQuery] = useState(""),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
     [newAssessment, setNewAssessment] = useState(false),
     [dark, setDark] = useState(false),
     [collapsed, setCollapsed] = useState(false),
-    [mode, setMode] = useState("camera"),
-    [protocol, setProtocol] = useState("bilateral_squat");
+    [mode, setMode] = useState<NonNullable<AssessmentInput["mode"]>>("camera"),
+    [protocol, setProtocol] =
+      useState<NonNullable<AssessmentInput["protocol"]>>("bilateral_squat");
+  const session = useApiQuery(queries.me()),
+    user = session.data ?? null,
+    inClinic = !!user && user.role !== "platform_admin";
+  const patientList = useApiQuery({ ...queries.patients(), enabled: inClinic }),
+    dashboardQuery = useApiQuery({ ...queries.dashboard(), enabled: inClinic }),
+    patients = patientList.data ?? [],
+    dashboard = dashboardQuery.data,
+    patient = patients.find((p) => p.id === patientId) ?? null;
+  const historyQuery = useApiQuery({
+      ...queries.history(patientId ?? ""),
+      enabled: inClinic && section === "patients" && !!patient,
+    }),
+    history = historyQuery.data ?? [];
+  const assessment =
+    useApiQuery({
+      ...queries.assessment(assessmentId ?? ""),
+      enabled: inClinic && !!assessmentId,
+    }).data ?? null;
+  const { run, busy, error: actionError, setError } = useApiAction();
+  const error =
+    actionError ||
+    patientList.error ||
+    dashboardQuery.error ||
+    historyQuery.error;
   useEffect(() => {
     try {
       setDark(localStorage.getItem("kinua-theme") === "dark");
       setCollapsed(localStorage.getItem("kinua-sidebar") === "collapsed");
     } catch {}
-    api<User>("/auth/me")
-      .then(setUser)
-      .catch(() => {})
-      .finally(() => setLoading(false));
   }, []);
   useEffect(() => {
     return onAccessDenied((detail) => {
       if (detail.code !== "session_expired") setAccessBlocked(detail);
-      setUser(null);
-      setPatients([]);
-      setDashboard(null);
-      setPatient(null);
-      setHistory([]);
-      setAssessment(null);
+      setSession(client, null);
+      setPatientId(null);
+      setAssessmentId(null);
       setProtocolPending(false);
     });
-  }, []);
-  useEffect(() => {
-    if (!user) return;
-    const timer = setInterval(() => {
-      void api("/auth/me").catch(() => {});
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [user]);
-  async function refresh() {
-    try {
-      const [p, d] = await Promise.all([
-        api<Patient[]>("/patients"),
-        api<Dashboard>("/dashboard"),
-      ]);
-      setPatients(p);
-      setDashboard(d);
-    } catch (e) {
-      setError(errorMessage(e));
-    }
+  }, [client]);
+  /** Fecha o aviso e tenta de novo a leitura que falhou, se foi uma. */
+  function dismissError() {
+    setError("");
+    for (const read of [patientList, dashboardQuery, historyQuery])
+      if (read.error) void read.reload();
   }
-  useEffect(() => {
-    if (user && user.role !== "platform_admin") void refresh();
-  }, [user]);
+  const refresh = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: queries.patients().queryKey }),
+      client.invalidateQueries({ queryKey: queries.dashboard().queryKey }),
+    ]);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
-  async function choosePatient(p: Patient) {
+  function choosePatient(p: Patient) {
     if (protocolPending) return;
-    setPatient(p);
-    setAssessment(null);
+    setPatientId(p.id);
+    setAssessmentId(null);
     setNewAssessment(false);
     setAdding(false);
     setSection("patients");
     setError("");
-    try {
-      setHistory(await api<Assessment[]>("/patients/" + p.id + "/assessments"));
-    } catch (e) {
-      setError(errorMessage(e));
-    }
   }
-  async function openAssessment(id: string) {
-    setBusy(true);
-    setError("");
-    try {
-      const a = await api<Assessment>("/assessments/" + id);
-      setAssessment(a);
-      setPatient(patients.find((p) => p.id === a.patient_id) || null);
-      setTab(a.analyses.length ? "results" : "capture");
-      setSection("analysis");
-      setNewAssessment(false);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+  async function showAssessment(id: string) {
+    // Abrir sempre busca a versão atual, mesmo que haja uma em memória.
+    const a = await client.fetchQuery({
+      ...queries.assessment(id),
+      staleTime: 0,
+    });
+    setAssessmentId(a.id);
+    setPatientId(a.patient_id);
+    setTab(a.analyses.length ? "results" : "capture");
+    setSection("analysis");
+    setNewAssessment(false);
   }
+  const openAssessment = (id: string) => run(() => showAssessment(id));
   function navigate(next: string) {
     if (protocolPending) return;
     setSection(next);
-    setAssessment(null);
-    setPatient(null);
+    setAssessmentId(null);
+    setPatientId(null);
     setAdding(false);
     setNewAssessment(false);
     setError("");
   }
-  async function create(event: React.FormEvent<HTMLFormElement>) {
+  function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
-    setError("");
     const f = new FormData(event.currentTarget);
-    try {
-      const a = await post<Assessment>("/assessments", {
-        patient_id: f.get("patient_id"),
-        kind: f.get("kind"),
-        mode: f.get("mode"),
+    void run(async () => {
+      const a = await kinua.createAssessment({
+        patient_id: formText(f, "patient_id"),
+        kind: formText<NonNullable<AssessmentInput["kind"]>>(f, "kind"),
+        mode,
         protocol: mode === "video" ? protocol : "static",
         side:
           mode === "video" && protocol === "single_leg_squat"
-            ? f.get("side")
+            ? formText<"left" | "right">(f, "side")
             : "bilateral",
       });
       await refresh();
-      await openAssessment(a.id);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+      await showAssessment(a.id);
+    });
+  }
+  function endSession() {
+    setSession(client, null);
+    setAssessmentId(null);
+    setPatientId(null);
   }
   async function logout() {
     if (protocolPending) return;
-    try {
-      await post("/auth/logout", {});
-      setUser(null);
-      setPatients([]);
-      setDashboard(null);
-      setAssessment(null);
-      setPatient(null);
-    } catch (e) {
-      setError(errorMessage(e));
-    }
+    await run(async () => {
+      await kinua.logout();
+      endSession();
+    });
   }
-  if (loading)
+  if (session.loading)
     return (
       <main className="loading-screen">
         <div className="brand-pulse">
@@ -225,13 +200,13 @@ export default function Home() {
         onBack={() => setAccessBlocked(null)}
       />
     );
-  if (!user) return <Login onLogin={setUser} />;
+  if (!user) return <Login onLogin={(u) => setSession(client, u)} />;
   if (user.role === "platform_admin")
     return (
       <PlatformAdmin
         onLogout={async () => {
-          await post("/auth/logout", {});
-          setUser(null);
+          await kinua.logout();
+          endSession();
         }}
       />
     );
@@ -443,7 +418,7 @@ export default function Home() {
           {error && (
             <div className="error" role="alert">
               {error}
-              <button className="ghost" onClick={() => setError("")}>
+              <button className="ghost" onClick={dismissError}>
                 Fechar
               </button>
             </div>
@@ -491,7 +466,7 @@ export default function Home() {
                       <select
                         name="mode"
                         value={mode}
-                        onChange={(e) => setMode(e.target.value)}
+                        onChange={(e) => setMode(e.target.value as typeof mode)}
                       >
                         <option value="camera">Câmera em tempo real</option>
                         <option value="photo">Fotografia</option>
@@ -507,7 +482,9 @@ export default function Home() {
                         Protocolo
                         <select
                           value={protocol}
-                          onChange={(e) => setProtocol(e.target.value)}
+                          onChange={(e) =>
+                            setProtocol(e.target.value as typeof protocol)
+                          }
                         >
                           <option value="bilateral_squat">
                             Agachamento bilateral
@@ -659,15 +636,15 @@ export default function Home() {
                   isDemo={user.is_demo}
                   patient={patient}
                   onCancel={() => setAdding(false)}
-                  onSaved={async (p) => {
-                    await refresh();
-                    await choosePatient(p);
-                  }}
+                  onSaved={choosePatient}
                 />
               ) : patient ? (
                 <>
                   <div className="section-heading">
-                    <button className="ghost" onClick={() => setPatient(null)}>
+                    <button
+                      className="ghost"
+                      onClick={() => setPatientId(null)}
+                    >
                       <ChevronLeft size={17} />
                       Todos os pacientes
                     </button>
@@ -717,7 +694,10 @@ export default function Home() {
                     patientId={patient.id}
                     onOpen={openAssessment}
                   />
-                  <Comparison history={history} />
+                  <Comparison
+                    key={patient.id + history.length}
+                    history={history}
+                  />
                 </>
               ) : (
                 <section className="panel">
@@ -866,7 +846,7 @@ export default function Home() {
                   key={assessment.id}
                   assessment={assessment}
                   onOpen={openAssessment}
-                  onChanged={setAssessment}
+                  onChanged={(a) => storeAssessment(client, a)}
                   onPending={setProtocolPending}
                 />
               ) : (
@@ -900,7 +880,7 @@ export default function Home() {
                       key={assessment.id}
                       assessment={assessment}
                       onSaved={(a) => {
-                        setAssessment(a);
+                        storeAssessment(client, a);
                         setTab("results");
                         void refresh();
                       }}
@@ -911,7 +891,7 @@ export default function Home() {
                       key={assessment.id}
                       assessment={assessment}
                       onChanged={(a) => {
-                        setAssessment(a);
+                        storeAssessment(client, a);
                         void refresh();
                       }}
                     />

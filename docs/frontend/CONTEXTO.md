@@ -39,26 +39,39 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 ## Estado atual
 
-**Fase 1 — motores** (branch `fase-1/engines`)
+**Fase 1 — motores**
 
-- [x] 1.1 `engines/` em TypeScript puro, com 100% das funções testadas e mínimo de 90% no CI:
-  - `http/client.ts`: `api`, `post`, `patch`, `upload`, `apiBlob`. Única saída para o backend.
-  - `http/errors.ts`: `ApiError`, `errorMessage`.
+- [x] 1.1 `engines/` em TypeScript puro (PR #10, na `main`):
+  - `http/client.ts` e `http/errors.ts`: única saída para o backend e erros em português.
   - `session/access.ts`: aviso de sessão expirada ou acesso bloqueado.
-  - `domain/`: `labels.ts`, `formatters.ts`, `datetime.ts`.
+  - `domain/`: `labels.ts`, `formatters.ts`, `datetime.ts`, `form.ts`.
   - `media/`: `camera.ts`, `files.ts` (limites e formatos), `download.ts` (PDF).
-  - `api/`: tipos do backend (escritos à mão até a 1.2).
-- [ ] 1.2 Hooks `useApiQuery`/`useApiMutation` (TanStack Query), `useCamera`, `usePoseLoop`;
-      Zod e tipos gerados do OpenAPI.
+- [x] 1.2 Contratos e hooks (branch `fase-1/hooks`):
+  - `engines/api/endpoints.ts`: objeto `kinua` com todas as operações do backend. Tela não
+    escreve URL nem importa `http/client` (o ESLint barra).
+  - `engines/api/openapi.json` e `openapi.gen.ts`: corpos de requisição gerados do FastAPI.
+    Mudou o backend? `python backend/scripts/export_openapi.py` e `npm run contract`.
+    O CI falha se um dos dois estiver desatualizado.
+  - `engines/api/schemas.ts`: respostas conferidas com Zod (`zod/mini`). Resposta fora do
+    formato vira `ContractError`; o console recebe só nomes de campos, nunca valores.
+  - `shared/api/`: `queries.ts` (chave de cache + busca juntas) e `client.ts` (regras do cache).
+  - `shared/hooks/`: `useApiQuery`, `useApiMutation`, `useApiAction`, `useCamera`,
+    `usePoseLoop`, `useDebounced`.
 - [ ] 1.3 Componentes de UI base.
 
-O ESLint impede `fetch` direto nas telas e React dentro de `engines/`.
+Regras do cache que não podem ser perdidas:
+
+- `networkMode: "always"`: na intranet o servidor responde mesmo sem internet.
+- Nada recarrega sozinho ao focar a janela ou reconectar: o profissional pode estar escrevendo.
+- Ao trocar de usuário ou perder a sessão, `setSession` apaga tudo da memória.
+- `PatientForm` guarda a versão do paciente de quando abriu; é ela que protege contra
+  sobrescrever a edição de outra pessoa.
 
 **Fase 0 — rede de segurança** (PR #1, na `main`)
 
 - [x] 0.1 Next 16.5.3 (corrige RCE crítica), React 19.3.1, Node 24, versões fixas. `npm audit`: 0.
 - [x] 0.2 ESLint (next, react-hooks, jsx-a11y, typescript). 0 erros; 21 avisos de hooks com
-      teto no CI (`--max-warnings 21`), que só pode diminuir.
+      teto no CI, que só pode diminuir (12 desde a 1.2).
 - [x] 0.3 `npm run audit` no CI (falha em alta/crítica) + Dependabot semanal.
 - [x] 0.4 E2E no CI: job `e2e` com stack sintética completa. 15/15 passando no GitHub.
       Fixado no Ubuntu 24.04: no 26.04 o PortAudio exige servidor de áudio e o MediaPipe não carrega.
@@ -85,9 +98,12 @@ O ESLint impede `fetch` direto nas telas e React dentro de `engines/`.
 - O worker (`app/jobs.py`) descarta o erro real quando um vídeo falha: nada vai para o log.
   Na clínica isso deixaria o suporte sem diagnóstico. Resolver na etapa de logs.
 
+- As rotas do FastAPI não declaram o formato da resposta (nenhum `response_model`). Por isso as
+  respostas são descritas à mão em `schemas.ts`. Declarar no backend e gerar também essa parte.
+
 ## Próximos passos
 
-- Fase 1 — partes 1.2 e 1.3 (acima).
+- Fase 1 — parte 1.3 (acima).
 - Fase 2 — rotas e `features/`.
 - Fase 3 — CSP com nonce, sessão entre abas, performance, correções do axe.
 
@@ -107,3 +123,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 |---|---|---|
 | 21/12/2026 | Fase 0 | Dependências atualizadas, ESLint, auditoria no CI, E2E no CI, linha de base |
 | 21/12/2026 | Fase 1.1 | Motores puros criados e usados por todas as telas; download de PDF e de mídia agora também detecta sessão expirada |
+| 21/12/2026 | Fase 1.2 | Contratos com o backend e hooks de dados, câmera e pose em todas as telas; 127 testes unitários, 18/18 E2E (novos: comparação de avaliações, troca de sessão e resposta inválida); avisos do ESLint de 21 para 12; JS total de ~208 para ~236 KB gzip (TanStack Query e Zod) |

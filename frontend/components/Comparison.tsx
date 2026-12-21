@@ -1,96 +1,48 @@
 "use client";
 import { downloadReport } from "@/engines/media/download";
-import { useEffect, useState } from "react";
-import { api } from "@/engines/http/client";
-import { errorMessage } from "@/engines/http/errors";
+import { useState } from "react";
+import { kinua } from "@/engines/api/endpoints";
 import { formatDateTime } from "@/engines/domain/formatters";
-import type { Assessment, Analysis } from "@/engines/api/types";
+import type {
+  AssessmentSummary,
+  Comparison as Result,
+} from "@/engines/api/types";
+import { useApiAction } from "@/shared/hooks/useApiMutation";
+import { useApiQuery } from "@/shared/hooks/useApiQuery";
+import { queries } from "@/shared/api/queries";
 import { AnalysisImage } from "./Results";
-type Result = {
-  comparable: boolean;
-  reasons: string[];
-  notice?: string;
-  measurements: {
-    key: string;
-    label: string;
-    unit: string;
-    a: number | null;
-    b: number | null;
-    difference: number | null;
-    reason: string | null;
-    statistic: string;
-  }[];
-};
-export default function Comparison({ history }: { history: Assessment[] }) {
-  const [options, setOptions] = useState<
-      { analysis: Analysis; assessment: Assessment }[]
-    >([]),
-    [a, setA] = useState(""),
+export default function Comparison({
+  history,
+}: {
+  history: AssessmentSummary[];
+}) {
+  const [a, setA] = useState(""),
     [b, setB] = useState(""),
     [result, setResult] = useState<Result | null>(null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    [opened, setOpened] = useState(false);
-  useEffect(() => {
-    setOpened(false);
-    setOptions([]);
+    [selecting, setSelecting] = useState(false);
+  const details = useApiQuery({
+    ...queries.comparisonOptions(history.map((h) => h.id)),
+    enabled: selecting,
+  });
+  const action = useApiAction();
+  const options = (details.data ?? []).flatMap((assessment) =>
+    assessment.analyses.map((analysis) => ({ analysis, assessment })),
+  );
+  const opened = selecting && !!details.data,
+    busy = action.busy || details.loading,
+    error = action.error || details.error;
+  function compare() {
     setResult(null);
-    setA("");
-    setB("");
-  }, [history]);
-  async function load() {
-    setBusy(true);
-    setError("");
-    try {
-      const all = await Promise.all(
-        history.map((h) => api<Assessment>("/assessments/" + h.id)),
-      );
-      setOptions(
-        all.flatMap((assessment) =>
-          assessment.analyses.map((analysis) => ({ analysis, assessment })),
-        ),
-      );
-      setOpened(true);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    void action.run(async () => setResult(await kinua.compare(a, b)));
   }
-  async function compare() {
-    setBusy(true);
-    setError("");
-    setResult(null);
-    try {
-      setResult(
-        await api<Result>(
-          "/comparisons?a=" +
-            encodeURIComponent(a) +
-            "&b=" +
-            encodeURIComponent(b),
-        ),
-      );
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function report() {
-    setBusy(true);
-    setError("");
-    try {
+  const report = () =>
+    action.run(() => {
       const target = options.find((o) => o.analysis.id === b)!;
-      await downloadReport(target.assessment.id, "evolucao", {
+      return downloadReport(target.assessment.id, "evolucao", {
         compare_to: a,
         analysis_id: b,
       });
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+    });
   return (
     <section className="panel comparison-panel">
       <div className="section-heading">
@@ -102,7 +54,10 @@ export default function Comparison({ history }: { history: Assessment[] }) {
           <button
             className="secondary"
             disabled={history.length < 2 || busy}
-            onClick={load}
+            onClick={() => {
+              setSelecting(true);
+              if (details.error) void details.reload();
+            }}
           >
             {busy ? "Carregando…" : "Selecionar capturas"}
           </button>

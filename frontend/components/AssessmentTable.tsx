@@ -6,13 +6,13 @@ import {
   assessmentStatusLabels,
 } from "@/engines/domain/labels";
 import { formatDate } from "@/engines/domain/formatters";
-import type { Patient, Assessment } from "@/engines/api/types";
+import type { Patient, AssessmentSummary } from "@/engines/api/types";
 export default function AssessmentTable({
   list,
   patients,
   onOpen,
 }: {
-  list: Assessment[];
+  list: AssessmentSummary[];
   patients: Patient[];
   onOpen: (id: string) => void;
 }) {

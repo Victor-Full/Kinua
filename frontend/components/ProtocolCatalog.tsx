@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, ClipboardList } from "lucide-react";
-import { api, post } from "@/engines/http/client";
-import { errorMessage } from "@/engines/http/errors";
+import { kinua } from "@/engines/api/endpoints";
 import type { Patient } from "@/engines/api/types";
-import type { ProtocolCatalog as Catalog } from "@/engines/api/protocols";
+import { useApiMutation } from "@/shared/hooks/useApiMutation";
+import { useApiQuery } from "@/shared/hooks/useApiQuery";
+import { queries } from "@/shared/api/queries";
 import EmptyState from "./ui/EmptyState";
 
 export default function ProtocolCatalog({
@@ -16,56 +17,20 @@ export default function ProtocolCatalog({
   patientId?: string;
   onOpen: (id: string) => void;
 }) {
-  const [catalog, setCatalog] = useState<Catalog | null>(null),
-    [category, setCategory] = useState(""),
+  const [category, setCategory] = useState(""),
     [selectedPatient, setPatient] = useState(
       patientId || patients[0]?.id || "",
-    ),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    [pending, setPending] = useState<
-      {
-        assessment: { id: string; patient_id: string };
-        name: string;
-        version: string;
-        completed_steps: number;
-        total_steps: number;
-      }[]
-    >([]);
-  useEffect(() => {
-    let gone = false;
-    Promise.all([
-      api<Catalog>("/protocols"),
-      api<typeof pending>("/protocols/pending"),
-    ])
-      .then(([c, p]) => {
-        if (!gone) {
-          setCatalog(c);
-          setPending(p);
-        }
-      })
-      .catch((e) => {
-        if (!gone) setError(e.message);
-      });
-    return () => {
-      gone = true;
-    };
-  }, []);
-  async function start(version_id: string) {
-    setBusy(true);
-    setError("");
-    try {
-      const r = await post<{ assessment_id: string }>("/assessment-protocols", {
-        patient_id: selectedPatient,
-        version_id,
-      });
-      onOpen(r.assessment_id);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+    );
+  const { data: catalog, error: catalogError } = useApiQuery(
+    queries.protocols(),
+  );
+  const { data: pending = [], error: pendingError } = useApiQuery(
+    queries.pendingProtocols(),
+  );
+  const start = useApiMutation((versionId: string) =>
+    kinua.startProtocol(selectedPatient, versionId),
+  );
+  const error = start.error || catalogError || pendingError;
   return (
     <>
       <section className="panel">
@@ -126,8 +91,10 @@ export default function ProtocolCatalog({
                   disponíveis nesta rodada.
                 </p>
                 <button
-                  disabled={busy || !selectedPatient}
-                  onClick={() => start(v.id)}
+                  disabled={start.busy || !selectedPatient}
+                  onClick={() =>
+                    start.run(v.id, (r) => onOpen(r.assessment_id))
+                  }
                 >
                   Iniciar protocolo <ArrowUpRight size={15} />
                 </button>

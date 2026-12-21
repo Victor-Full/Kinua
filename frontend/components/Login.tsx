@@ -1,30 +1,23 @@
 "use client";
-import { useState } from "react";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import KinuaLogo from "./brand/KinuaLogo";
 import MovementArt from "./brand/MovementArt";
-import { api, post } from "@/engines/http/client";
-import { errorMessage } from "@/engines/http/errors";
-type User = { id: string; name: string; email: string; role: string };
+import { kinua } from "@/engines/api/endpoints";
+import { formText } from "@/engines/domain/form";
+import type { LoginInput, User } from "@/engines/api/types";
+import { useApiMutation } from "@/shared/hooks/useApiMutation";
 export default function Login({ onLogin }: { onLogin: (u: User) => void }) {
-  const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
+  const login = useApiMutation(async (body: LoginInput) => {
+    await kinua.login(body);
+    return kinua.me();
+  });
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
-    setError("");
-    const f = new FormData(e.currentTarget);
-    try {
-      await post("/auth/login", {
-        email: f.get("email"),
-        password: f.get("password"),
-      });
-      onLogin(await api<User>("/auth/me"));
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
+    const form = new FormData(e.currentTarget);
+    void login.run(
+      { email: formText(form, "email"), password: formText(form, "password") },
+      onLogin,
+    );
   }
   return (
     <main className="login-page">
@@ -80,13 +73,13 @@ export default function Login({ onLogin }: { onLogin: (u: User) => void }) {
                 autoComplete="current-password"
               />
             </label>
-            {error && (
+            {login.error && (
               <p className="error" role="alert">
-                {error}
+                {login.error}
               </p>
             )}
-            <button className="full" disabled={busy}>
-              {busy ? "Entrando…" : "Entrar na plataforma"}
+            <button className="full" disabled={login.busy}>
+              {login.busy ? "Entrando…" : "Entrar na plataforma"}
               <ArrowUpRight size={17} />
             </button>
           </form>

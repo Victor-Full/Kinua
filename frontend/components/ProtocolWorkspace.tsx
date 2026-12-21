@@ -1,16 +1,19 @@
 "use client";
 import { downloadReport } from "@/engines/media/download";
 import { useEffect, useRef, useState } from "react";
-import { api, patch, post } from "@/engines/http/client";
+import { kinua } from "@/engines/api/endpoints";
 import { errorMessage } from "@/engines/http/errors";
 import { sideLabels, stepLabels } from "@/engines/domain/labels";
 import { formatDateTime } from "@/engines/domain/formatters";
-import type { Assessment } from "@/engines/api/types";
 import type {
+  Assessment,
+  CaptureStart,
   ProtocolRun,
   ProtocolStep,
-  ROMDefinition,
-} from "@/engines/api/protocols";
+} from "@/engines/api/types";
+import { useApiAction } from "@/shared/hooks/useApiMutation";
+import { useApiQuery } from "@/shared/hooks/useApiQuery";
+import { queries } from "@/shared/api/queries";
 
 export default function ProtocolWorkspace({
   assessment,
@@ -32,11 +35,10 @@ export default function ProtocolWorkspace({
         ),
       ),
     ),
-    [error, setError] = useState(""),
     [conclusion, setConclusion] = useState(assessment.conclusion),
-    [busy, setBusy] = useState(false),
     [stepPending, setStepPending] = useState(false),
     [savedConclusion, setSavedConclusion] = useState(assessment.conclusion);
+  const { run: act, busy, error, setError } = useApiAction();
   const conclusionQueue = useRef<Promise<boolean>>(Promise.resolve(true));
   const conclusionValue = useRef(conclusion);
   conclusionValue.current = conclusion;
@@ -68,7 +70,7 @@ export default function ProtocolWorkspace({
       const value = conclusionValue.current;
       if (done || value === conclusionSaved.current) return true;
       try {
-        await patch(`/assessments/${assessment.id}`, {
+        await kinua.updateAssessment(assessment.id, {
           conclusion: value,
           expected_conclusion: conclusionSaved.current,
         });
@@ -91,31 +93,15 @@ export default function ProtocolWorkspace({
   async function report() {
     if (!(await saveRef.current())) return;
     if (!(await saveConclusion())) return;
-    setBusy(true);
-    setError("");
-    try {
-      await downloadReport(assessment.id, "protocolo");
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    await act(() => downloadReport(assessment.id, "protocolo"));
   }
   async function finish() {
     if (!(await saveRef.current())) return;
     if (!(await saveConclusion())) return;
-    setBusy(true);
-    setError("");
-    try {
-      await post(`/assessment-protocols/${assessment.id}/complete`, {
-        conclusion,
-      });
-      onChanged(await api<Assessment>(`/assessments/${assessment.id}`));
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    await act(async () => {
+      await kinua.completeProtocol(assessment.id, conclusion);
+      onChanged(await kinua.assessment(assessment.id));
+    });
   }
   return (
     <>
@@ -239,11 +225,17 @@ function StepEditor({
     [result, setResult] = useState(step.result),
     [note, setNote] = useState(step.note),
     [message, setMessage] = useState(""),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    [movements, setMovements] = useState<ROMDefinition[]>([]),
+    [saveError, setError] = useState(""),
+    [saving, setBusy] = useState(false),
     [movement, setMovement] = useState(step.definition.movements?.[0] || ""),
-    [side, setSide] = useState("right");
+    [side, setSide] = useState<NonNullable<CaptureStart["side"]>>("right");
+  const movements = useApiQuery({
+      ...queries.romMovements(),
+      enabled: step.definition.kind === "rom",
+    }),
+    starting = useApiAction(),
+    busy = saving || starting.busy,
+    error = saveError || starting.error || movements.error;
   const latest = useRef({ state, result, note }),
     saved = useRef(JSON.stringify(latest.current)),
     revision = useRef(step.revision),
@@ -258,10 +250,10 @@ function StepEditor({
       setBusy(true);
       setError("");
       try {
-        const r = await patch<ProtocolRun>(
-          `/assessment-protocols/${assessmentId}/steps/${step.step_key}`,
-          { ...value, revision: revision.current },
-        );
+        const r = await kinua.saveStep(assessmentId, step.step_key, {
+          ...value,
+          revision: revision.current,
+        });
         revision.current = r.steps.find((s) => s.id === step.id)!.revision;
         saved.current = JSON.stringify(value);
         if (mounted.current) {
@@ -306,27 +298,15 @@ function StepEditor({
       window.removeEventListener("beforeunload", handler);
     };
   }, [state, result, note, dirty]);
-  useEffect(() => {
-    if (step.definition.kind === "rom")
-      api<ROMDefinition[]>("/rom/movements")
-        .then(setMovements)
-        .catch((e) => setError(e.message));
-  }, [step.definition.kind]);
   async function capture() {
     if (!(await save())) return;
-    setBusy(true);
-    setError("");
-    try {
-      const r = await post<{ assessment_id: string }>(
-        `/assessment-protocols/${assessmentId}/steps/${step.step_key}/capture`,
-        { side, movement: step.definition.kind === "rom" ? movement : null },
-      );
+    await starting.run(async () => {
+      const r = await kinua.captureStep(assessmentId, step.step_key, {
+        side,
+        movement: step.definition.kind === "rom" ? movement : null,
+      });
       onOpen(r.assessment_id);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
   return (
     <section className="panel step-editor">
@@ -376,8 +356,8 @@ function StepEditor({
                       value={movement}
                       onChange={(e) => setMovement(e.target.value)}
                     >
-                      {movements
-                        .filter((m) =>
+                      {movements.data
+                        ?.filter((m) =>
                           step.definition.movements?.includes(m.movement),
                         )
                         .map((m) => (
@@ -393,7 +373,7 @@ function StepEditor({
                   <select
                     disabled={done || busy}
                     value={side}
-                    onChange={(e) => setSide(e.target.value)}
+                    onChange={(e) => setSide(e.target.value as typeof side)}
                   >
                     {Object.entries(sideLabels).map(([k, v]) => (
                       <option key={k} value={k}>
@@ -415,7 +395,7 @@ function StepEditor({
         <select
           value={state}
           disabled={done || busy}
-          onChange={(e) => setState(e.target.value)}
+          onChange={(e) => setState(e.target.value as typeof state)}
         >
           <option value="not_started">Não iniciada</option>
           {step.definition.available && (

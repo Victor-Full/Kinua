@@ -9,18 +9,12 @@ import {
   Check,
   LoaderCircle,
 } from "lucide-react";
-import { MediaPipePoseProvider } from "@/vision/provider";
-import { apiBlob, post, upload } from "@/engines/http/client";
+import { kinua } from "@/engines/api/endpoints";
 import { errorMessage } from "@/engines/http/errors";
-import {
-  cameraError,
-  onCameraEnded,
-  openCamera,
-  stopStream,
-} from "@/engines/media/camera";
 import type { Assessment } from "@/engines/api/types";
-import { drawSkeleton } from "@/vision/draw";
-import type { PoseProvider } from "@/vision/types";
+import { useCamera } from "@/shared/hooks/useCamera";
+import { usePoseLoop } from "@/shared/hooks/usePoseLoop";
+import type { Landmark } from "@/vision/types";
 
 const views = [
   ["anterior", "Anterior"],
@@ -28,6 +22,35 @@ const views = [
   ["lateral_right", "Lateral direita"],
   ["lateral_left", "Lateral esquerda"],
 ];
+const required = [
+  "nose",
+  "left_shoulder",
+  "right_shoulder",
+  "left_hip",
+  "right_hip",
+  "left_knee",
+  "right_knee",
+  "left_ankle",
+  "right_ankle",
+  "left_foot_index",
+  "right_foot_index",
+];
+function framingHint(landmarks: Landmark[]): string {
+  const visible = landmarks.filter(
+    (p) =>
+      required.includes(p.name) &&
+      p.visibility >= 0.65 &&
+      p.x >= 0 &&
+      p.x <= 1 &&
+      p.y >= 0 &&
+      p.y <= 1,
+  );
+  if (visible.length === required.length)
+    return "Corpo detectado · confira enquadramento e plano";
+  return landmarks.length
+    ? "Inclua cabeça e pés; verifique obstruções."
+    : "Nenhum corpo detectado. Centralize o paciente.";
+}
 export default function Capture({
   assessment,
   onSaved,
@@ -35,15 +58,9 @@ export default function Capture({
   assessment: Assessment;
   onSaved: (a: Assessment) => void;
 }) {
-  const video = useRef<HTMLVideoElement>(null),
-    canvas = useRef<HTMLCanvasElement>(null),
-    stream = useRef<MediaStream | null>(null),
-    provider = useRef<PoseProvider | null>(null),
-    mounted = useRef(true),
-    running = useRef(false),
-    processing = useRef(false);
-  const [live, setLive] = useState(false),
-    [busy, setBusy] = useState(false),
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { video, live, open, close: stop } = useCamera();
+  const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [view, setView] = useState("anterior"),
     [level, setLevel] = useState(false),
@@ -53,95 +70,23 @@ export default function Capture({
     [preview, setPreview] = useState(""),
     [blob, setBlob] = useState<Blob | null>(null),
     [stage, setStage] = useState("");
-  function getProvider() {
-    if (!provider.current) provider.current = new MediaPipePoseProvider();
-    return provider.current;
-  }
-  function stop() {
-    running.current = false;
-    stopStream(stream.current);
-    stream.current = null;
-    setLive(false);
-  }
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      running.current = false;
-      stopStream(stream.current);
-      provider.current?.close();
-    };
-  }, []);
   useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview);
     };
   }, [preview]);
-  useEffect(() => {
-    if (!live) return;
-    const interval = setInterval(async () => {
-      if (
-        !running.current ||
-        processing.current ||
-        !video.current ||
-        video.current.readyState < 2
-      )
-        return;
-      processing.current = true;
-      try {
-        const result = await getProvider().detect(
-          await createImageBitmap(video.current),
-        );
-        if (!running.current) return;
-        if (canvas.current)
-          drawSkeleton(
-            canvas.current,
-            result.landmarks,
-            video.current.videoWidth,
-            video.current.videoHeight,
-          );
-        const required = [
-          "nose",
-          "left_shoulder",
-          "right_shoulder",
-          "left_hip",
-          "right_hip",
-          "left_knee",
-          "right_knee",
-          "left_ankle",
-          "right_ankle",
-          "left_foot_index",
-          "right_foot_index",
-        ];
-        const visible = result.landmarks.filter(
-          (p) =>
-            required.includes(p.name) &&
-            p.visibility >= 0.65 &&
-            p.x >= 0 &&
-            p.x <= 1 &&
-            p.y >= 0 &&
-            p.y <= 1,
-        );
-        setPoseInfo(
-          visible.length === required.length
-            ? "Corpo detectado · confira enquadramento e plano"
-            : result.landmarks.length
-              ? "Inclua cabeça e pés; verifique obstruções."
-              : "Nenhum corpo detectado. Centralize o paciente.",
-        );
-      } catch (e) {
-        if (running.current) {
-          setError(errorMessage(e));
-          stop();
-          provider.current?.close();
-          provider.current = null;
-        }
-      } finally {
-        processing.current = false;
-      }
-    }, 1000 / fps);
-    return () => clearInterval(interval);
-  }, [live, fps]);
+  const pose = usePoseLoop({
+    video,
+    canvas,
+    active: live,
+    fps,
+    onPose: ({ landmarks }) => setPoseInfo(framingHint(landmarks)),
+    onError(reason) {
+      setError(errorMessage(reason));
+      stop();
+      pose.reset();
+    },
+  });
   async function start() {
     setError("");
     setBusy(true);
@@ -149,27 +94,14 @@ export default function Capture({
     setPreview("");
     setPoseInfo("Carregando detector corporal…");
     try {
-      stream.current = await openCamera();
-      if (!mounted.current) {
-        stopStream(stream.current);
-        return;
-      }
-      onCameraEnded(stream.current, () => {
-        if (!mounted.current) return;
-        stop();
-        setError(
-          "A câmera foi desconectada. Conecte novamente ou envie uma foto.",
-        );
+      await open({
+        onDisconnect: () =>
+          setError(
+            "A câmera foi desconectada. Conecte novamente ou envie uma foto.",
+          ),
       });
-      if (video.current) {
-        video.current.srcObject = stream.current;
-        await video.current.play();
-      }
-      running.current = true;
-      setLive(true);
     } catch (e) {
-      stop();
-      if (mounted.current) setError(cameraError(e));
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -231,33 +163,23 @@ export default function Capture({
     setError("");
     try {
       setStage("Salvando imagem…");
-      const form = new FormData();
-      form.append("file", blob, "capture.jpg");
-      form.append("view", view);
-      const media = await upload<{ id: string }>(
-        "/assessments/" + assessment.id + "/media",
-        form,
-      );
+      const media = await kinua.uploadPhoto(assessment.id, blob, view);
       setStage("Detectando landmarks reais…");
-      const saved = await apiBlob(
-        "/media/" + media.id,
-        "Falha ao carregar a captura salva.",
-      );
-      const result = await getProvider().detect(await createImageBitmap(saved));
+      const saved = await kinua.media(media.id);
+      const result = await pose.detect(await createImageBitmap(saved));
       if (!result.landmarks.length)
         throw new Error(
           "Não foi possível detectar um corpo nesta captura. A imagem foi salva; repita com melhor enquadramento.",
         );
       setStage("Calculando e salvando medidas…");
-      const updated = await post<Assessment>(
-        "/assessments/" + assessment.id + "/analyze",
-        {
-          media_id: media.id,
-          ...result,
-          camera_level_confirmed: level,
-          view_confirmed: plane,
-        },
-      );
+      const updated = await kinua.analyze(assessment.id, {
+        media_id: media.id,
+        provider: "MediaPipePoseProvider",
+        provider_version: result.provider_version,
+        landmarks: result.landmarks,
+        camera_level_confirmed: level,
+        view_confirmed: plane,
+      });
       onSaved(updated);
       setBlob(null);
       setPreview("");

@@ -31,7 +31,16 @@ const config = [
         {
           patterns: [
             {
-              group: ["react", "react-dom", "next", "next/*", "**/components/**", "**/app/**"],
+              group: [
+                "react",
+                "react-dom",
+                "next",
+                "next/*",
+                "@tanstack/*",
+                "**/components/**",
+                "**/app/**",
+                "**/shared/**",
+              ],
               message: "engines/ não pode depender de React nem de telas.",
             },
           ],
@@ -40,12 +49,40 @@ const config = [
     },
   },
   {
-    // O acesso ao backend passa sempre por engines/http.
+    // Hooks e utilidades compartilhadas não conhecem as telas que os usam.
+    files: ["shared/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/components/**", "**/app/**", "**/http/client"],
+              message: "shared/ depende só de engines/ (e de vision/ para a câmera).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // O acesso ao backend passa sempre pelos contratos de engines/api.
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
     rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/http/client"],
+              message: "Use as operações de engines/api/endpoints.",
+            },
+          ],
+        },
+      ],
       "no-restricted-globals": [
         "error",
-        { name: "fetch", message: "Use engines/http/client." },
+        { name: "fetch", message: "Use engines/api/endpoints." },
       ],
     },
   },

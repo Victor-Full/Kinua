@@ -1,12 +1,14 @@
 "use client";
 import { useState } from "react";
-import { patch, post } from "@/engines/http/client";
-import { errorMessage } from "@/engines/http/errors";
-import type { Patient } from "@/engines/api/types";
+import { kinua } from "@/engines/api/endpoints";
+import { formNumber, formText } from "@/engines/domain/form";
+import type { Patient, PatientInput } from "@/engines/api/types";
+import { useApiMutation } from "@/shared/hooks/useApiMutation";
+import { queries } from "@/shared/api/queries";
 export default function PatientForm({
   onSaved,
   onCancel,
-  patient,
+  patient: current,
   isDemo = false,
 }: {
   patient?: Patient | null;
@@ -14,9 +16,21 @@ export default function PatientForm({
   onSaved: (p: Patient) => void;
   onCancel: () => void;
 }) {
-  const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  // Versão que o formulário mostrou: o servidor recusa se alguém salvou depois.
+  const [patient] = useState(current);
+  const { run, busy, error } = useApiMutation(
+    (data: PatientInput) =>
+      patient
+        ? kinua.updatePatient(patient.id, {
+            ...data,
+            expected_revision: patient.revision,
+          })
+        : kinua.createPatient(data),
+    {
+      invalidates: [queries.patients().queryKey, queries.dashboard().queryKey],
+    },
+  );
+  function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (
       isDemo &&
@@ -25,30 +39,31 @@ export default function PatientForm({
       )
     )
       return;
-    setBusy(true);
-    setError("");
     const form = new FormData(event.currentTarget);
-    const data = Object.fromEntries(form) as Record<string, unknown>;
-    data.height_cm = form.get("height_cm")
-      ? Number(form.get("height_cm"))
-      : null;
-    data.weight_kg = form.get("weight_kg")
-      ? Number(form.get("weight_kg"))
-      : null;
-    try {
-      onSaved(
-        patient
-          ? await patch<Patient>("/patients/" + patient.id, {
-              ...data,
-              expected_revision: patient.revision,
-            })
-          : await post<Patient>("/patients", data),
-      );
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    void run(
+      {
+        name: formText(form, "name"),
+        birth_date: formText(form, "birth_date"),
+        biological_sex: formText<NonNullable<PatientInput["biological_sex"]>>(
+          form,
+          "biological_sex",
+        ),
+        dominance: formText<NonNullable<PatientInput["dominance"]>>(
+          form,
+          "dominance",
+        ),
+        phone: formText(form, "phone"),
+        email: formText(form, "email"),
+        occupation: formText(form, "occupation"),
+        sport: formText(form, "sport"),
+        height_cm: formNumber(form, "height_cm"),
+        weight_kg: formNumber(form, "weight_kg"),
+        complaint: formText(form, "complaint"),
+        history: formText(form, "history"),
+        notes: formText(form, "notes"),
+      },
+      onSaved,
+    );
   }
   return (
     <section className="panel form-panel">

@@ -2,14 +2,21 @@
 import { downloadReport } from "@/engines/media/download";
 import { useEffect, useRef, useState } from "react";
 import { Check, FileDown, Info, X } from "lucide-react";
-import { api, patch, post } from "@/engines/http/client";
-import { errorMessage } from "@/engines/http/errors";
+import { kinua } from "@/engines/api/endpoints";
 import {
   formatDateTime,
   formatPercent,
   formatTime,
 } from "@/engines/domain/formatters";
-import type { Assessment, Analysis, Finding } from "@/engines/api/types";
+import type {
+  Analysis,
+  Assessment,
+  Finding,
+  ReviewInput,
+} from "@/engines/api/types";
+import { useApiAction, useApiMutation } from "@/shared/hooks/useApiMutation";
+import { useApiQuery } from "@/shared/hooks/useApiQuery";
+import { queries } from "@/shared/api/queries";
 import { drawSkeleton } from "@/vision/draw";
 import MotionTimeline from "./MotionTimeline";
 import BodyMap from "./BodyMap";
@@ -28,24 +35,14 @@ function FindingReview({
 }: {
   finding: Finding;
   disabled: boolean;
-  onReviewed: () => void;
+  onReviewed: () => Promise<void>;
   onLocate?: () => void;
 }) {
-  const [note, setNote] = useState(""),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  async function review(state: string) {
-    setBusy(true);
-    setError("");
-    try {
-      await post("/findings/" + finding.id + "/review", { state, note });
-      onReviewed();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const [note, setNote] = useState("");
+  const { run, busy, error } = useApiMutation((state: ReviewInput["state"]) =>
+    kinua.reviewFinding(finding.id, { state, note }),
+  );
+  const review = (state: ReviewInput["state"]) => run(state, onReviewed);
   return (
     <details className="finding">
       <summary>
@@ -154,52 +151,28 @@ export default function Results({
   const [selected, setSelected] = useState(0),
     [notes, setNotes] = useState(assessment.notes),
     [conclusion, setConclusion] = useState(assessment.conclusion),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [frame, setFrame] = useState(0),
-    [region, setRegion] = useState(""),
-    [seriesByAnalysis, setSeriesByAnalysis] = useState<
-      Record<string, Analysis["frames"]>
-    >({});
+    [region, setRegion] = useState("");
+  const { run, busy, error: actionError, setError } = useApiAction();
   const sourceAnalysis =
       assessment.analyses[Math.min(selected, assessment.analyses.length - 1)],
-    cachedSeries = sourceAnalysis
-      ? seriesByAnalysis[sourceAnalysis.id]
-      : undefined,
+    series = useApiQuery({
+      ...queries.analysisSeries(sourceAnalysis?.id ?? ""),
+      enabled: !!sourceAnalysis?.series_deferred,
+    }),
+    error = actionError || series.error,
     analysis =
-      sourceAnalysis && cachedSeries
-        ? { ...sourceAnalysis, frames: cachedSeries, series_deferred: false }
+      sourceAnalysis?.series_deferred && series.data
+        ? { ...sourceAnalysis, frames: series.data, series_deferred: false }
         : sourceAnalysis,
     done = assessment.status === "completed";
-  const baseline = useRef({
+  const [baseline, setBaseline] = useState({
     notes: assessment.notes,
     conclusion: assessment.conclusion,
   });
   const dirty =
-    !done &&
-    (notes !== baseline.current.notes ||
-      conclusion !== baseline.current.conclusion);
-  useEffect(() => {
-    if (!sourceAnalysis?.series_deferred || seriesByAnalysis[sourceAnalysis.id])
-      return;
-    let gone = false;
-    api<Analysis["frames"]>("/analyses/" + sourceAnalysis.id + "/series")
-      .then((frames) => {
-        if (!gone)
-          setSeriesByAnalysis((current) => ({
-            ...current,
-            [sourceAnalysis.id]: frames,
-          }));
-      })
-      .catch((e) => {
-        if (!gone) setError(errorMessage(e));
-      });
-    return () => {
-      gone = true;
-    };
-  }, [sourceAnalysis?.id, sourceAnalysis?.series_deferred, seriesByAnalysis]);
-
+    !done && (notes !== baseline.notes || conclusion !== baseline.conclusion);
   useEffect(() => {
     onPending(dirty);
     const leave = (e: BeforeUnloadEvent) => {
@@ -214,49 +187,28 @@ export default function Results({
       window.removeEventListener("beforeunload", leave);
     };
   }, [dirty, onPending]);
-  async function reload() {
-    try {
-      onChanged(await api<Assessment>("/assessments/" + assessment.id));
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  }
-  async function save(complete: boolean) {
-    setBusy(true);
-    setError("");
+  const reload = async () => onChanged(await kinua.assessment(assessment.id));
+  function save(complete: boolean) {
     setMessage("");
-    try {
-      onChanged(
-        await patch<Assessment>("/assessments/" + assessment.id, {
-          notes,
-          conclusion,
-          expected_notes: baseline.current.notes,
-          expected_conclusion: baseline.current.conclusion,
-          status: complete ? "completed" : "review",
-        }),
-      );
-      baseline.current = { notes, conclusion };
+    void run(async () => {
+      const saved = await kinua.updateAssessment(assessment.id, {
+        notes,
+        conclusion,
+        expected_notes: baseline.notes,
+        expected_conclusion: baseline.conclusion,
+        status: complete ? "completed" : "review",
+      });
+      onChanged(saved);
+      setBaseline({ notes, conclusion });
       setMessage(complete ? "Avaliação concluída." : "Observações salvas.");
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
-  async function report() {
+  function report() {
     if (dirty) {
       setError("Salve as observações antes de gerar o relatório.");
       return;
     }
-    setBusy(true);
-    setError("");
-    try {
-      await downloadReport(assessment.id, "avaliacao");
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    void run(() => downloadReport(assessment.id, "avaliacao"));
   }
   if (!analysis)
     return (
@@ -374,7 +326,7 @@ export default function Results({
                     ) : (
                       <p className="small muted">
                         Visibilidade técnica {formatPercent(m.confidence)}
-                        {m.details.min !== undefined && (
+                        {m.details.min != null && (
                           <>
                             <br />
                             Mín. {m.details.min.toFixed(1)} · Máx.{" "}
@@ -434,10 +386,9 @@ export default function Results({
               key={f.id}
               finding={f}
               disabled={done}
-              onReviewed={() => void reload()}
+              onReviewed={reload}
               onLocate={
-                analysis.motion?.version &&
-                f.explanation.sample_index !== undefined
+                analysis.motion?.version && f.explanation.sample_index != null
                   ? () => {
                       setFrame(f.explanation.sample_index!);
                       document

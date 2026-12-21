@@ -1,138 +1,44 @@
-// Contratos da API. Serão gerados do OpenAPI na parte 1.2.
-export type Patient = {
-  revision?: string;
-  id: string;
-  name: string;
-  birth_date: string;
-  details: Record<string, string | number | null>;
-};
+import type * as z from "zod/mini";
+import type { components } from "./openapi.gen";
+import type * as schemas from "./schemas";
 
-export type Assessment = {
-  assessment_protocol?: import("./protocols").ProtocolRun | null;
-  protocol_parent_id?: string | null;
-  rom_session?: {
-    movement: string;
-    version: string;
-    definition: import("./protocols").ROMDefinition;
-  } | null;
-  id: string;
-  patient_id: string;
-  kind: string;
-  mode: string;
-  protocol: string;
-  side: string;
-  jobs?: ProcessingJob[];
-  status: string;
-  notes: string;
-  conclusion: string;
-  created_at: string;
-  analyses: Analysis[];
-};
+// Corpos de requisição: gerados do OpenAPI do backend (npm run contract).
+type Body = components["schemas"];
+export type PatientInput = Body["PatientInput"];
+export type PatientUpdate = Body["PatientUpdate"];
+export type AssessmentInput = Body["AssessmentInput"];
+export type AssessmentUpdate = Body["AssessmentUpdate"];
+export type AnalyzeInput = Body["AnalyzeInput"];
+export type ReviewInput = Body["ReviewInput"];
+export type VideoJobInput = Body["VideoJobInput"];
+export type ROMPreviewInput = Body["ROMPreview"];
+export type ROMStart = Body["ROMStart"];
+export type CaptureStart = Body["CaptureStart"];
+export type StepUpdate = Body["StepUpdate"];
+export type ClinicCreate = Body["ClinicCreate"];
+export type ClinicPatch = Body["ClinicPatch"];
+export type ClinicExtension = Body["Extension"];
+export type UserCreate = Body["UserCreate"];
+export type UserPatch = Body["UserPatch"];
+export type LoginInput = Body["Login"];
 
-export type Measurement = {
-  id: string;
-  key: string;
-  label: string;
-  value: number | null;
-  unit: string;
-  confidence: number;
-  details: {
-    region: string;
-    side: string;
-    reason?: string;
-    status: string;
-    min?: number;
-    max?: number;
-    amplitude?: number;
-    max_index?: number;
-    statistic?: string;
-    valid_samples?: number;
-    total_samples?: number;
-  };
-};
-
-export type Finding = {
-  id: string;
-  description: string;
-  state: string;
-  region: string;
-  confidence: number;
-  explanation: {
-    reason: string;
-    sample_index?: number;
-    timestamp_ms?: number;
-    related_factors: string[];
-    suggested_tests: string[];
-  };
-  reviews: { note: string; state: string; created_at: string }[];
-};
-
-export type Analysis = {
-  rom_measurements?: import("./protocols").ROMRecord[];
-  series_deferred?: boolean;
-  id: string;
-  media_id: string;
-  provider_version: string;
-  biomechanics_version: string;
-  rules_version: string;
-  created_at: string;
-  media: {
-    view: string;
-    width: number;
-    height: number;
-    mime: string;
-    metadata_json?: { duration_seconds: number };
-  };
-  motion?: {
-    rom?: import("./protocols").ROMDefinition;
-    version?: string;
-    protocol: string;
-    signal: string;
-    target_fps: number;
-    phase_limitations: string;
-    comparison: Record<string, { values: (number | null)[] }>;
-    phase_detection: {
-      phases: string[];
-      cycles: {
-        complete: boolean;
-        start_index: number;
-        peak_index: number;
-        end_index: number | null;
-      }[];
-      events: { type: string; index: number; timestamp_ms: number }[];
-    };
-  };
-  quality: {
-    landmark_visibility_mean: number;
-    coverage: number;
-    messages: string[];
-    limitations: string[];
-  };
-  measurements: Measurement[];
-  findings: Finding[];
-  frames: {
-    landmarks: import("../../vision/types").Landmark[];
-    frame_index: number;
-    timestamp_ms: number;
-    phase: string;
-    measurements?: {
-      values: Record<string, number | null>;
-      velocity: Record<string, number | null>;
-    };
-    quality?: { messages: string[] };
-  }[];
-};
-
-export type ProcessingJob = {
-  id: string;
-  media_id: string;
-  state: string;
-  progress: number;
-  error: string;
-  updated_at: string;
-  options: {
-    fps: number;
-    camera_level_confirmed: boolean;
-    view_confirmed: boolean;
-  };
-};
+// Respostas: derivadas dos esquemas conferidos em tempo de execução.
+export type User = z.infer<typeof schemas.userSchema>;
+export type Patient = z.infer<typeof schemas.patientSchema>;
+export type Dashboard = z.infer<typeof schemas.dashboardSchema>;
+export type AssessmentSummary = z.infer<typeof schemas.assessmentSummarySchema>;
+export type Assessment = z.infer<typeof schemas.assessmentSchema>;
+export type Analysis = z.infer<typeof schemas.analysisSchema>;
+export type Frame = z.infer<typeof schemas.frameSchema>;
+export type Measurement = z.infer<typeof schemas.measurementSchema>;
+export type Finding = z.infer<typeof schemas.findingSchema>;
+export type ProcessingJob = z.infer<typeof schemas.jobSchema>;
+export type Comparison = z.infer<typeof schemas.comparisonSchema>;
+export type ROMDefinition = z.infer<typeof schemas.romDefinitionSchema>;
+export type ROMRecord = z.infer<typeof schemas.romRecordSchema>;
+export type ROMHistoryRecord = z.infer<typeof schemas.romHistoryRecordSchema>;
+export type ProtocolRun = z.infer<typeof schemas.protocolRunSchema>;
+export type ProtocolStep = z.infer<typeof schemas.protocolStepSchema>;
+export type Clinic = z.infer<typeof schemas.clinicSchema>;
+export type Access = Clinic["access"];
+export type Member = z.infer<typeof schemas.memberSchema>;
