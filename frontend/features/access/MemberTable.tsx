@@ -14,6 +14,7 @@ export default function MemberTable({
 }) {
   return (
     <DataTable
+      label="Usuários"
       columns={["Usuário", "Permissão", "Acesso", "Último login", "Ação"]}
     >
       {members.map((u) => (

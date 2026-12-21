@@ -139,6 +139,7 @@ export default function ROMHistory({
             mínima.
           </p>
           <DataTable
+            label="Histórico de ROM"
             columns={["Data", "Pico", "Excursão", "Revisão", "Avaliação"]}
           >
             {filtered.map((r) => (

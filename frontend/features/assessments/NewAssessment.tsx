@@ -25,7 +25,7 @@ export default function NewAssessment({ patientId }: { patientId?: string }) {
   return (
     <section className="panel form-panel">
       <div className="section-heading">
-        <h2>Iniciar avaliação</h2>
+        <h1>Iniciar avaliação</h1>
         <Button
           variant="ghost"
           onClick={() =>

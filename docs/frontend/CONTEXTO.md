@@ -53,7 +53,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
     não leva dados; cada aba pergunta ao servidor quem está conectado. Troca de pessoa recomeça
     as telas do zero (`key` em `SessionGate`).
   - `shared/ui/ErrorScreen.tsx` + `error.tsx`: tela que quebra mantém o menu e oferece recarregar.
-- [x] 3.2 Desempenho e listas longas (branch `fase-3/desempenho`):
+- [x] 3.2 Desempenho e listas longas (PR #18, na `main`):
   - A lista de pacientes cortava em 500: quem passava disso sumia das telas. Agora
     `POST /patients/search` devolve páginas de 50 com o total (POST para o nome não ir à URL) e
     `GET /patients/{id}` busca um só. Nenhuma tela carrega todos os pacientes.
@@ -65,7 +65,14 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - Os arquivos do detector são reconferidos a cada uso (`max-age=0` com ETag) de propósito: cache
     longo poderia misturar modelo antigo com a versão registrada no laudo.
   - JS inicial já vem dividido por rota (~197 KB; ~2 KB por tela seguinte): nada a adiar.
-- [ ] 3.3 Acessibilidade: contraste e rótulos do menu (axe sem violações sérias).
+- [x] 3.3 Acessibilidade (branch `fase-3/acessibilidade`):
+  - `e2e/a11y.spec.ts` abre todas as telas nos dois temas, no computador e no celular, e reprova
+    qualquer violação do axe (WCAG 2.2 AA e boas práticas) ou rolagem lateral a 320 px. Também
+    confere login e cadastro só com o teclado.
+  - Tema escuro: aba e vista selecionadas estavam ilegíveis (contraste 1,16). `.selected` não é
+    mais pintado pelas regras gerais de botão.
+  - `--focus` (tokens): contorno do foco com contraste mínimo de 3:1 em cada fundo.
+  - `DataTable` exige `label` e rola pelo teclado. Toda tela tem um `h1`.
 - [ ] 3.4 Firefox, Safari (WebKit), celular e iPad nos testes; Lighthouse no CI.
 
 **Fase 2 — rotas e features**
@@ -181,7 +188,7 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Fase 3.3 e 3.4 (acima). Depois, Fase 4 (fechamento) e backend.
+- Fase 3.4 (acima). Depois, Fase 4 (fechamento) e backend.
 
 ## Como rodar
 
@@ -206,3 +213,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 2.3 | Plataforma com URLs e área própria; `PlatformAdmin` (640), `VideoCapture` (424) e `Capture` (360) divididos; maior tela com 218 linhas; 191 testes unitários, 26/26 E2E; ESLint com zero avisos; aparência conferida em 88 imagens. Fecha a Fase 2 |
 | 21/12/2026 | Fase 3.1 | Política de conteúdo com nonce, sessão sincronizada entre abas e telas de erro; 204 testes unitários, 219 do backend, 32 cenários E2E (6 novos de segurança); aparência conferida em 88 imagens; JS inicial ~197 KB |
 | 21/12/2026 | Fase 3.2 | Pacientes em páginas com busca no servidor, sem o corte de 500; detector pré-carregado (0 byte baixado ao abrir a câmera, antes 9 MB); 212 testes unitários, 226 do backend, 33 cenários E2E; aparência conferida em 88 imagens |
+| 21/12/2026 | Fase 3.3 | Zero violações do axe em 20 telas × 2 temas × 2 tamanhos; abas do tema escuro corrigidas; uso por teclado testado; 212 testes unitários, 35 cenários E2E; aparência conferida em 88 imagens |

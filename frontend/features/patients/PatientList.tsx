@@ -38,6 +38,7 @@ export default function PatientList() {
             </Button>
           </div>
           <DataTable
+            label="Pacientes"
             columns={[
               "Paciente",
               "Nascimento",

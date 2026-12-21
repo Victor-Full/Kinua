@@ -18,6 +18,7 @@ export default function Topbar({ user }: { user: User }) {
   const { pending } = useUnsavedChanges();
   const { search, setSearch } = usePatientSearch();
   const current = currentItem(path);
+  const initials = user.name.slice(0, 2).toUpperCase();
   return (
     <header className="topbar">
       <span>
@@ -40,10 +41,11 @@ export default function Topbar({ user }: { user: User }) {
         <span className="header-date">{formatLongDate(new Date())}</span>
         <Button
           className="avatar header-profile"
-          aria-label="Abrir configurações da conta"
+          // O nome começa pelo texto visível: é o que se diz no comando de voz.
+          aria-label={initials + ", abrir configurações da conta"}
           onClick={() => navigate(routes.settings)}
         >
-          {user.name.slice(0, 2).toUpperCase()}
+          {initials}
         </Button>
       </div>
     </header>

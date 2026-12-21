@@ -23,9 +23,9 @@ export default function CaptureGuide({
   capture: PhotoCapture;
 }) {
   return (
-    <aside className="capture-guide panel">
+    <aside className="capture-guide panel" aria-label="Qualidade da captura">
       <span className="eyebrow">QUALIDADE DA CAPTURA</span>
-      <h3>Antes de medir</h3>
+      <h2>Antes de medir</h2>
       <ol className="check-list">
         <li>Paciente centralizado, cabeça e pés visíveis.</li>
         <li>Iluminação uniforme, sem contraluz.</li>

@@ -37,7 +37,10 @@ export default function SettingsView({ user }: { user: User }) {
           <UserAccess />
           <section className="panel">
             <h2>Auditoria recente</h2>
-            <DataTable columns={["Data", "Ação", "Recurso"]}>
+            <DataTable
+              label="Atividades da clínica"
+              columns={["Data", "Ação", "Recurso"]}
+            >
               {audits.map((a) => (
                 <tr key={a.id}>
                   <td>{formatDateTime(a.created_at)}</td>

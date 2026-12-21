@@ -44,9 +44,9 @@ export default function VideoGuide({
   const { level, plane } = settings;
   const rom = assessment.rom_session?.definition;
   return (
-    <aside className="panel capture-guide">
+    <aside className="panel capture-guide" aria-label="Protocolo de captura">
       <span className="eyebrow">PROTOCOLO DE CAPTURA</span>
-      <h3>Uma pessoa, câmera fixa</h3>
+      <h2>Uma pessoa, câmera fixa</h2>
       {rom && <MovementInfo rom={rom} side={assessment.side} />}
       <p className="small muted">
         Comece parado por um segundo, execute o movimento e termine parado.
