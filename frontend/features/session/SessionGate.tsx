@@ -5,13 +5,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { kinua } from "@/engines/api/endpoints";
 import type { User } from "@/engines/api/types";
 import { onAccessDenied, type AccessStatus } from "@/engines/session/access";
+import { openSessionTabs, type SessionTabs } from "@/engines/session/tabs";
 import AccessBlocked from "./AccessBlocked";
 import LoadingScreen from "./LoadingScreen";
 import Login from "./Login";
 import { queries, setSession } from "@/shared/api/queries";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useTheme } from "@/shared/hooks/useTheme";
-import { routes } from "@/shared/routes";
+import { homeFor, routes } from "@/shared/routes";
 
 type Session = { user: User; logout: () => Promise<void> };
 
@@ -40,9 +41,22 @@ export default function SessionGate({
   const user = data ?? null;
   const lastUserId = useRef<string | null>(null);
 
+  const tabs = useRef<SessionTabs | null>(null);
+
   useEffect(() => {
-    if (user) lastUserId.current = user.id;
-  }, [user]);
+    if (!user) return;
+    // Outra pessoa entrou neste aparelho: não abre a tela da anterior.
+    if (lastUserId.current && lastUserId.current !== user.id)
+      router.replace(homeFor(user));
+    lastUserId.current = user.id;
+  }, [user, router]);
+  useEffect(() => {
+    tabs.current = openSessionTabs(() => {
+      setBlocked(null);
+      void client.invalidateQueries({ queryKey: queries.me().queryKey });
+    });
+    return () => tabs.current?.close();
+  }, [client]);
   useEffect(
     () =>
       onAccessDenied((status) => {
@@ -53,20 +67,24 @@ export default function SessionGate({
   );
 
   function enter(next: User) {
-    // Outra pessoa entrou neste aparelho: não abre a tela da anterior.
-    if (lastUserId.current && lastUserId.current !== next.id)
-      router.replace(routes.home);
     setSession(client, next);
+    tabs.current?.announce();
   }
   async function logout() {
     await kinua.logout();
     router.replace(routes.home);
     setSession(client, null);
+    tabs.current?.announce();
   }
 
   if (loading) return <LoadingScreen />;
   if (blocked)
     return <AccessBlocked status={blocked} onBack={() => setBlocked(null)} />;
   if (!user) return <Login onLogin={enter} />;
-  return <SessionContext value={{ user, logout }}>{children}</SessionContext>;
+  // A chave recomeça as telas do zero quando a pessoa conectada muda.
+  return (
+    <SessionContext key={user.id} value={{ user, logout }}>
+      {children}
+    </SessionContext>
+  );
 }

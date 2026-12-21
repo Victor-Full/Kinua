@@ -1,3 +1,5 @@
+import type { User } from "@/engines/api/types";
+
 /** Endereços das telas. Nenhuma tela escreve uma URL à mão. */
 const withPatient = (path: string, patientId?: string) =>
   patientId ? `${path}?paciente=${encodeURIComponent(patientId)}` : path;
@@ -21,3 +23,7 @@ export const routes = {
   platformUsers: "/plataforma/usuarios",
   platformAudit: "/plataforma/auditoria",
 };
+
+/** Primeira tela de cada perfil. */
+export const homeFor = (user: Pick<User, "role">) =>
+  user.role === "platform_admin" ? routes.platform : routes.home;

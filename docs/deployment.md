@@ -63,6 +63,15 @@ S3_SECRET_ACCESS_KEY=...
 ALLOW_DEMO_SEED=false
 ```
 
+Frontend:
+
+```env
+HSTS_MAX_AGE=            # vazio = desligado; 31536000 quando o certificado for confiável em todos os aparelhos
+```
+
+Com HSTS ligado, o navegador recusa certificado inválido sem opção de continuar. Ligar antes da hora
+tranca a clínica para fora do sistema.
+
 Job de backup:
 
 ```env

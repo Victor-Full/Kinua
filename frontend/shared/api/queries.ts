@@ -14,7 +14,13 @@ export const queries = {
   me: () =>
     queryOptions<User | null>({
       queryKey: ["me"],
-      queryFn: kinua.me,
+      queryFn: async ({ client }) => {
+        const user = await kinua.me();
+        // Outra pessoa entrou por outra aba: o cache da anterior não serve.
+        const previous = client.getQueryData(queries.me().queryKey);
+        if (previous && previous.id !== user.id) forgetData(client);
+        return user;
+      },
       // Percebe sessão encerrada ou acesso suspenso sem o usuário clicar em nada.
       refetchInterval: (query) => (query.state.data ? HEARTBEAT : false),
       refetchIntervalInBackground: true,
@@ -96,9 +102,13 @@ export const queries = {
     }),
 };
 
+function forgetData(client: QueryClient): void {
+  client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+}
+
 /** Troca de usuário: apaga da memória tudo o que o anterior carregou. */
 export function setSession(client: QueryClient, user: User | null): void {
-  client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+  forgetData(client);
   client.setQueryData(queries.me().queryKey, user);
 }
 

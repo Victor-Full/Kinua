@@ -1,7 +1,13 @@
 const backend = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 const nextConfig = {
   output: "standalone",
-  experimental: { proxyClientMaxBodySize: "101mb", proxyTimeout: 120000 },
+  experimental: {
+    proxyClientMaxBodySize: "101mb",
+    proxyTimeout: 120000,
+    // As páginas não levam dados do servidor (eles vêm da API), então a
+    // moldura já visitada pode ser reaproveitada: trocar de tela é imediato.
+    staleTimes: { dynamic: 300 },
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: backend + "/:path*" }];
   },
@@ -14,9 +20,22 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=()" },
           { key: "X-Frame-Options", value: "DENY" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
           {
             key: "X-Robots-Tag",
             value: "noindex, nofollow, noarchive, nosnippet, noimageindex",
+          },
+        ],
+      },
+      {
+        // O detector corporal tem política própria: só ele compila WebAssembly.
+        source: "/pose-worker.js",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
           },
         ],
       },

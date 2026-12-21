@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { routes } from "@/shared/routes";
+import { homeFor, routes } from "@/shared/routes";
 import LoadingScreen from "./LoadingScreen";
 import { useSession } from "./SessionGate";
 
@@ -18,7 +18,7 @@ export default function AccessArea({
 }) {
   const router = useRouter();
   const { user } = useSession();
-  const home = user.role === "platform_admin" ? routes.platform : routes.home;
+  const home = homeFor(user);
   const allowed = (home === routes.platform) === (area === "platform");
   useEffect(() => {
     if (!allowed) router.replace(home);

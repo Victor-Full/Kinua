@@ -39,6 +39,24 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 ## Estado atual
 
+**Fase 3 — segurança, desempenho, acessibilidade e navegadores**
+
+- [x] 3.1 Segurança do navegador e falhas (branch `fase-3/seguranca`):
+  - `proxy.ts` + `engines/security/csp.ts`: cada página sai com um nonce novo e só roda script
+    deste servidor. Por isso as páginas são montadas a cada pedido (`connection()` no layout raiz).
+    Tela nova não pode usar script embutido nem recurso de outro site.
+  - `next.config.mjs`: COOP, CORP e a política do `pose-worker.js`, o único que compila
+    WebAssembly. O Next não aplica esses cabeçalhos ao que vem da API: os da API ficam no
+    `backend/app/main.py`.
+  - `HSTS_MAX_AGE`: desligado por padrão. Ligar só com certificado confiável em todos os aparelhos.
+  - `engines/session/tabs.ts`: entrar, sair ou trocar de pessoa vale para todas as abas. O aviso
+    não leva dados; cada aba pergunta ao servidor quem está conectado. Troca de pessoa recomeça
+    as telas do zero (`key` em `SessionGate`).
+  - `shared/ui/ErrorScreen.tsx` + `error.tsx`: tela que quebra mantém o menu e oferece recarregar.
+- [ ] 3.2 Desempenho: cache do modelo e do WASM, carregamento sob demanda, listas longas.
+- [ ] 3.3 Acessibilidade: contraste e rótulos do menu (axe sem violações sérias).
+- [ ] 3.4 Firefox, Safari (WebKit), celular e iPad nos testes; Lighthouse no CI.
+
 **Fase 2 — rotas e features**
 
 - [x] 2.1 URLs reais (PR #14, na `main`):
@@ -57,7 +75,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - `engines/autosave.ts` + `shared/hooks/useAutosave.ts`: salvamento automático em fila, usado
     pela etapa e pela conclusão. Nunca duas gravações ao mesmo tempo.
   - `useUnsavedGuard(dirty)`: qualquer formulário segura a tela; só libera quando todos salvarem.
-- [x] 2.3 Plataforma e capturas (branch `fase-2/plataforma`):
+- [x] 2.3 Plataforma e capturas (PR #16, na `main`):
   - `app/(app)/layout.tsx` tem a sessão; dentro dele, `(clinica)/` e `plataforma/` são áreas
     separadas. `AccessArea` leva cada perfil para a sua; quem protege os dados é o servidor.
   - `/plataforma`, `/plataforma/clinicas`, `/plataforma/usuarios`, `/plataforma/auditoria`.
@@ -148,9 +166,11 @@ Regras do cache que não podem ser perdidas:
 - Não existe `GET /patients/{id}`: a tela do paciente procura na lista, que vem limitada a 500.
   Criar a rota junto com a paginação.
 
+- `/docs` e `/openapi.json` do FastAPI ficam abertos em produção. Desligar fora do desenvolvimento.
+
 ## Próximos passos
 
-- Fase 3 — CSP com nonce, sessão entre abas, performance, correções do axe.
+- Fase 3.2 a 3.4 (acima). Depois, Fase 4 (fechamento) e backend.
 
 ## Como rodar
 
@@ -173,3 +193,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 2.1 | URLs reais em todas as telas da clínica; `page.tsx` de 910 linhas dividido (maior arquivo novo: 145); 158 testes unitários, 25 cenários E2E (7 novos de navegação); avisos do ESLint de 12 para 11; aparência conferida em 76 imagens; JS inicial ~200 KB |
 | 21/12/2026 | Fase 2.2 | `components/` virou `features/`; Resultados (452 linhas) e Protocolo (449) divididos em peças de até 148; salvamento automático virou motor testado; 164 testes unitários, 25/25 E2E; avisos do ESLint de 11 para 3; aparência conferida em 80 imagens |
 | 21/12/2026 | Fase 2.3 | Plataforma com URLs e área própria; `PlatformAdmin` (640), `VideoCapture` (424) e `Capture` (360) divididos; maior tela com 218 linhas; 191 testes unitários, 26/26 E2E; ESLint com zero avisos; aparência conferida em 88 imagens. Fecha a Fase 2 |
+| 21/12/2026 | Fase 3.1 | Política de conteúdo com nonce, sessão sincronizada entre abas e telas de erro; 204 testes unitários, 219 do backend, 32 cenários E2E (6 novos de segurança); aparência conferida em 88 imagens; JS inicial ~197 KB |
