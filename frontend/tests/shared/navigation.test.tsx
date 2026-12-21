@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { cleanup, renderHook } from "@testing-library/react";
 import { currentItem } from "@/features/shell/navigation";
 import { patientFrom } from "@/shared/patientQuery";
 import {
   UnsavedChangesProvider,
   useNavigate,
   useUnsavedChanges,
+  useUnsavedGuard,
 } from "@/shared/providers/UnsavedChanges";
 import { routes } from "@/shared/routes";
 
@@ -57,33 +58,57 @@ describe("currentItem", () => {
 });
 
 describe("alterações não salvas", () => {
+  const useScreen = ({
+    first,
+    second,
+  }: {
+    first: boolean;
+    second: boolean;
+  }) => {
+    useUnsavedGuard(first);
+    useUnsavedGuard(second);
+    return { ...useUnsavedChanges(), navigate: useNavigate() };
+  };
+  const clean = { first: false, second: false };
+  const dirty = { first: true, second: false };
   const render = () =>
-    renderHook(() => ({ ...useUnsavedChanges(), navigate: useNavigate() }), {
+    renderHook(useScreen, {
       wrapper: UnsavedChangesProvider,
+      initialProps: clean,
     });
+  const closeTab = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
 
-  it("segura a navegação enquanto há pendência", () => {
-    const { result } = render();
-    act(() => result.current.setPending(true));
+  it("segura a navegação e o fechamento da aba até tudo ser salvo", () => {
+    const { result, rerender } = render();
+    expect(closeTab()).toBe(false);
+    rerender({ first: true, second: true });
+    result.current.navigate("/rom");
+    rerender({ first: false, second: true });
     result.current.navigate("/rom");
     expect(push).not.toHaveBeenCalled();
-    act(() => result.current.setPending(false));
+    expect(closeTab()).toBe(true);
+    rerender(clean);
     result.current.navigate("/rom");
     expect(push).toHaveBeenCalledWith("/rom");
+    expect(closeTab()).toBe(false);
   });
 
   it("segura o voltar sem empilhar endereços repetidos", () => {
-    const { result } = render();
+    const { rerender } = render();
     const pushState = vi.spyOn(window.history, "pushState");
-    act(() => result.current.setPending(true));
-    act(() => result.current.setPending(false));
-    act(() => result.current.setPending(true));
+    rerender(dirty);
+    rerender(clean);
+    rerender(dirty);
     expect(pushState).toHaveBeenCalledTimes(1);
     // O voltar do navegador tira a marca do histórico.
     window.history.replaceState(null, "", "/");
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(pushState).toHaveBeenCalledTimes(2);
-    act(() => result.current.setPending(false));
+    rerender(clean);
     window.history.replaceState(null, "", "/");
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(pushState).toHaveBeenCalledTimes(2);

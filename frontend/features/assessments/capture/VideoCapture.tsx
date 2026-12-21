@@ -19,7 +19,7 @@ import { useApiAction } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useCamera } from "@/shared/hooks/useCamera";
 import { queries } from "@/shared/api/queries";
-import ROMLive from "./ROMLive";
+import ROMLive from "@/features/rom/ROMLive";
 import { Button } from "@/shared/ui/Button";
 import { Badge, ErrorMessage, ProgressBar } from "@/shared/ui/feedback";
 import { CheckboxField, FileButton, SelectField } from "@/shared/ui/Field";

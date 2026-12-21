@@ -8,7 +8,7 @@ import {
   Users,
 } from "lucide-react";
 import type { Dashboard, Patient } from "@/engines/api/types";
-import AssessmentTable from "@/components/AssessmentTable";
+import AssessmentTable from "@/features/assessments/AssessmentTable";
 import PatientLink from "@/features/patients/PatientLink";
 import { PatientsLoaded } from "@/features/patients/PatientsLoaded";
 import { useSession } from "@/features/session/SessionGate";

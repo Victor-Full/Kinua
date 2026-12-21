@@ -4,12 +4,16 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
 
-type Unsaved = { pending: boolean; setPending: (value: boolean) => void };
+type Unsaved = {
+  pending: boolean;
+  hold: (id: string, held: boolean) => void;
+};
 
 const UnsavedContext = createContext<Unsaved | null>(null);
 const GUARD = "kinuaGuard";
@@ -22,22 +26,39 @@ function holdPosition() {
 
 /**
  * Impede sair da tela enquanto houver alteração não salva, inclusive pelo botão
- * voltar do navegador. Fechar ou recarregar a aba é tratado por `beforeunload`
- * em quem tem o formulário.
+ * voltar do navegador, e pede confirmação para fechar ou recarregar a aba.
  */
 export function UnsavedChangesProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [pending, setPending] = useState(false);
+  // Uma tela pode ter mais de um formulário: só libera quando todos salvarem.
+  const [holders, setHolders] = useState<ReadonlySet<string>>(new Set());
+  const pending = holders.size > 0;
+  const hold = useCallback((id: string, held: boolean) => {
+    setHolders((current) => {
+      const next = new Set(current);
+      if (held) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
   useEffect(() => {
     if (!pending) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
     holdPosition();
     window.addEventListener("popstate", holdPosition);
-    return () => window.removeEventListener("popstate", holdPosition);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("popstate", holdPosition);
+      window.removeEventListener("beforeunload", warn);
+    };
   }, [pending]);
-  const value = useMemo(() => ({ pending, setPending }), [pending]);
+  const value = useMemo(() => ({ pending, hold }), [pending, hold]);
   return <UnsavedContext value={value}>{children}</UnsavedContext>;
 }
 
@@ -45,6 +66,17 @@ export function useUnsavedChanges(): Unsaved {
   const value = useContext(UnsavedContext);
   if (!value) throw new Error("UnsavedChangesProvider ausente");
   return value;
+}
+
+/** Segura a pessoa na tela enquanto `dirty` for verdadeiro. */
+export function useUnsavedGuard(dirty: boolean): void {
+  const id = useId();
+  const { hold } = useUnsavedChanges();
+  useEffect(() => {
+    if (!dirty) return;
+    hold(id, true);
+    return () => hold(id, false);
+  }, [dirty, hold, id]);
 }
 
 /** Navegação pedida por botão ou busca. Não sai com alteração pendente. */
