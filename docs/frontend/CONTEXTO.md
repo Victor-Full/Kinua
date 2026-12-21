@@ -41,7 +41,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 **Fase 2 — rotas e features**
 
-- [x] 2.1 URLs reais (branch `fase-2/rotas`):
+- [x] 2.1 URLs reais (PR #14, na `main`):
   - `app/(clinica)/`: uma pasta por tela. As páginas só leem o endereço e chamam `features/`.
   - `features/session/SessionGate.tsx`: login, bloqueio, plataforma ou clínica. O endereço não
     muda no login: quem volta cai na mesma tela. Outra pessoa no mesmo aparelho vai para o início.
@@ -49,7 +49,14 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - `features/patients`, `assessments`, `dashboard`, `protocols`, `rom`, `settings`.
   - `shared/routes.ts`: única fonte de endereços.
   - `shared/providers/UnsavedChanges.tsx`: alteração não salva segura o menu e o botão voltar.
-- [ ] 2.2 Levar `components/` para `features/` e dividir Results e ProtocolWorkspace.
+- [x] 2.2 Telas grandes divididas (branch `fase-2/telas`):
+  - `components/` acabou: tudo vive em `features/`.
+  - `features/assessments/results/`: `Results` só monta; medidas, qualidade, registros e
+    interpretação são peças próprias. As regras de salvar ficam em `useInterpretation`.
+  - `features/protocols/`: roteiro, lista de etapas, editor, captura e conclusão.
+  - `engines/autosave.ts` + `shared/hooks/useAutosave.ts`: salvamento automático em fila, usado
+    pela etapa e pela conclusão. Nunca duas gravações ao mesmo tempo.
+  - `useUnsavedGuard(dirty)`: qualquer formulário segura a tela; só libera quando todos salvarem.
 - [ ] 2.3 Dividir PlatformAdmin, com URL por aba.
 
 Regras das rotas que não podem ser perdidas:
@@ -85,7 +92,7 @@ Regras das rotas que não podem ser perdidas:
     Esc cancela e a perda de sessão também cancela.
   - `shared/brand/`: logotipo e ilustrações (antes em `components/brand/`).
   - Tela não usa `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>` nem `confirm` direto:
-    o ESLint barra em `app/` e `components/`.
+    o ESLint barra em `app/` e `features/`.
 
 Regras do cache que não podem ser perdidas:
 
@@ -99,7 +106,7 @@ Regras do cache que não podem ser perdidas:
 
 - [x] 0.1 Next 16.5.3 (corrige RCE crítica), React 19.3.1, Node 24, versões fixas. `npm audit`: 0.
 - [x] 0.2 ESLint (next, react-hooks, jsx-a11y, typescript). 0 erros; 21 avisos de hooks com
-      teto no CI, que só pode diminuir (12 desde a 1.2).
+      teto no CI, que só pode diminuir (3 desde a 2.2).
 - [x] 0.3 `npm run audit` no CI (falha em alta/crítica) + Dependabot semanal.
 - [x] 0.4 E2E no CI: job `e2e` com stack sintética completa. 15/15 passando no GitHub.
       Fixado no Ubuntu 24.04: no 26.04 o PortAudio exige servidor de áudio e o MediaPipe não carrega.
@@ -134,7 +141,7 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Fase 2 — partes 2.2 e 2.3 (acima).
+- Fase 2 — parte 2.3 (acima).
 - Fase 3 — CSP com nonce, sessão entre abas, performance, correções do axe.
 
 ## Como rodar
@@ -156,3 +163,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 1.2 | Contratos com o backend e hooks de dados, câmera e pose em todas as telas; 127 testes unitários, 18/18 E2E (novos: comparação de avaliações, troca de sessão e resposta inválida); avisos do ESLint de 21 para 12; JS total de ~208 para ~236 KB gzip (TanStack Query e Zod) |
 | 21/12/2026 | Fase 1.3 | Componentes de interface em todas as telas; 138 testes unitários, 18/18 E2E; 72 imagens comparadas antes/depois sem mudança de aparência (só varia a animação de carregamento do player de vídeo do navegador); confirmações do navegador trocadas por janela própria; envio de arquivo acessível pelo teclado; JS total ~238 KB gzip |
 | 21/12/2026 | Fase 2.1 | URLs reais em todas as telas da clínica; `page.tsx` de 910 linhas dividido (maior arquivo novo: 145); 158 testes unitários, 25 cenários E2E (7 novos de navegação); avisos do ESLint de 12 para 11; aparência conferida em 76 imagens; JS inicial ~200 KB |
+| 21/12/2026 | Fase 2.2 | `components/` virou `features/`; Resultados (452 linhas) e Protocolo (449) divididos em peças de até 148; salvamento automático virou motor testado; 164 testes unitários, 25/25 E2E; avisos do ESLint de 11 para 3; aparência conferida em 80 imagens |

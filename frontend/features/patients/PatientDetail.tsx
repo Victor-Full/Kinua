@@ -2,9 +2,9 @@
 import { ChevronLeft, Plus } from "lucide-react";
 import type { Patient } from "@/engines/api/types";
 import { formatCalendarDate } from "@/engines/domain/formatters";
-import AssessmentTable from "@/components/AssessmentTable";
-import Comparison from "@/components/Comparison";
-import { ROMHistory } from "@/components/ROM";
+import AssessmentTable from "@/features/assessments/AssessmentTable";
+import Comparison from "@/features/assessments/Comparison";
+import ROMHistory from "@/features/rom/ROMHistory";
 import PageHeading from "@/features/shell/PageHeading";
 import { queries } from "@/shared/api/queries";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";

@@ -1,5 +1,5 @@
 "use client";
-import { ROMLauncher } from "@/components/ROM";
+import ROMLauncher from "./ROMLauncher";
 import { PatientsLoaded } from "@/features/patients/PatientsLoaded";
 import PageHeading from "@/features/shell/PageHeading";
 import { useNavigate } from "@/shared/providers/UnsavedChanges";

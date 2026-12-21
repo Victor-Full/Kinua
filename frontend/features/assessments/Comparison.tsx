@@ -10,7 +10,7 @@ import type {
 import { useApiAction } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { queries } from "@/shared/api/queries";
-import { AnalysisImage } from "./Results";
+import AnalysisImage from "./results/AnalysisImage";
 import { Button } from "@/shared/ui/Button";
 import { DataTable } from "@/shared/ui/DataTable";
 import { ErrorMessage } from "@/shared/ui/feedback";

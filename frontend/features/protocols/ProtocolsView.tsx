@@ -1,5 +1,5 @@
 "use client";
-import ProtocolCatalog from "@/components/ProtocolCatalog";
+import ProtocolCatalog from "./ProtocolCatalog";
 import { PatientsLoaded } from "@/features/patients/PatientsLoaded";
 import PageHeading from "@/features/shell/PageHeading";
 import { useNavigate } from "@/shared/providers/UnsavedChanges";

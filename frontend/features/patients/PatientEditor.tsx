@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import type { Patient } from "@/engines/api/types";
-import PatientForm from "@/components/PatientForm";
+import PatientForm from "./PatientForm";
 import { useSession } from "@/features/session/SessionGate";
 import PageHeading from "@/features/shell/PageHeading";
 import { routes } from "@/shared/routes";

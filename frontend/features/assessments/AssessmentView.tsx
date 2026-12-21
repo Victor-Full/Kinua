@@ -10,10 +10,10 @@ import {
   assessmentStatusLabels,
 } from "@/engines/domain/labels";
 import { errorMessage } from "@/engines/http/errors";
-import Capture from "@/components/Capture";
-import ProtocolWorkspace from "@/components/ProtocolWorkspace";
-import Results from "@/components/Results";
-import VideoCapture from "@/components/VideoCapture";
+import Capture from "./capture/Capture";
+import ProtocolWorkspace from "@/features/protocols/ProtocolWorkspace";
+import Results from "./results/Results";
+import VideoCapture from "./capture/VideoCapture";
 import { queries, storeAssessment } from "@/shared/api/queries";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import {
@@ -41,7 +41,7 @@ function OpenAssessment({ assessment }: { assessment: Assessment }) {
   const router = useRouter();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const { pending, setPending } = useUnsavedChanges();
+  const { pending } = useUnsavedChanges();
   const patient = useApiQuery(queries.patients()).data?.find(
     (p) => p.id === assessment.patient_id,
   );
@@ -89,7 +89,6 @@ function OpenAssessment({ assessment }: { assessment: Assessment }) {
           assessment={assessment}
           onOpen={open}
           onChanged={store}
-          onPending={setPending}
         />
       ) : (
         <>
@@ -123,11 +122,7 @@ function OpenAssessment({ assessment }: { assessment: Assessment }) {
               }}
             />
           ) : (
-            <Results
-              onPending={setPending}
-              assessment={assessment}
-              onChanged={store}
-            />
+            <Results assessment={assessment} onChanged={store} />
           )}
         </>
       )}
