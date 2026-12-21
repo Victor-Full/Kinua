@@ -46,6 +46,8 @@ echo "==> Backend: migrações, modelo e usuários sintéticos"
 cd "$ROOT/backend"
 "$PYTHON" -m alembic upgrade head
 "$PYTHON" -m app.vision.provider
+# Falha cedo, com o erro real, se faltar biblioteca nativa do MediaPipe.
+"$PYTHON" -c "from app.vision.provider import MediaPipePoseProvider as P; P().close()"
 BOOTSTRAP_PASSWORD="$PASSWORD" "$PYTHON" -m app.seed --email admin@qa.local
 BOOTSTRAP_PASSWORD="$PLATFORM_PASSWORD" "$PYTHON" -m app.seed --platform-admin --email platform@qa.local
 # access.spec e demo.spec usam este admin global com a mesma senha do admin da clínica.
@@ -99,5 +101,14 @@ E2E_DEMO_STORAGE="$WORK/demo-media" \
 if [ "$status" -ne 0 ]; then
   echo "==> Falhou. Últimas linhas dos logs:"
   tail -n 40 "$WORK"/logs/*.log
+  echo "==> Jobs de vídeo:"
+  (cd "$ROOT/backend" && "$PYTHON" -c "
+from sqlalchemy import select
+from app import models as m
+from app.core.database import SessionLocal
+with SessionLocal() as db:
+    for j in db.scalars(select(m.ProcessingJob).order_by(m.ProcessingJob.created_at)):
+        print(j.state, round(j.progress, 2), j.created_at, j.updated_at, j.error)
+") || true
 fi
 exit "$status"
