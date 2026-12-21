@@ -11,8 +11,8 @@
     "prepare:vision": "node scripts/prepare-vision.mjs",
     "test": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "lint": "eslint . --max-warnings=0 && prettier --check app engines features shared vision e2e tests",
-    "format": "prettier --write app engines shared vision e2e tests",
+    "lint": "eslint . --max-warnings=0 && prettier --check app engines features shared vision e2e tests proxy.ts",
+    "format": "prettier --write app engines features shared vision e2e tests proxy.ts",
     "audit": "npm audit --audit-level=high",
     "contract": "openapi-typescript engines/api/openapi.json --default-non-nullable=false -o engines/api/openapi.gen.ts && prettier --write engines/api/openapi.gen.ts",
     "contract:check": "npm run contract && git diff --exit-code -- engines/api"

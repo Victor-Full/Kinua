@@ -280,3 +280,11 @@ def test_admin_user_creation(auth):
         ).status_code
         == 403
     )
+
+
+def test_responses_never_run_as_a_page(client):
+    headers = client.get("/health").headers
+    assert headers["content-security-policy"].startswith("default-src 'none'")
+    assert headers["cross-origin-resource-policy"] == "same-origin"
+    # A documentação interativa precisa dos próprios scripts.
+    assert "content-security-policy" not in client.get("/docs").headers

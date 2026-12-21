@@ -123,6 +123,18 @@ describe("sessão", () => {
     expect(client.getQueryData(queries.me().queryKey)).toBeNull();
   });
 
+  it("outra pessoa conectada por outra aba também limpa a memória", async () => {
+    client.setQueryData(queries.me().queryKey, user as User);
+    client.setQueryData(queries.patients().queryKey, []);
+    const me = vi.spyOn(kinua, "me").mockResolvedValue(user as User);
+    await client.fetchQuery(queries.me());
+    expect(client.getQueryData(queries.patients().queryKey)).toEqual([]);
+    me.mockResolvedValue({ ...user, id: "u2" } as User);
+    await client.fetchQuery(queries.me());
+    expect(client.getQueryData(queries.patients().queryKey)).toBeUndefined();
+    expect(client.getQueryData(queries.me().queryKey)?.id).toBe("u2");
+  });
+
   it("resposta atrasada do usuário anterior não volta para a memória", async () => {
     let answer: (list: []) => void = () => {};
     vi.spyOn(kinua, "patients").mockReturnValue(

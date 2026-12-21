@@ -13,6 +13,7 @@ import { Button } from "@/shared/ui/Button";
 import { ConfirmProvider, useConfirm } from "@/shared/ui/ConfirmProvider";
 import { DataTable } from "@/shared/ui/DataTable";
 import EmptyState from "@/shared/ui/EmptyState";
+import ErrorScreen from "@/shared/ui/ErrorScreen";
 import {
   Badge,
   ErrorMessage,
@@ -239,4 +240,19 @@ describe("LoadError", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("status").textContent).toBe("Carregando…");
   });
+});
+
+it("tela quebrada oferece recarregar ou voltar ao início", () => {
+  const reload = vi
+    .spyOn(window.location, "reload")
+    .mockImplementation(() => {});
+  const assign = vi
+    .spyOn(window.location, "assign")
+    .mockImplementation(() => {});
+  render(<ErrorScreen />);
+  expect(screen.getByRole("alert").textContent).toContain("já foi salvo");
+  fireEvent.click(screen.getByRole("button", { name: "Recarregar a tela" }));
+  expect(reload).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Ir para o início" }));
+  expect(assign).toHaveBeenCalledWith("/");
 });

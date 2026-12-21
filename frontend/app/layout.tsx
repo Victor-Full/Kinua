@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import "./globals.css";
 import "./brand.css";
 import "./protocols.css";
@@ -28,11 +29,13 @@ export const metadata: Metadata = {
     },
   },
 };
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Página montada a cada pedido: é o que permite o nonce da política de conteúdo.
+  await connection();
   return (
     <html lang="pt-BR" className={manrope.variable}>
       <body>

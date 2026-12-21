@@ -9,7 +9,7 @@ import {
   useUnsavedChanges,
   useUnsavedGuard,
 } from "@/shared/providers/UnsavedChanges";
-import { routes } from "@/shared/routes";
+import { homeFor, routes } from "@/shared/routes";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -118,4 +118,9 @@ describe("alterações não salvas", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => renderHook(() => useUnsavedChanges())).toThrow("ausente");
   });
+});
+
+it("cada perfil começa na própria área", () => {
+  expect(homeFor({ role: "platform_admin" })).toBe("/plataforma");
+  expect(homeFor({ role: "professional" })).toBe("/");
 });
