@@ -1,4 +1,4 @@
-import KinuaLogo from "@/components/brand/KinuaLogo";
+import KinuaLogo from "@/shared/brand/KinuaLogo";
 import type { ReactNode } from "react";
 export default function EmptyState({
   title = "Seu primeiro movimento começa aqui.",

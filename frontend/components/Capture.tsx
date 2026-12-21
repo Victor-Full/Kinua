@@ -15,6 +15,9 @@ import type { Assessment } from "@/engines/api/types";
 import { useCamera } from "@/shared/hooks/useCamera";
 import { usePoseLoop } from "@/shared/hooks/usePoseLoop";
 import type { Landmark } from "@/vision/types";
+import { Button } from "@/shared/ui/Button";
+import { Badge, ErrorMessage } from "@/shared/ui/feedback";
+import { CheckboxField, FileButton, SelectField } from "@/shared/ui/Field";
 
 const views = [
   ["anterior", "Anterior"],
@@ -203,15 +206,16 @@ export default function Capture({
       <div className="capture-main panel">
         <div className="capture-toolbar">
           <span className="eyebrow">CAPTURA GUIADA</span>
-          <span className={"badge " + (live ? "live" : "")}>
+          <Badge tone={live ? "live" : undefined}>
             {live ? "CÂMERA ATIVA" : "FOTO / CÂMERA"}
-          </span>
+          </Badge>
         </div>
         <div className="view-tabs" role="group" aria-label="Vista da captura">
           {views.map(([key, label], i) => (
-            <button
+            <Button
+              variant={view === key ? "selected" : "ghost"}
               key={key}
-              className={view === key ? "selected" : "ghost"}
+
               disabled={busy}
               onClick={() => {
                 setView(key);
@@ -223,7 +227,7 @@ export default function Capture({
               {assessment.analyses?.some((a) => a.media.view === key) && (
                 <Check size={14} />
               )}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="camera-stage">
@@ -251,10 +255,10 @@ export default function Capture({
                 <br />
                 Use uma câmera estável e aproximadamente nivelada.
               </p>
-              <button onClick={start} disabled={busy}>
+              <Button onClick={start} disabled={busy}>
                 <Camera size={18} />
                 Abrir câmera
-              </button>
+              </Button>
               <span>
                 As imagens só são enviadas quando você escolhe analisar.
               </span>
@@ -266,52 +270,41 @@ export default function Capture({
           <div className="button-row">
             {live ? (
               <>
-                <button onClick={capture} disabled={busy}>
+                <Button onClick={capture} disabled={busy}>
                   <Camera size={17} />
                   Capturar imagem
-                </button>
-                <button className="secondary" onClick={stop}>
+                </Button>
+                <Button variant="secondary" onClick={stop}>
                   <CameraOff size={17} />
                   Desligar
-                </button>
+                </Button>
               </>
             ) : preview ? (
-              <button className="secondary" onClick={start} disabled={busy}>
+              <Button variant="secondary" onClick={start} disabled={busy}>
                 Refazer com câmera
-              </button>
+              </Button>
             ) : null}
-            <label className="button secondary upload">
+            <FileButton
+              accept="image/jpeg,image/png,image/webp"
+              disabled={busy}
+              onSelect={(file) => void uploadFile(file)}
+            >
               <Upload size={17} />
               Enviar foto
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={busy}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void uploadFile(f);
-                  e.target.value = "";
-                }}
-              />
-            </label>
+            </FileButton>
           </div>
-          <label className="fps-label">
-            Análise ao vivo
-            <select
-              value={fps}
-              onChange={(e) => setFps(Number(e.target.value))}
-            >
-              <option value={2}>2 FPS</option>
-              <option value={5}>5 FPS</option>
-              <option value={10}>10 FPS</option>
-            </select>
-          </label>
+          <SelectField
+            className="fps-label"
+            label="Análise ao vivo"
+            value={fps}
+            onChange={(e) => setFps(Number(e.target.value))}
+          >
+            <option value={2}>2 FPS</option>
+            <option value={5}>5 FPS</option>
+            <option value={10}>10 FPS</option>
+          </SelectField>
         </div>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <ErrorMessage message={error} />
       </div>
       <aside className="capture-guide panel">
         <span className="eyebrow">QUALIDADE DA CAPTURA</span>
@@ -323,25 +316,21 @@ export default function Capture({
           <li>Câmera estável, sem inclinação.</li>
         </ol>
         <div className="divider" />
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={level}
-            onChange={(e) => setLevel(e.target.checked)}
-            disabled={busy}
-          />
+        <CheckboxField
+          checked={level}
+          onChange={(e) => setLevel(e.target.checked)}
+          disabled={busy}
+        >
           Conferi o nivelamento da câmera.
-        </label>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={plane}
-            onChange={(e) => setPlane(e.target.checked)}
-            disabled={busy}
-          />
+        </CheckboxField>
+        <CheckboxField
+          checked={plane}
+          onChange={(e) => setPlane(e.target.checked)}
+          disabled={busy}
+        >
           Confirmei a vista{" "}
           {views.find((v) => v[0] === view)?.[1].toLowerCase()}.
-        </label>
+        </CheckboxField>
         <div className="info-box">
           <strong>Medição em 2D</strong>
           <p>
@@ -349,8 +338,9 @@ export default function Capture({
             não fornece diagnóstico.
           </p>
         </div>
-        <button
-          className="full"
+        <Button
+          fullWidth
+
           disabled={!blob || !level || !plane || busy}
           onClick={analyze}
         >
@@ -360,7 +350,7 @@ export default function Capture({
             <ScanLine size={18} />
           )}{" "}
           {stage || "Analisar e salvar captura"}
-        </button>
+        </Button>
         <p className="muted small" aria-live="polite">
           {!live && poseInfo}
         </p>

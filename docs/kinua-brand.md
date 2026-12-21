@@ -22,9 +22,9 @@ O turquesa original permanece no símbolo e nas ilustrações. Botões com texto
 - `frontend/app/tokens.css`: paleta, cores semânticas, espaçamento, raios, sombras e transições.
 - `frontend/app/globals.css`: estrutura dos fluxos existentes, com cores referenciadas por token.
 - `frontend/app/brand.css`: linguagem visual KINUA, responsividade e apresentação da marca.
-- `frontend/components/brand/KinuaLogo.tsx`: variantes `horizontal`, `compact`, `symbol`; propriedades `size`, `showTagline`, `theme`.
-- `frontend/components/brand/geometry.json`: curvas originais e letras convertidas em contornos, sem dependência de fontes externas para o logotipo.
-- `frontend/components/brand/MovementArt.tsx`: ilustração SVG decorativa. Não representa dados nem achados.
+- `frontend/shared/brand/KinuaLogo.tsx`: variantes `horizontal`, `compact`, `symbol`; propriedades `size`, `showTagline`, `theme`.
+- `frontend/shared/brand/geometry.json`: curvas originais e letras convertidas em contornos, sem dependência de fontes externas para o logotipo.
+- `frontend/shared/brand/MovementArt.tsx`: ilustração SVG decorativa. Não representa dados nem achados.
 - `frontend/components/ui`: estados vazios e cartões de indicadores compartilhados, ligados aos registros reais.
 - `frontend/public/brand`: SVGs horizontal, símbolo, branco, azul, preto, wordmark e ícone; PNGs de ícone derivados do SVG em 180, 192 e 512 pixels.
 - `backend/app/report_brand.py`: identidade vetorial e tipografia dos relatórios. As curvas correspondentes ficam em `backend/app/assets/kinua-geometry.json`.

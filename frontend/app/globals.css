@@ -1288,14 +1288,32 @@ textarea {
   display: inline-flex;
   flex-direction: row;
   align-items: center;
+  position: relative;
   gap: 8px;
   cursor: pointer;
   padding: 11px 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+/* Fora da vista, mas alcançável pelo teclado. */
 .upload input {
-  display: none;
+  padding: 0;
+  border: 0;
+}
+.confirm-dialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: 28px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
+}
+.confirm-dialog::backdrop {
+  background: rgb(11 45 91 / 45%);
+}
+.confirm-dialog .button-row {
+  justify-content: flex-end;
 }
 .capture-guide > label {
   margin: 20px 0;

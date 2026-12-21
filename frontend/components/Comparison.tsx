@@ -11,6 +11,10 @@ import { useApiAction } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { queries } from "@/shared/api/queries";
 import { AnalysisImage } from "./Results";
+import { Button } from "@/shared/ui/Button";
+import { DataTable } from "@/shared/ui/DataTable";
+import { ErrorMessage } from "@/shared/ui/feedback";
+import { SelectField } from "@/shared/ui/Field";
 export default function Comparison({
   history,
 }: {
@@ -51,8 +55,9 @@ export default function Comparison({
           <h2>Comparar avaliações</h2>
         </div>
         {!opened && (
-          <button
-            className="secondary"
+          <Button
+            variant="secondary"
+
             disabled={history.length < 2 || busy}
             onClick={() => {
               setSelecting(true);
@@ -60,7 +65,7 @@ export default function Comparison({
             }}
           >
             {busy ? "Carregando…" : "Selecionar capturas"}
-          </button>
+          </Button>
         )}
       </div>
       {history.length < 2 && (
@@ -70,44 +75,39 @@ export default function Comparison({
         <>
           <div className="form-grid">
             {(["A", "B"] as const).map((label) => (
-              <label key={label}>
-                Avaliação {label}
-                <select
-                  value={label === "A" ? a : b}
-                  onChange={(e) => {
-                    (label === "A" ? setA : setB)(e.target.value);
-                    setResult(null);
-                  }}
-                >
-                  <option value="">Selecione uma captura</option>
-                  {options.map(({ analysis, assessment }) => (
-                    <option key={analysis.id} value={analysis.id}>
-                      {formatDateTime(assessment.created_at)} ·{" "}
-                      {analysis.media.view} · {assessment.protocol} ·{" "}
-                      {assessment.status} · {analysis.id.slice(0, 6)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                key={label}
+                label={"Avaliação " + label}
+                value={label === "A" ? a : b}
+                onChange={(e) => {
+                  (label === "A" ? setA : setB)(e.target.value);
+                  setResult(null);
+                }}
+              >
+                <option value="">Selecione uma captura</option>
+                {options.map(({ analysis, assessment }) => (
+                  <option key={analysis.id} value={analysis.id}>
+                    {formatDateTime(assessment.created_at)} ·{" "}
+                    {analysis.media.view} · {assessment.protocol} ·{" "}
+                    {assessment.status} · {analysis.id.slice(0, 6)}
+                  </option>
+                ))}
+              </SelectField>
             ))}
           </div>
-          <button disabled={!a || !b || busy} onClick={compare}>
+          <Button disabled={!a || !b || busy} onClick={compare}>
             Comparar medidas
-          </button>
+          </Button>
         </>
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage message={error} />
       {result &&
         (result.comparable ? (
           <>
             <p className="muted">{result.notice}</p>
-            <button className="secondary" onClick={report} disabled={busy}>
+            <Button variant="secondary" onClick={report} disabled={busy}>
               Baixar PDF de evolução
-            </button>
+            </Button>
             <div className="comparison-images">
               {[a, b].map((id, i) => {
                 const item = options.find((o) => o.analysis.id === id)!;
@@ -130,39 +130,27 @@ export default function Comparison({
                 );
               })}
             </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Medida</th>
-                    <th>A</th>
-                    <th>B</th>
-                    <th>Diferença B − A</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.measurements.map((m) => (
-                    <tr key={m.key}>
-                      <td>
-                        {m.label}
-                        <small className="muted">
-                          {m.statistic === "mean"
-                            ? " · média temporal"
-                            : " · instante"}
-                        </small>
-                      </td>
-                      <td>{m.a?.toFixed(2) ?? "Indisponível"}</td>
-                      <td>{m.b?.toFixed(2) ?? "Indisponível"}</td>
-                      <td>
-                        {m.difference !== null
-                          ? `${m.difference > 0 ? "+" : ""}${m.difference.toFixed(2)} ${m.unit}`
-                          : m.reason}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable columns={["Medida", "A", "B", "Diferença B − A"]}>
+              {result.measurements.map((m) => (
+                <tr key={m.key}>
+                  <td>
+                    {m.label}
+                    <small className="muted">
+                      {m.statistic === "mean"
+                        ? " · média temporal"
+                        : " · instante"}
+                    </small>
+                  </td>
+                  <td>{m.a?.toFixed(2) ?? "Indisponível"}</td>
+                  <td>{m.b?.toFixed(2) ?? "Indisponível"}</td>
+                  <td>
+                    {m.difference !== null
+                      ? `${m.difference > 0 ? "+" : ""}${m.difference.toFixed(2)} ${m.unit}`
+                      : m.reason}
+                  </td>
+                </tr>
+              ))}
+            </DataTable>
           </>
         ) : (
           <p className="warning">

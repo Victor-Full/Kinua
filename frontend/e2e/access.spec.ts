@@ -168,8 +168,15 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
   await page
     .getByRole("combobox", { name: "Estado", exact: true })
     .selectOption("false");
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Salvar acesso" }).click();
+  const question = page.getByRole("alertdialog", {
+    name: "Suspender usuário?",
+  });
+  await expect(
+    question.getByRole("button", { name: "Cancelar" }),
+  ).toBeFocused();
+  await question.getByRole("button", { name: "Suspender usuário" }).click();
+  await expect(question).toBeHidden();
   await expect(
     page
       .getByRole("row")

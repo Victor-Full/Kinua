@@ -5,6 +5,10 @@ import { formNumber, formText } from "@/engines/domain/form";
 import type { Patient, PatientInput } from "@/engines/api/types";
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
 import { queries } from "@/shared/api/queries";
+import { Button } from "@/shared/ui/Button";
+import { ErrorMessage } from "@/shared/ui/feedback";
+import { SelectField, TextAreaField, TextField } from "@/shared/ui/Field";
+import { useConfirm } from "@/shared/ui/ConfirmProvider";
 export default function PatientForm({
   onSaved,
   onCancel,
@@ -16,6 +20,7 @@ export default function PatientForm({
   onSaved: (p: Patient) => void;
   onCancel: () => void;
 }) {
+  const confirm = useConfirm();
   // Versão que o formulário mostrou: o servidor recusa se alguém salvou depois.
   const [patient] = useState(current);
   const { run, busy, error } = useApiMutation(
@@ -30,16 +35,19 @@ export default function PatientForm({
       invalidates: [queries.patients().queryKey, queries.dashboard().queryKey],
     },
   );
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
     if (
       isDemo &&
-      !window.confirm(
-        "Este é um ambiente de demonstração. Não insira dados reais de pacientes. Confirmar uso de dados fictícios?",
-      )
+      !(await confirm({
+        title: "Ambiente de demonstração",
+        message:
+          "Não insira dados reais de pacientes. Os dados deste cadastro são fictícios?",
+        confirmLabel: "Sim, são fictícios",
+      }))
     )
       return;
-    const form = new FormData(event.currentTarget);
     void run(
       {
         name: formText(form, "name"),
@@ -78,154 +86,129 @@ export default function PatientForm({
           )}
           <h2>{patient ? "Editar paciente" : "Novo paciente"}</h2>
         </div>
-        <button className="ghost" onClick={onCancel} disabled={busy}>
+        <Button variant="ghost" onClick={onCancel} disabled={busy}>
           Cancelar
-        </button>
+        </Button>
       </div>
       <form onSubmit={submit}>
         <div className="form-grid">
-          <label className="span2">
-            Nome completo
-            <input
-              defaultValue={patient?.name ?? ""}
-              name="name"
-              required
-              minLength={2}
-              maxLength={160}
-              autoComplete="name"
-            />
-          </label>
-          <label>
-            Data de nascimento
-            <input
-              defaultValue={patient?.birth_date ?? ""}
-              name="birth_date"
-              type="date"
-              required
-              max={new Date().toISOString().slice(0, 10)}
-            />
-          </label>
-          <label>
-            Dominância
-            <select
-              defaultValue={patient?.details.dominance ?? ""}
-              name="dominance"
-            >
-              <option value="">Não informado</option>
-              <option value="right">Direita</option>
-              <option value="left">Esquerda</option>
-              <option value="both">Ambidestra</option>
-            </select>
-          </label>
-          <label>
-            Telefone
-            <input
-              defaultValue={patient?.details.phone ?? ""}
-              name="phone"
-              type="tel"
-              maxLength={40}
-            />
-          </label>
-          <label>
-            E-mail
-            <input
-              defaultValue={patient?.details.email ?? ""}
-              name="email"
-              type="email"
-              maxLength={254}
-            />
-          </label>
-          <label>
-            Profissão
-            <input
-              defaultValue={patient?.details.occupation ?? ""}
-              name="occupation"
-              maxLength={160}
-            />
-          </label>
-          <label>
-            Prática / modalidade esportiva
-            <input
-              defaultValue={patient?.details.sport ?? ""}
-              name="sport"
-              maxLength={160}
-            />
-          </label>
-          <label>
-            Altura (cm)
-            <input
-              defaultValue={patient?.details.height_cm ?? ""}
-              name="height_cm"
-              type="number"
-              min={30}
-              max={260}
-              step="0.1"
-            />
-          </label>
-          <label>
-            Peso (kg)
-            <input
-              defaultValue={patient?.details.weight_kg ?? ""}
-              name="weight_kg"
-              type="number"
-              min={1}
-              max={500}
-              step="0.1"
-            />
-          </label>
-          <label className="span2">
-            Sexo biológico · preencher somente quando necessário à avaliação
-            <select
-              defaultValue={patient?.details.biological_sex ?? ""}
-              name="biological_sex"
-            >
-              <option value="">Não coletado</option>
-              <option value="female">Feminino</option>
-              <option value="male">Masculino</option>
-              <option value="intersex">Intersexo</option>
-            </select>
-          </label>
-          <label className="span2">
-            Queixa principal
-            <textarea
-              defaultValue={patient?.details.complaint ?? ""}
-              name="complaint"
-              maxLength={10000}
-            />
-          </label>
-          <label className="span2">
-            Histórico relevante
-            <textarea
-              defaultValue={patient?.details.history ?? ""}
-              name="history"
-              maxLength={10000}
-            />
-          </label>
-          <label className="span2">
-            Observações
-            <textarea
-              defaultValue={patient?.details.notes ?? ""}
-              name="notes"
-              maxLength={10000}
-            />
-          </label>
+          <TextField
+            label="Nome completo"
+            wide
+            defaultValue={patient?.name ?? ""}
+            name="name"
+            required
+            minLength={2}
+            maxLength={160}
+            autoComplete="name"
+          />
+          <TextField
+            label="Data de nascimento"
+            defaultValue={patient?.birth_date ?? ""}
+            name="birth_date"
+            type="date"
+            required
+            max={new Date().toISOString().slice(0, 10)}
+          />
+          <SelectField
+            label="Dominância"
+            defaultValue={patient?.details.dominance ?? ""}
+            name="dominance"
+          >
+            <option value="">Não informado</option>
+            <option value="right">Direita</option>
+            <option value="left">Esquerda</option>
+            <option value="both">Ambidestra</option>
+          </SelectField>
+          <TextField
+            label="Telefone"
+            defaultValue={patient?.details.phone ?? ""}
+            name="phone"
+            type="tel"
+            maxLength={40}
+          />
+          <TextField
+            label="E-mail"
+            defaultValue={patient?.details.email ?? ""}
+            name="email"
+            type="email"
+            maxLength={254}
+          />
+          <TextField
+            label="Profissão"
+            defaultValue={patient?.details.occupation ?? ""}
+            name="occupation"
+            maxLength={160}
+          />
+          <TextField
+            label="Prática / modalidade esportiva"
+            defaultValue={patient?.details.sport ?? ""}
+            name="sport"
+            maxLength={160}
+          />
+          <TextField
+            label="Altura (cm)"
+            defaultValue={patient?.details.height_cm ?? ""}
+            name="height_cm"
+            type="number"
+            min={30}
+            max={260}
+            step="0.1"
+          />
+          <TextField
+            label="Peso (kg)"
+            defaultValue={patient?.details.weight_kg ?? ""}
+            name="weight_kg"
+            type="number"
+            min={1}
+            max={500}
+            step="0.1"
+          />
+          <SelectField
+            label="Sexo biológico · preencher somente quando necessário à avaliação"
+            wide
+            defaultValue={patient?.details.biological_sex ?? ""}
+            name="biological_sex"
+          >
+            <option value="">Não coletado</option>
+            <option value="female">Feminino</option>
+            <option value="male">Masculino</option>
+            <option value="intersex">Intersexo</option>
+          </SelectField>
+          <TextAreaField
+            label="Queixa principal"
+            wide
+            defaultValue={patient?.details.complaint ?? ""}
+            name="complaint"
+            maxLength={10000}
+          />
+          <TextAreaField
+            label="Histórico relevante"
+            wide
+            defaultValue={patient?.details.history ?? ""}
+            name="history"
+            maxLength={10000}
+          />
+          <TextAreaField
+            label="Observações"
+            wide
+            defaultValue={patient?.details.notes ?? ""}
+            name="notes"
+            maxLength={10000}
+          />
         </div>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
+        <ErrorMessage message={error} />
         <div className="form-footer">
           <span className="muted">
             Dados visíveis apenas para profissionais desta clínica.
           </span>
-          <button disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {busy
               ? "Salvando…"
               : patient
                 ? "Salvar paciente"
                 : "Cadastrar paciente"}
-          </button>
+          </Button>
         </div>
       </form>
     </section>

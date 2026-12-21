@@ -11,6 +11,7 @@ import type {
 } from "@/engines/api/types";
 import { frameBrightness } from "@/shared/media/frame";
 import { usePoseLoop } from "@/shared/hooks/usePoseLoop";
+import { ErrorMessage } from "@/shared/ui/feedback";
 
 /** Prévia durante a gravação: montar inicia, desmontar encerra. */
 export default function ROMLive({
@@ -94,11 +95,7 @@ export default function ROMLive({
           {m}
         </p>
       ))}
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+      <ErrorMessage message={error} />
       <p className="small muted">
         Prévia transitória. O vídeo será reprocessado para salvar medidas,
         landmarks, pico e qualidade com as versões do servidor.

@@ -9,7 +9,6 @@ import {
   LogOut,
   Plus,
   ArrowUpRight,
-  Search,
   ShieldCheck,
   ChevronLeft,
   Sun,
@@ -47,13 +46,17 @@ import AssessmentTable from "@/components/AssessmentTable";
 import SettingsView from "@/components/SettingsView";
 import Results from "@/components/Results";
 import Comparison from "@/components/Comparison";
-import KinuaLogo from "@/components/brand/KinuaLogo";
-import MovementArt from "@/components/brand/MovementArt";
-import MetricCard from "@/components/ui/MetricCard";
-import EmptyState from "@/components/ui/EmptyState";
+import KinuaLogo from "@/shared/brand/KinuaLogo";
+import MovementArt from "@/shared/brand/MovementArt";
+import MetricCard from "@/shared/ui/MetricCard";
+import EmptyState from "@/shared/ui/EmptyState";
 import ProtocolCatalog from "@/components/ProtocolCatalog";
 import ProtocolWorkspace from "@/components/ProtocolWorkspace";
 import { ROMLauncher, ROMHistory } from "@/components/ROM";
+import { Button } from "@/shared/ui/Button";
+import { SearchField, SelectField } from "@/shared/ui/Field";
+import { Badge, ErrorMessage } from "@/shared/ui/feedback";
+import { DataTable } from "@/shared/ui/DataTable";
 export default function Home() {
   const [accessBlocked, setAccessBlocked] = useState<AccessStatus | null>(null);
   const client = useQueryClient();
@@ -251,8 +254,9 @@ export default function Home() {
             size={collapsed ? 38 : 174}
           />
         </Link>
-        <button
+        <Button
           className="sidebar-collapse"
+
           aria-label={collapsed ? "Expandir navegação" : "Recolher navegação"}
           title={collapsed ? "Expandir navegação" : "Recolher navegação"}
           onClick={() => {
@@ -270,7 +274,7 @@ export default function Home() {
           ) : (
             <PanelLeftClose size={18} />
           )}
-        </button>
+        </Button>
         <div className="workspace-label">ESPAÇO CLÍNICO</div>
         <nav aria-label="Navegação principal">
           {[
@@ -285,9 +289,10 @@ export default function Home() {
           ].map(([key, label, Icon]) => {
             const I = Icon as typeof Activity;
             return (
-              <button
-                key={key as string}
+              <Button
                 className={section === key ? "active" : ""}
+                key={key as string}
+
                 disabled={protocolPending}
                 aria-label={label as string}
                 title={label as string}
@@ -299,7 +304,7 @@ export default function Home() {
               >
                 <I size={19} />
                 <span className="nav-label">{label as string}</span>
-              </button>
+              </Button>
             );
           })}
         </nav>
@@ -312,8 +317,9 @@ export default function Home() {
               <strong>Decisão profissional.</strong>
             </p>
           </div>
-          <button
+          <Button
             className="theme-toggle"
+
             aria-label={dark ? "Tema claro" : "Tema escuro"}
             title={dark ? "Tema claro" : "Tema escuro"}
             onClick={() => {
@@ -325,7 +331,7 @@ export default function Home() {
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
             <span className="nav-label">Tema {dark ? "claro" : "escuro"}</span>
-          </button>
+          </Button>
           <div className="user-block">
             <span className="avatar">
               {user.name.slice(0, 2).toUpperCase()}
@@ -336,9 +342,9 @@ export default function Home() {
                 {user.role === "admin" ? "Administrador" : "Fisioterapeuta"}
               </small>
             </div>
-            <button className="icon-button" aria-label="Sair" onClick={logout}>
+            <Button variant="icon" aria-label="Sair" onClick={logout}>
               <LogOut size={17} />
-            </button>
+            </Button>
           </div>
         </div>
       </aside>
@@ -348,27 +354,28 @@ export default function Home() {
             Clínica <span className="breadcrumb">/ {title}</span>
           </span>
           <div className="header-tools">
-            <label className="search header-search">
-              <Search size={16} />
-              <input
-                disabled={protocolPending}
-                aria-label="Busca rápida de pacientes"
-                placeholder="Buscar paciente…"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  if (section !== "patients" || patient) navigate("patients");
-                }}
-              />
-            </label>
+            <SearchField
+              className="header-search"
+              iconSize={16}
+              label="Busca rápida de pacientes"
+              disabled={protocolPending}
+
+              placeholder="Buscar paciente…"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (section !== "patients" || patient) navigate("patients");
+              }}
+            />
             <span className="header-date">{formatLongDate(new Date())}</span>
-            <button
+            <Button
               className="avatar header-profile"
+
               aria-label="Abrir configurações da conta"
               onClick={() => navigate("settings")}
             >
               {user.name.slice(0, 2).toUpperCase()}
-            </button>
+            </Button>
           </div>
         </header>
         <main className="content" id="main-content" tabIndex={-1}>
@@ -396,7 +403,7 @@ export default function Home() {
                 </p>
               </div>
               {section !== "settings" && (
-                <button
+                <Button
                   disabled={protocolPending}
                   onClick={() => {
                     setNewAssessment(true);
@@ -405,7 +412,7 @@ export default function Home() {
                 >
                   <Plus size={18} />
                   Nova avaliação
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -415,94 +422,84 @@ export default function Home() {
               sair.
             </p>
           )}
-          {error && (
-            <div className="error" role="alert">
-              {error}
-              <button className="ghost" onClick={dismissError}>
+          <ErrorMessage
+            message={error}
+            action={
+              <Button variant="ghost" onClick={dismissError}>
                 Fechar
-              </button>
-            </div>
-          )}
+              </Button>
+            }
+          />
           {newAssessment && (
             <section className="panel form-panel">
               <div className="section-heading">
                 <h2>Iniciar avaliação</h2>
-                <button
-                  className="ghost"
+                <Button
+                  variant="ghost"
+
                   onClick={() => setNewAssessment(false)}
                 >
                   Cancelar
-                </button>
+                </Button>
               </div>
               {patients.length ? (
                 <form onSubmit={create}>
                   <div className="form-grid">
-                    <label className="span2">
-                      Paciente
-                      <select
-                        name="patient_id"
-                        defaultValue={patient?.id}
-                        required
-                      >
-                        {patients.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Tipo
-                      <select name="kind">
-                        {Object.entries(assessmentKindLabels).map(([k, v]) => (
-                          <option key={k} value={k}>
-                            {v}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Modo
-                      <select
-                        name="mode"
-                        value={mode}
-                        onChange={(e) => setMode(e.target.value as typeof mode)}
-                      >
-                        <option value="camera">Câmera em tempo real</option>
-                        <option value="photo">Fotografia</option>
-                        <option value="video">
-                          Vídeo / gravação de movimento
+                    <SelectField
+                      label="Paciente"
+                      wide
+                      name="patient_id"
+                      defaultValue={patient?.id}
+                      required
+                    >
+                      {patients.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
                         </option>
-                      </select>
-                    </label>
+                      ))}
+                    </SelectField>
+                    <SelectField label="Tipo" name="kind">
+                      {Object.entries(assessmentKindLabels).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </SelectField>
+                    <SelectField
+                      label="Modo"
+                      name="mode"
+                      value={mode}
+                      onChange={(e) => setMode(e.target.value as typeof mode)}
+                    >
+                      <option value="camera">Câmera em tempo real</option>
+                      <option value="photo">Fotografia</option>
+                      <option value="video">
+                        Vídeo / gravação de movimento
+                      </option>
+                    </SelectField>
                   </div>
                   {mode === "video" && (
                     <div className="form-grid">
-                      <label>
-                        Protocolo
-                        <select
-                          value={protocol}
-                          onChange={(e) =>
-                            setProtocol(e.target.value as typeof protocol)
-                          }
-                        >
-                          <option value="bilateral_squat">
-                            Agachamento bilateral
-                          </option>
-                          <option value="single_leg_squat">
-                            Agachamento unipodal
-                          </option>
-                          <option value="arm_raise">Elevação de braço</option>
-                        </select>
-                      </label>
+                      <SelectField
+                        label="Protocolo"
+                        value={protocol}
+                        onChange={(e) =>
+                          setProtocol(e.target.value as typeof protocol)
+                        }
+                      >
+                        <option value="bilateral_squat">
+                          Agachamento bilateral
+                        </option>
+                        <option value="single_leg_squat">
+                          Agachamento unipodal
+                        </option>
+                        <option value="arm_raise">Elevação de braço</option>
+                      </SelectField>
                       {protocol === "single_leg_squat" && (
-                        <label>
-                          Lado avaliado
-                          <select name="side">
-                            <option value="right">Direito</option>
-                            <option value="left">Esquerdo</option>
-                          </select>
-                        </label>
+                        <SelectField label="Lado avaliado" name="side">
+                          <option value="right">Direito</option>
+                          <option value="left">Esquerdo</option>
+                        </SelectField>
                       )}
                     </div>
                   )}
@@ -511,14 +508,14 @@ export default function Home() {
                     posição inicial estável antes de iniciar e retorne à posição
                     inicial.
                   </p>
-                  <button disabled={busy}>
+                  <Button type="submit" disabled={busy}>
                     {busy ? "Criando…" : "Iniciar captura"}
-                  </button>
+                  </Button>
                 </form>
               ) : (
                 <div className="empty">
                   <p>Cadastre um paciente para iniciar.</p>
-                  <button
+                  <Button
                     onClick={() => {
                       setNewAssessment(false);
                       setSection("patients");
@@ -526,7 +523,7 @@ export default function Home() {
                     }}
                   >
                     Cadastrar paciente
-                  </button>
+                  </Button>
                 </div>
               )}
             </section>
@@ -555,12 +552,13 @@ export default function Home() {
                 <section className="panel">
                   <div className="section-heading">
                     <h2>Últimas avaliações</h2>
-                    <button
-                      className="text-button"
+                    <Button
+                      variant="text"
+
                       onClick={() => navigate("assessments")}
                     >
                       Ver avaliações <ArrowUpRight size={16} />
-                    </button>
+                    </Button>
                   </div>
                   <AssessmentTable
                     list={dashboard.recent}
@@ -571,8 +569,9 @@ export default function Home() {
                 <section className="panel recent-patients">
                   <div className="section-heading">
                     <h2>Pacientes recentes</h2>
-                    <button
-                      className="icon-button"
+                    <Button
+                      variant="icon"
+
                       aria-label="Cadastrar paciente"
                       onClick={() => {
                         navigate("patients");
@@ -580,11 +579,12 @@ export default function Home() {
                       }}
                     >
                       <Plus size={18} />
-                    </button>
+                    </Button>
                   </div>
                   {patients.slice(0, 5).map((p) => (
-                    <button
+                    <Button
                       className="patient-link"
+
                       key={p.id}
                       onClick={() => choosePatient(p)}
                     >
@@ -600,7 +600,7 @@ export default function Home() {
                         <small>Ver prontuário e histórico</small>
                       </span>
                       <ArrowUpRight size={17} />
-                    </button>
+                    </Button>
                   ))}
                   {!patients.length && (
                     <EmptyState
@@ -620,12 +620,13 @@ export default function Home() {
                     medida.
                   </p>
                 </div>
-                <button
-                  className="secondary"
+                <Button
+                  variant="secondary"
+
                   onClick={() => setNewAssessment(true)}
                 >
                   Iniciar avaliação <ArrowUpRight size={17} />
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -641,21 +642,22 @@ export default function Home() {
               ) : patient ? (
                 <>
                   <div className="section-heading">
-                    <button
-                      className="ghost"
+                    <Button
+                      variant="ghost"
+
                       onClick={() => setPatientId(null)}
                     >
                       <ChevronLeft size={17} />
                       Todos os pacientes
-                    </button>
-                    <button onClick={() => setNewAssessment(true)}>
+                    </Button>
+                    <Button onClick={() => setNewAssessment(true)}>
                       <Plus size={17} />
                       Avaliar paciente
-                    </button>
+                    </Button>
                   </div>
-                  <button className="secondary" onClick={() => setAdding(true)}>
+                  <Button variant="secondary" onClick={() => setAdding(true)}>
                     Editar paciente
-                  </button>
+                  </Button>
                   <section className="panel patient-detail">
                     <span className="avatar large">{patient.name[0]}</span>
                     <div>
@@ -679,15 +681,16 @@ export default function Home() {
                     />
                   </section>
                   <div className="button-row">
-                    <button onClick={() => setSection("protocols")}>
+                    <Button onClick={() => setSection("protocols")}>
                       Iniciar protocolo
-                    </button>
-                    <button
-                      className="secondary"
+                    </Button>
+                    <Button
+                      variant="secondary"
+
                       onClick={() => setSection("rom")}
                     >
                       Medir ROM
-                    </button>
+                    </Button>
                   </div>
                   <ROMHistory
                     key={patient.id}
@@ -702,62 +705,56 @@ export default function Home() {
               ) : (
                 <section className="panel">
                   <div className="section-heading">
-                    <label className="search">
-                      <Search size={18} />
-                      <input
-                        placeholder="Buscar paciente pelo nome"
-                        aria-label="Buscar paciente"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                      />
-                    </label>
-                    <button onClick={() => setAdding(true)}>
+                    <SearchField
+                      label="Buscar paciente"
+                      placeholder="Buscar paciente pelo nome"
+
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                    <Button onClick={() => setAdding(true)}>
                       <Plus size={17} />
                       Cadastrar paciente
-                    </button>
+                    </Button>
                   </div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Paciente</th>
-                          <th>Nascimento</th>
-                          <th>Prática esportiva</th>
-                          <th>Prontuário</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filtered.map((p) => (
-                          <tr key={p.id}>
-                            <td>
-                              <strong>{p.name}</strong>
-                            </td>
-                            <td>{formatCalendarDate(p.birth_date)}</td>
-                            <td>{p.details.sport || "Não informado"}</td>
-                            <td>
-                              <button
-                                className="text-button"
-                                onClick={() => choosePatient(p)}
-                              >
-                                Abrir <ArrowUpRight size={15} />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {!filtered.length && (
-                      <div className="empty">
-                        <Users size={32} />
-                        <h3>
-                          {query
-                            ? "Nenhum resultado"
-                            : "Seu primeiro movimento começa aqui."}
-                        </h3>
-                        <p>Os prontuários cadastrados aparecerão aqui.</p>
-                      </div>
-                    )}
-                  </div>
+                  <DataTable
+                    columns={[
+                      "Paciente",
+                      "Nascimento",
+                      "Prática esportiva",
+                      "Prontuário",
+                    ]}
+                  >
+                    {filtered.map((p) => (
+                      <tr key={p.id}>
+                        <td>
+                          <strong>{p.name}</strong>
+                        </td>
+                        <td>{formatCalendarDate(p.birth_date)}</td>
+                        <td>{p.details.sport || "Não informado"}</td>
+                        <td>
+                          <Button
+                            variant="text"
+
+                            onClick={() => choosePatient(p)}
+                          >
+                            Abrir <ArrowUpRight size={15} />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </DataTable>
+                  {!filtered.length && (
+                    <div className="empty">
+                      <Users size={32} />
+                      <h3>
+                        {query
+                          ? "Nenhum resultado"
+                          : "Seu primeiro movimento começa aqui."}
+                      </h3>
+                      <p>Os prontuários cadastrados aparecerão aqui.</p>
+                    </div>
+                  )}
                 </section>
               )}
             </>
@@ -777,15 +774,16 @@ export default function Home() {
                 <EmptyState description="Os históricos e relatórios estarão disponíveis após a primeira avaliação." />
               )}
               {patients.map((p) => (
-                <button
+                <Button
                   className="patient-link"
+
                   key={p.id}
                   onClick={() => choosePatient(p)}
                 >
                   <span className="avatar">{p.name[0]}</span>
                   <strong>{p.name}</strong>
                   <ArrowUpRight size={18} />
-                </button>
+                </Button>
               ))}
             </section>
           )}
@@ -813,8 +811,9 @@ export default function Home() {
             <>
               <div className="assessment-heading">
                 <div>
-                  <button
-                    className="ghost"
+                  <Button
+                    variant="ghost"
+
                     disabled={protocolPending}
                     onClick={() =>
                       patient ? choosePatient(patient) : navigate("assessments")
@@ -822,24 +821,23 @@ export default function Home() {
                   >
                     <ChevronLeft size={16} />
                     Histórico
-                  </button>
+                  </Button>
                   <h1>{patient?.name || "Avaliação corporal"}</h1>
                   <p>
                     {assessmentKindLabels[assessment.kind]} ·{" "}
                     {formatDateTime(assessment.created_at)}
                   </p>
                 </div>
-                <span className="badge">
-                  {assessmentStatusLabels[assessment.status]}
-                </span>
+                <Badge>{assessmentStatusLabels[assessment.status]}</Badge>
               </div>
               {assessment.protocol_parent_id && (
-                <button
-                  className="text-button"
+                <Button
+                  variant="text"
+
                   onClick={() => openAssessment(assessment.protocol_parent_id!)}
                 >
                   Voltar ao protocolo
-                </button>
+                </Button>
               )}
               {assessment.assessment_protocol ? (
                 <ProtocolWorkspace
@@ -857,23 +855,23 @@ export default function Home() {
                     aria-label="Etapa da avaliação"
                   >
                     {assessment.status !== "completed" && (
-                      <button
-                        className={tab === "capture" ? "selected" : "ghost"}
+                      <Button
+                        variant={tab === "capture" ? "selected" : "ghost"}
+
                         disabled={protocolPending}
                         onClick={() => setTab("capture")}
                       >
                         01 Captura
-                      </button>
+                      </Button>
                     )}
-                    <button
-                      className={tab === "results" ? "selected" : "ghost"}
+                    <Button
+                      variant={tab === "results" ? "selected" : "ghost"}
+
                       onClick={() => setTab("results")}
                     >
                       02 Medidas e revisão{" "}
-                      <span className="badge">
-                        {assessment.analyses.length}
-                      </span>
-                    </button>
+                      <Badge>{assessment.analyses.length}</Badge>
+                    </Button>
                   </div>
                   {tab === "capture" && assessment.status !== "completed" ? (
                     <CaptureComponent

@@ -1,5 +1,7 @@
 "use client";
 import type { Finding } from "@/engines/api/types";
+import { Button } from "@/shared/ui/Button";
+import { Badge } from "@/shared/ui/feedback";
 const regions = [
   { key: "head", name: "Cabeça", x: 100, y: 28 },
   { key: "shoulder", name: "Ombros", x: 100, y: 72 },
@@ -61,23 +63,23 @@ export default function BodyMap({
           sem classificação de alteração.
         </p>
         <div className="button-row">
-          <button
-            className={!selected ? "" : "secondary"}
+          <Button
+            variant={!selected ? "primary" : "secondary"}
+
             onClick={() => onSelect("")}
           >
             Todas
-          </button>
+          </Button>
           {regions.map((r) => (
-            <button
+            <Button
+              variant={selected === r.key ? "primary" : "secondary"}
               key={r.key}
-              className={selected === r.key ? "" : "secondary"}
+
               onClick={() => onSelect(r.key)}
             >
               {r.name}{" "}
-              <span className="badge">
-                {findings.filter((f) => f.region === r.key).length}
-              </span>
-            </button>
+              <Badge>{findings.filter((f) => f.region === r.key).length}</Badge>
+            </Button>
           ))}
         </div>
       </div>

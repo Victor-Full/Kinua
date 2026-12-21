@@ -1,12 +1,15 @@
 "use client";
 import { ArrowUpRight } from "lucide-react";
-import EmptyState from "./ui/EmptyState";
+import EmptyState from "@/shared/ui/EmptyState";
 import {
   assessmentKindLabels,
   assessmentStatusLabels,
 } from "@/engines/domain/labels";
 import { formatDate } from "@/engines/domain/formatters";
 import type { Patient, AssessmentSummary } from "@/engines/api/types";
+import { Button } from "@/shared/ui/Button";
+import { DataTable } from "@/shared/ui/DataTable";
+import { Badge } from "@/shared/ui/feedback";
 export default function AssessmentTable({
   list,
   patients,
@@ -21,49 +24,33 @@ export default function AssessmentTable({
       <EmptyState description="Inicie uma avaliação para registrar a primeira captura." />
     );
   return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Paciente / avaliação</th>
-            <th>Data</th>
-            <th>Estado</th>
-            <th>Abrir</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((a) => (
-            <tr key={a.id}>
-              <td>
-                <strong>
-                  {patients.find((p) => p.id === a.patient_id)?.name ||
-                    "Paciente"}
-                </strong>
-                <small>{assessmentKindLabels[a.kind]}</small>
-              </td>
-              <td>{formatDate(a.created_at)}</td>
-              <td>
-                <span
-                  className={
-                    "badge " + (a.status === "completed" ? "positive" : "")
-                  }
-                >
-                  {assessmentStatusLabels[a.status]}
-                </span>
-              </td>
-              <td>
-                <button
-                  className="icon-button"
-                  aria-label={"Abrir avaliação " + a.id}
-                  onClick={() => onOpen(a.id)}
-                >
-                  <ArrowUpRight size={18} />
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable columns={["Paciente / avaliação", "Data", "Estado", "Abrir"]}>
+      {list.map((a) => (
+        <tr key={a.id}>
+          <td>
+            <strong>
+              {patients.find((p) => p.id === a.patient_id)?.name || "Paciente"}
+            </strong>
+            <small>{assessmentKindLabels[a.kind]}</small>
+          </td>
+          <td>{formatDate(a.created_at)}</td>
+          <td>
+            <Badge tone={a.status === "completed" ? "positive" : undefined}>
+              {assessmentStatusLabels[a.status]}
+            </Badge>
+          </td>
+          <td>
+            <Button
+              variant="icon"
+
+              aria-label={"Abrir avaliação " + a.id}
+              onClick={() => onOpen(a.id)}
+            >
+              <ArrowUpRight size={18} />
+            </Button>
+          </td>
+        </tr>
+      ))}
+    </DataTable>
   );
 }

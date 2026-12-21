@@ -9,7 +9,7 @@ import {
 } from "@/engines/domain/labels";
 import { formatDateTime } from "@/engines/domain/formatters";
 import { toDatetimeLocal, toUtcIso } from "@/engines/domain/datetime";
-import KinuaLogo from "./brand/KinuaLogo";
+import KinuaLogo from "@/shared/brand/KinuaLogo";
 import { formNumber, formText } from "@/engines/domain/form";
 import type {
   Access,
@@ -22,6 +22,11 @@ import { useApiAction } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useDebounced } from "@/shared/hooks/useDebounced";
 import { queries } from "@/shared/api/queries";
+import { Button } from "@/shared/ui/Button";
+import { DataTable } from "@/shared/ui/DataTable";
+import { ErrorMessage } from "@/shared/ui/feedback";
+import { SelectField, TextField } from "@/shared/ui/Field";
+import { useConfirm } from "@/shared/ui/ConfirmProvider";
 const dateLabel = (v: string | null) =>
   v ? formatDateTime(v) : "Sem expiração";
 const inputDate = toDatetimeLocal;
@@ -64,6 +69,7 @@ export function UserAccess({
   platform?: boolean;
   clinics?: Clinic[];
 }) {
+  const confirm = useConfirm();
   const scope = platform ? "platform" : "clinic";
   const [selected, setSelected] = useState<Member | null>(null),
     [q, setQ] = useState(""),
@@ -88,7 +94,11 @@ export function UserAccess({
     if (
       selected &&
       !is_active &&
-      !window.confirm("Suspender este usuário e encerrar suas sessões?")
+      !(await confirm({
+        title: "Suspender usuário?",
+        message: `${selected.name} perde o acesso agora e as sessões abertas são encerradas.`,
+        confirmLabel: "Suspender usuário",
+      }))
     )
       return;
     const saved = await action.run(async () => {
@@ -122,79 +132,67 @@ export function UserAccess({
     <section className="panel">
       <h2>Usuários e acessos</h2>
       <div className="form-grid">
-        <label>
-          Buscar nome ou e-mail
-          <input value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
+        <TextField
+          label="Buscar nome ou e-mail"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
         {platform && (
-          <label>
-            Filtrar clínica
-            <select value={clinic} onChange={(e) => setClinic(e.target.value)}>
-              <option value="">Todas as clínicas</option>
-              {clinics.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Filtrar clínica"
+            value={clinic}
+            onChange={(e) => setClinic(e.target.value)}
+          >
+            <option value="">Todas as clínicas</option>
+            {clinics.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </SelectField>
         )}
-        <label>
-          Filtrar status
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Todos</option>
-            <option value="active">Ativos</option>
-            <option value="account_disabled">Usuários suspensos</option>
-            <option value="user_access_expired">Expiração individual</option>
-            <option value="subscription_expired">Assinatura expirada</option>
-            <option value="access_not_started">
-              Acesso ainda não iniciado
-            </option>
-            <option value="clinic_suspended">Clínica suspensa</option>
-          </select>
-        </label>
+        <SelectField
+          label="Filtrar status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">Todos</option>
+          <option value="active">Ativos</option>
+          <option value="account_disabled">Usuários suspensos</option>
+          <option value="user_access_expired">Expiração individual</option>
+          <option value="subscription_expired">Assinatura expirada</option>
+          <option value="access_not_started">Acesso ainda não iniciado</option>
+          <option value="clinic_suspended">Clínica suspensa</option>
+        </SelectField>
       </div>
       {busy && <p role="status">Carregando…</p>}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Usuário</th>
-              <th>Permissão</th>
-              <th>Acesso</th>
-              <th>Último login</th>
-              <th>Ação</th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  <strong>{u.name}</strong>
-                  <br />
-                  {u.email}
-                </td>
-                <td>{roleLabels[u.role] || u.role}</td>
-                <td>
-                  <AccessBadge access={u.access} />
-                  <br />
-                  {dateLabel(u.access.expires_at)}
-                </td>
-                <td>
-                  {u.last_login_at
-                    ? dateLabel(u.last_login_at)
-                    : "Nunca acessou"}
-                </td>
-                <td>
-                  <button className="secondary" onClick={() => setSelected(u)}>
-                    Gerenciar
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={["Usuário", "Permissão", "Acesso", "Último login", "Ação"]}
+      >
+        {members.map((u) => (
+          <tr key={u.id}>
+            <td>
+              <strong>{u.name}</strong>
+              <br />
+              {u.email}
+            </td>
+            <td>{roleLabels[u.role] || u.role}</td>
+            <td>
+              <AccessBadge access={u.access} />
+              <br />
+              {dateLabel(u.access.expires_at)}
+            </td>
+            <td>
+              {u.last_login_at ? dateLabel(u.last_login_at) : "Nunca acessou"}
+            </td>
+            <td>
+              <Button variant="secondary" onClick={() => setSelected(u)}>
+                Gerenciar
+              </Button>
+            </td>
+          </tr>
+        ))}
+      </DataTable>
       {!busy && !members.length && <p>Nenhum usuário encontrado.</p>}
       <h3>
         {selected ? "Editar acesso de " + selected.name : "Cadastrar usuário"}
@@ -203,105 +201,83 @@ export function UserAccess({
         <div className="form-grid">
           {!selected && (
             <>
-              <label>
-                Nome
-                <input name="name" required minLength={2} />
-              </label>
-              <label>
-                E-mail
-                <input name="email" type="email" required />
-              </label>
-              <label>
-                Senha inicial
-                <input
-                  name="password"
-                  type="password"
-                  minLength={12}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
+              <TextField label="Nome" name="name" required minLength={2} />
+              <TextField label="E-mail" name="email" type="email" required />
+              <TextField
+                label="Senha inicial"
+                name="password"
+                type="password"
+                minLength={12}
+                maxLength={128}
+                autoComplete="new-password"
+                required
+              />
               {platform && (
-                <label>
-                  Clínica
-                  <select name="clinic_id" required>
-                    {clinics.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SelectField label="Clínica" name="clinic_id" required>
+                  {clinics.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </SelectField>
               )}
             </>
           )}
-          <label>
-            Permissão
-            <select
-              name="role"
-              defaultValue={selected?.role || "physiotherapist"}
-            >
-              <option value="physiotherapist">Fisioterapeuta</option>
-              <option value="admin">Administrador da clínica</option>
-              {platform && (
-                <option value="platform_admin">Administrador global</option>
-              )}
-            </select>
-          </label>
-          <label>
-            Início individual (vazio segue clínica)
-            <input
-              name="access_starts_at"
-              type="datetime-local"
-              defaultValue={inputDate(selected?.access_starts_at || null)}
-            />
-          </label>
-          <label>
-            Expiração individual (vazio segue clínica)
-            <input
-              name="access_expires_at"
-              type="datetime-local"
-              defaultValue={inputDate(selected?.access_expires_at || null)}
-            />
-          </label>
+          <SelectField
+            label="Permissão"
+            name="role"
+            defaultValue={selected?.role || "physiotherapist"}
+          >
+            <option value="physiotherapist">Fisioterapeuta</option>
+            <option value="admin">Administrador da clínica</option>
+            {platform && (
+              <option value="platform_admin">Administrador global</option>
+            )}
+          </SelectField>
+          <TextField
+            label="Início individual (vazio segue clínica)"
+            name="access_starts_at"
+            type="datetime-local"
+            defaultValue={inputDate(selected?.access_starts_at || null)}
+          />
+          <TextField
+            label="Expiração individual (vazio segue clínica)"
+            name="access_expires_at"
+            type="datetime-local"
+            defaultValue={inputDate(selected?.access_expires_at || null)}
+          />
           {selected && (
             <>
-              <label>
-                Estado
-                <select
-                  name="is_active"
-                  defaultValue={String(selected.is_active)}
-                >
-                  <option value="true">Ativo</option>
-                  <option value="false">Suspenso</option>
-                </select>
-              </label>
-              <label>
-                Motivo da suspensão
-                <input name="suspension_reason" maxLength={2000} />
-              </label>
+              <SelectField
+                label="Estado"
+                name="is_active"
+                defaultValue={String(selected.is_active)}
+              >
+                <option value="true">Ativo</option>
+                <option value="false">Suspenso</option>
+              </SelectField>
+              <TextField
+                label="Motivo da suspensão"
+                name="suspension_reason"
+                maxLength={2000}
+              />
             </>
           )}
         </div>
-        <button disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {selected ? "Salvar acesso" : "Cadastrar usuário"}
-        </button>
+        </Button>
         {selected && (
-          <button
-            className="secondary"
-            type="button"
+          <Button
+            variant="secondary"
+
             onClick={() => setSelected(null)}
           >
             Cancelar edição
-          </button>
+          </Button>
         )}
       </form>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+      <ErrorMessage message={error} />
       <p role="status" className="success">
         {message}
       </p>
@@ -318,6 +294,7 @@ export default function PlatformAdmin({
     [q, setQ] = useState(""),
     [tenantMode, setTenantMode] = useState("all"),
     [message, setMessage] = useState("");
+  const confirm = useConfirm();
   const clinicList = useApiQuery(queries.clinics()),
     statsQuery = useApiQuery(queries.platformStats()),
     audit = useApiQuery(queries.platformAudit());
@@ -352,7 +329,11 @@ export default function PlatformAdmin({
     };
     if (
       body.subscription_status === "suspended" &&
-      !window.confirm("Suspender esta clínica e encerrar as sessões da equipe?")
+      !(await confirm({
+        title: "Suspender clínica?",
+        message: `Toda a equipe de ${body.name} perde o acesso agora e as sessões abertas são encerradas.`,
+        confirmLabel: "Suspender clínica",
+      }))
     )
       return;
     await mutate(async () => {
@@ -385,29 +366,26 @@ export default function PlatformAdmin({
           <span className="eyebrow">ADMINISTRAÇÃO DA PLATAFORMA</span>
           <h1>Gestão de acessos</h1>
         </div>
-        <button className="secondary" onClick={() => void action.run(onLogout)}>
+        <Button variant="secondary" onClick={() => void action.run(onLogout)}>
           Sair
-        </button>
+        </Button>
       </header>
       <nav className="platform-tabs" aria-label="Administração">
         {["Visão geral", "Clínicas", "Usuários e acessos", "Auditoria"].map(
           (t) => (
-            <button
+            <Button
+              variant={tab === t ? "primary" : "secondary"}
               aria-current={tab === t ? "page" : undefined}
-              className={tab === t ? "" : "secondary"}
+
               key={t}
               onClick={() => setTab(t)}
             >
               {t}
-            </button>
+            </Button>
           ),
         )}
       </nav>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+      <ErrorMessage message={error} />
       <p role="status">{busy ? "Carregando…" : message}</p>
       {tab === "Visão geral" && (
         <>
@@ -432,82 +410,69 @@ export default function PlatformAdmin({
         <>
           <section className="panel">
             <h2>Clínicas</h2>
-            <label>
-              Tipo de ambiente
-              <select
-                aria-label="Tipo de ambiente"
-                value={tenantMode}
-                onChange={(e) => setTenantMode(e.target.value)}
-              >
-                <option value="all">Todas</option>
-                <option value="production">Produção</option>
-                <option value="demo">Demonstração</option>
-              </select>
-            </label>
-            <label>
-              Buscar clínica
-              <input value={q} onChange={(e) => setQ(e.target.value)} />
-            </label>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Clínica</th>
-                    <th>Plano</th>
-                    <th>Status</th>
-                    <th>Vencimento</th>
-                    <th>Ação</th>
+            <SelectField
+              label="Tipo de ambiente"
+
+              value={tenantMode}
+              onChange={(e) => setTenantMode(e.target.value)}
+            >
+              <option value="all">Todas</option>
+              <option value="production">Produção</option>
+              <option value="demo">Demonstração</option>
+            </SelectField>
+            <TextField
+              label="Buscar clínica"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+            <DataTable
+              columns={["Clínica", "Plano", "Status", "Vencimento", "Ação"]}
+            >
+              {clinics
+                .filter(
+                  (c) =>
+                    c.name.toLowerCase().includes(q.toLowerCase()) &&
+                    (tenantMode === "all" ||
+                      c.is_demo === (tenantMode === "demo")),
+                )
+                .map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      {c.name}{" "}
+                      {c.is_demo && <span className="access-badge">DEMO</span>}
+                    </td>
+                    <td>
+                      {c.is_demo
+                        ? "Demonstração"
+                        : planLabels[c.plan_code] || c.plan_code}
+                    </td>
+                    <td>
+                      <AccessBadge
+                        access={c.access}
+                        trial={c.subscription_status === "trial"}
+                        unlimited={!c.access_expires_at}
+                      />
+                    </td>
+                    <td>{dateLabel(c.access_expires_at)}</td>
+                    <td>
+                      <Button
+                        variant="secondary"
+
+                        onClick={() => setSelected(c)}
+                      >
+                        Gerenciar clínica
+                      </Button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {clinics
-                    .filter(
-                      (c) =>
-                        c.name.toLowerCase().includes(q.toLowerCase()) &&
-                        (tenantMode === "all" ||
-                          c.is_demo === (tenantMode === "demo")),
-                    )
-                    .map((c) => (
-                      <tr key={c.id}>
-                        <td>
-                          {c.name}{" "}
-                          {c.is_demo && (
-                            <span className="access-badge">DEMO</span>
-                          )}
-                        </td>
-                        <td>
-                          {c.is_demo
-                            ? "Demonstração"
-                            : planLabels[c.plan_code] || c.plan_code}
-                        </td>
-                        <td>
-                          <AccessBadge
-                            access={c.access}
-                            trial={c.subscription_status === "trial"}
-                            unlimited={!c.access_expires_at}
-                          />
-                        </td>
-                        <td>{dateLabel(c.access_expires_at)}</td>
-                        <td>
-                          <button
-                            className="secondary"
-                            onClick={() => setSelected(c)}
-                          >
-                            Gerenciar clínica
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+            </DataTable>
             {!clinics.length && <p>Nenhuma clínica cadastrada.</p>}
           </section>
           <section className="panel">
             <h2>{selected ? "Editar clínica" : "Nova clínica"}</h2>
             {selected && (
               <div className="platform-tabs">
-                <button
+                <Button
                   disabled={busy}
                   onClick={() =>
                     void mutate(async () => {
@@ -520,10 +485,11 @@ export default function PlatformAdmin({
                   }
                 >
                   Teste 7 dias
-                </button>
+                </Button>
                 {([7, 30, 90, 365] as const).map((days) => (
-                  <button
-                    className="secondary"
+                  <Button
+                    variant="secondary"
+
                     disabled={busy}
                     key={days}
                     onClick={() =>
@@ -536,10 +502,11 @@ export default function PlatformAdmin({
                     }
                   >
                     +{days} dias
-                  </button>
+                  </Button>
                 ))}
-                <button
-                  className="secondary"
+                <Button
+                  variant="secondary"
+
                   disabled={busy}
                   onClick={() =>
                     void mutate(async () => {
@@ -555,7 +522,7 @@ export default function PlatformAdmin({
                   }
                 >
                   Acesso ilimitado
-                </button>
+                </Button>
               </div>
             )}
             <form
@@ -563,96 +530,81 @@ export default function PlatformAdmin({
               onSubmit={save}
             >
               <div className="form-grid">
-                <label>
-                  Nome da clínica
-                  <input
-                    name="name"
-                    defaultValue={selected?.name}
-                    required
-                    minLength={2}
-                  />
-                </label>
-                <label>
-                  Plano
-                  <select
-                    name="plan_code"
-                    defaultValue={selected?.plan_code || "trial"}
-                  >
-                    {[
-                      "trial",
-                      "monthly",
-                      "quarterly",
-                      "annual",
-                      "custom",
-                      "lifetime",
-                    ].map((v) => (
+                <TextField
+                  label="Nome da clínica"
+                  name="name"
+                  defaultValue={selected?.name}
+                  required
+                  minLength={2}
+                />
+                <SelectField
+                  label="Plano"
+                  name="plan_code"
+                  defaultValue={selected?.plan_code || "trial"}
+                >
+                  {[
+                    "trial",
+                    "monthly",
+                    "quarterly",
+                    "annual",
+                    "custom",
+                    "lifetime",
+                  ].map((v) => (
+                    <option key={v} value={v}>
+                      {planLabels[v] || subscriptionStatusLabels[v] || v}
+                    </option>
+                  ))}
+                </SelectField>
+                <SelectField
+                  label="Status da assinatura"
+                  name="subscription_status"
+                  defaultValue={selected?.subscription_status || "active"}
+                >
+                  {["active", "trial", "suspended", "expired", "cancelled"].map(
+                    (v) => (
                       <option key={v} value={v}>
                         {planLabels[v] || subscriptionStatusLabels[v] || v}
                       </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Status da assinatura
-                  <select
-                    name="subscription_status"
-                    defaultValue={selected?.subscription_status || "active"}
-                  >
-                    {[
-                      "active",
-                      "trial",
-                      "suspended",
-                      "expired",
-                      "cancelled",
-                    ].map((v) => (
-                      <option key={v} value={v}>
-                        {planLabels[v] || subscriptionStatusLabels[v] || v}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Início
-                  <input
-                    type="datetime-local"
-                    name="access_starts_at"
-                    defaultValue={inputDate(selected?.access_starts_at || null)}
-                  />
-                </label>
-                <label>
-                  Vencimento personalizado (vazio = ilimitado)
-                  <input
-                    type="datetime-local"
-                    name="access_expires_at"
-                    defaultValue={inputDate(
-                      selected?.access_expires_at || null,
-                    )}
-                  />
-                </label>
-                <label>
-                  Limite de usuários ativos
-                  <input
-                    name="max_users"
-                    type="number"
-                    min={1}
-                    max={100000}
-                    defaultValue={selected?.max_users ?? ""}
-                  />
-                </label>
-                <label>
-                  Motivo da suspensão
-                  <input name="suspension_reason" maxLength={2000} />
-                </label>
+                    ),
+                  )}
+                </SelectField>
+                <TextField
+                  label="Início"
+                  type="datetime-local"
+                  name="access_starts_at"
+                  defaultValue={inputDate(selected?.access_starts_at || null)}
+                />
+                <TextField
+                  label="Vencimento personalizado (vazio = ilimitado)"
+                  type="datetime-local"
+                  name="access_expires_at"
+                  defaultValue={inputDate(selected?.access_expires_at || null)}
+                />
+                <TextField
+                  label="Limite de usuários ativos"
+                  name="max_users"
+                  type="number"
+                  min={1}
+                  max={100000}
+                  defaultValue={selected?.max_users ?? ""}
+                />
+                <TextField
+                  label="Motivo da suspensão"
+                  name="suspension_reason"
+                  maxLength={2000}
+                />
               </div>
-              <button disabled={busy}>Salvar clínica</button>
+              <Button type="submit" disabled={busy}>
+                Salvar clínica
+              </Button>
               {selected && (
-                <button
-                  type="button"
-                  className="secondary"
+                <Button
+                  variant="secondary"
+
                   onClick={() => setSelected(null)}
                 >
                   Nova clínica
-                </button>
+                </Button>
               )}
             </form>
           </section>
@@ -664,34 +616,22 @@ export default function PlatformAdmin({
       {tab === "Auditoria" && (
         <section className="panel">
           <h2>Auditoria administrativa</h2>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Ação</th>
-                  <th>Ator / alvo</th>
-                  <th>Alterações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((a) => (
-                  <tr key={a.id}>
-                    <td>{dateLabel(a.created_at)}</td>
-                    <td>{a.action}</td>
-                    <td>
-                      {a.actor_id}
-                      <br />
-                      {a.resource_id}
-                    </td>
-                    <td>
-                      <code>{JSON.stringify(a.changes)}</code>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable columns={["Data", "Ação", "Ator / alvo", "Alterações"]}>
+            {logs.map((a) => (
+              <tr key={a.id}>
+                <td>{dateLabel(a.created_at)}</td>
+                <td>{a.action}</td>
+                <td>
+                  {a.actor_id}
+                  <br />
+                  {a.resource_id}
+                </td>
+                <td>
+                  <code>{JSON.stringify(a.changes)}</code>
+                </td>
+              </tr>
+            ))}
+          </DataTable>
           {!logs.length && <p>Nenhuma alteração registrada.</p>}
         </section>
       )}

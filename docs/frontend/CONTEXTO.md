@@ -46,7 +46,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - `session/access.ts`: aviso de sessão expirada ou acesso bloqueado.
   - `domain/`: `labels.ts`, `formatters.ts`, `datetime.ts`, `form.ts`.
   - `media/`: `camera.ts`, `files.ts` (limites e formatos), `download.ts` (PDF).
-- [x] 1.2 Contratos e hooks (branch `fase-1/hooks`):
+- [x] 1.2 Contratos e hooks (PR #12, na `main`):
   - `engines/api/endpoints.ts`: objeto `kinua` com todas as operações do backend. Tela não
     escreve URL nem importa `http/client` (o ESLint barra).
   - `engines/api/openapi.json` e `openapi.gen.ts`: corpos de requisição gerados do FastAPI.
@@ -57,7 +57,15 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - `shared/api/`: `queries.ts` (chave de cache + busca juntas) e `client.ts` (regras do cache).
   - `shared/hooks/`: `useApiQuery`, `useApiMutation`, `useApiAction`, `useCamera`,
     `usePoseLoop`, `useDebounced`.
-- [ ] 1.3 Componentes de UI base.
+- [x] 1.3 Componentes de interface base (branch `fase-1/ui`), em `shared/ui/`:
+  - `Button.tsx` (variantes; o botão só com ícone exige `aria-label`), `Field.tsx` (texto, área de
+    texto, lista, caixa de seleção, arquivo, busca), `DataTable.tsx`, `feedback.tsx` (erro, selo,
+    barra de progresso), `EmptyState.tsx`, `MetricCard.tsx`.
+  - `ConfirmProvider.tsx`: `useConfirm()` no lugar do `window.confirm`. Foco começa em Cancelar,
+    Esc cancela e a perda de sessão também cancela.
+  - `shared/brand/`: logotipo e ilustrações (antes em `components/brand/`).
+  - Tela não usa `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>` nem `confirm` direto:
+    o ESLint barra em `app/` e `components/`.
 
 Regras do cache que não podem ser perdidas:
 
@@ -103,7 +111,6 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Fase 1 — parte 1.3 (acima).
 - Fase 2 — rotas e `features/`.
 - Fase 3 — CSP com nonce, sessão entre abas, performance, correções do axe.
 
@@ -124,3 +131,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 0 | Dependências atualizadas, ESLint, auditoria no CI, E2E no CI, linha de base |
 | 21/12/2026 | Fase 1.1 | Motores puros criados e usados por todas as telas; download de PDF e de mídia agora também detecta sessão expirada |
 | 21/12/2026 | Fase 1.2 | Contratos com o backend e hooks de dados, câmera e pose em todas as telas; 127 testes unitários, 18/18 E2E (novos: comparação de avaliações, troca de sessão e resposta inválida); avisos do ESLint de 21 para 12; JS total de ~208 para ~236 KB gzip (TanStack Query e Zod) |
+| 21/12/2026 | Fase 1.3 | Componentes de interface em todas as telas; 138 testes unitários, 18/18 E2E; 72 imagens comparadas antes/depois sem mudança de aparência (só varia a animação de carregamento do player de vídeo do navegador); confirmações do navegador trocadas por janela própria; envio de arquivo acessível pelo teclado; JS total ~238 KB gzip |

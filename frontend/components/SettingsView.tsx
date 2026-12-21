@@ -4,6 +4,8 @@ import { formatDateTime } from "@/engines/domain/formatters";
 import type { User } from "@/engines/api/types";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { queries } from "@/shared/api/queries";
+import { DataTable } from "@/shared/ui/DataTable";
+import { ErrorMessage } from "@/shared/ui/feedback";
 export default function SettingsView({ user }: { user: User }) {
   const { data: audits = [], error } = useApiQuery({
     ...queries.clinicAudit(),
@@ -35,34 +37,19 @@ export default function SettingsView({ user }: { user: User }) {
           <UserAccess />
           <section className="panel">
             <h2>Auditoria recente</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Data</th>
-                    <th>Ação</th>
-                    <th>Recurso</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {audits.map((a) => (
-                    <tr key={a.id}>
-                      <td>{formatDateTime(a.created_at)}</td>
-                      <td>{a.action}</td>
-                      <td className="small">{a.resource_id}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable columns={["Data", "Ação", "Recurso"]}>
+              {audits.map((a) => (
+                <tr key={a.id}>
+                  <td>{formatDateTime(a.created_at)}</td>
+                  <td>{a.action}</td>
+                  <td className="small">{a.resource_id}</td>
+                </tr>
+              ))}
+            </DataTable>
           </section>
         </>
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage message={error} />
     </>
   );
 }

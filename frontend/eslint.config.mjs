@@ -83,6 +83,23 @@ const config = [
       "no-restricted-globals": [
         "error",
         { name: "fetch", message: "Use engines/api/endpoints." },
+        { name: "confirm", message: "Use useConfirm de shared/ui." },
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "window",
+          property: "confirm",
+          message: "Use useConfirm de shared/ui.",
+        },
+      ],
+      // Um só lugar para o comportamento e a acessibilidade de cada controle.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^(button|input|select|textarea|table)$/]",
+          message: "Use os componentes de shared/ui.",
+        },
       ],
     },
   },

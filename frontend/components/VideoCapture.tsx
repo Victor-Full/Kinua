@@ -20,6 +20,9 @@ import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useCamera } from "@/shared/hooks/useCamera";
 import { queries } from "@/shared/api/queries";
 import ROMLive from "./ROMLive";
+import { Button } from "@/shared/ui/Button";
+import { Badge, ErrorMessage, ProgressBar } from "@/shared/ui/feedback";
+import { CheckboxField, FileButton, SelectField } from "@/shared/ui/Field";
 const isActive = (job: ProcessingJob) =>
   ["pending", "running"].includes(job.state);
 export default function VideoCapture({
@@ -211,9 +214,9 @@ export default function VideoCapture({
             <span className="eyebrow">ANÁLISE DE MOVIMENTO</span>
             <h2>Vídeo da avaliação</h2>
           </div>
-          <span className="badge">
+          <Badge>
             {recording ? `Gravando · ${seconds}s` : "Até 60 segundos"}
-          </span>
+          </Badge>
         </div>
         <div className="video-stage">
           <video
@@ -243,13 +246,14 @@ export default function VideoCapture({
         )}
         <div className="button-row">
           {recording ? (
-            <button onClick={stop}>
+            <Button onClick={stop}>
               <Square size={16} />
               Parar gravação
-            </button>
+            </Button>
           ) : (
-            <button
-              className="secondary"
+            <Button
+              variant="secondary"
+
               disabled={
                 busy ||
                 active ||
@@ -259,21 +263,16 @@ export default function VideoCapture({
             >
               <Camera size={17} />
               Gravar movimento
-            </button>
+            </Button>
           )}
-          <label className="button secondary upload">
+          <FileButton
+            accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+            disabled={busy || active || recording}
+            onSelect={selectFile}
+          >
             <Upload size={17} />
             Enviar vídeo
-            <input
-              type="file"
-              accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
-              disabled={busy || active || recording}
-              onChange={(e) => {
-                if (e.target.files?.[0]) selectFile(e.target.files[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
+          </FileButton>
         </div>
         {jobs.map((j) => (
           <div className="job-card" key={j.id}>
@@ -292,23 +291,25 @@ export default function VideoCapture({
                 }
               </strong>
               {["pending", "running"].includes(j.state) && (
-                <button className="ghost" onClick={() => cancel(j.id)}>
+                <Button variant="ghost" onClick={() => cancel(j.id)}>
                   Cancelar processamento
-                </button>
+                </Button>
               )}
             </div>
-            <div className="progress">
-              <span style={{ width: j.progress * 100 + "%" }} />
-            </div>
+            <ProgressBar
+              value={j.progress}
+              label="Progresso do processamento"
+            />
             {j.error && <p className="error">{j.error}</p>}
             {["failed", "cancelled"].includes(j.state) && (
-              <button
-                className="secondary"
+              <Button
+                variant="secondary"
+
                 disabled={busy || active || recording}
                 onClick={() => retry(j)}
               >
                 Tentar novamente
-              </button>
+              </Button>
             )}
             {j.state === "pending" && (
               <p className="small muted">
@@ -317,8 +318,9 @@ export default function VideoCapture({
               </p>
             )}
             {j.state === "succeeded" && (
-              <button
-                className="text-button"
+              <Button
+                variant="text"
+
                 onClick={() =>
                   run(async () =>
                     onSaved(await kinua.assessment(assessment.id)),
@@ -326,15 +328,11 @@ export default function VideoCapture({
                 }
               >
                 Abrir resultados
-              </button>
+              </Button>
             )}
           </div>
         ))}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <ErrorMessage message={error} />
       </section>
       <aside className="panel capture-guide">
         <span className="eyebrow">PROTOCOLO DE CAPTURA</span>
@@ -362,52 +360,44 @@ export default function VideoCapture({
           Comece parado por um segundo, execute o movimento e termine parado.
           Inclua cabeça, mãos e pés.
         </p>
-        <label>
-          Vista do vídeo
-          <select
-            value={view}
-            onChange={(e) => {
-              setView(e.target.value as typeof view);
-              setPlane(false);
-            }}
-            disabled={busy || active || recording || !!assessment.rom_session}
-          >
-            <option value="anterior">Anterior</option>
-            <option value="posterior">Posterior</option>
-            <option value="lateral_right">Lateral direita</option>
-            <option value="lateral_left">Lateral esquerda</option>
-          </select>
-        </label>
-        <label>
-          Amostragem
-          <select
-            value={fps}
-            onChange={(e) => setFps(Number(e.target.value) as typeof fps)}
-            disabled={busy || active || recording}
-          >
-            <option value={2}>2 quadros por segundo</option>
-            <option value={5}>5 quadros por segundo</option>
-            <option value={10}>10 quadros por segundo</option>
-          </select>
-        </label>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={level}
-            onChange={(e) => setLevel(e.target.checked)}
-            disabled={busy || active || recording}
-          />
+        <SelectField
+          label="Vista do vídeo"
+          value={view}
+          onChange={(e) => {
+            setView(e.target.value as typeof view);
+            setPlane(false);
+          }}
+          disabled={busy || active || recording || !!assessment.rom_session}
+        >
+          <option value="anterior">Anterior</option>
+          <option value="posterior">Posterior</option>
+          <option value="lateral_right">Lateral direita</option>
+          <option value="lateral_left">Lateral esquerda</option>
+        </SelectField>
+        <SelectField
+          label="Amostragem"
+          value={fps}
+          onChange={(e) => setFps(Number(e.target.value) as typeof fps)}
+          disabled={busy || active || recording}
+        >
+          <option value={2}>2 quadros por segundo</option>
+          <option value={5}>5 quadros por segundo</option>
+          <option value={10}>10 quadros por segundo</option>
+        </SelectField>
+        <CheckboxField
+          checked={level}
+          onChange={(e) => setLevel(e.target.checked)}
+          disabled={busy || active || recording}
+        >
           Conferi a câmera fixa e nivelada.
-        </label>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={plane}
-            onChange={(e) => setPlane(e.target.checked)}
-            disabled={busy || active || recording}
-          />
+        </CheckboxField>
+        <CheckboxField
+          checked={plane}
+          onChange={(e) => setPlane(e.target.checked)}
+          disabled={busy || active || recording}
+        >
           Confirmei o plano do movimento.
-        </label>
+        </CheckboxField>
         <div className="info-box">
           <strong>O plano limita a medida</strong>
           <p>
@@ -415,8 +405,9 @@ export default function VideoCapture({
             projeções D/E, pelve e tronco. Fases são experimentais.
           </p>
         </div>
-        <button
-          className="full"
+        <Button
+          fullWidth
+
           disabled={!file || busy || active || recording || !plane || !level}
           onClick={submit}
         >
@@ -426,7 +417,7 @@ export default function VideoCapture({
             <Play size={17} />
           )}{" "}
           {stage || "Processar vídeo"}
-        </button>
+        </Button>
       </aside>
     </div>
   );
