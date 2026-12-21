@@ -7,10 +7,9 @@ import {
   Plus,
   Users,
 } from "lucide-react";
-import type { Dashboard, Patient } from "@/engines/api/types";
+import type { Dashboard, PatientPage } from "@/engines/api/types";
 import AssessmentTable from "@/features/assessments/AssessmentTable";
 import PatientLink from "@/features/patients/PatientLink";
-import { PatientsLoaded } from "@/features/patients/PatientsLoaded";
 import { useSession } from "@/features/session/SessionGate";
 import PageHeading from "@/features/shell/PageHeading";
 import { queries } from "@/shared/api/queries";
@@ -20,12 +19,14 @@ import { useNavigate } from "@/shared/providers/UnsavedChanges";
 import { routes } from "@/shared/routes";
 import { Button } from "@/shared/ui/Button";
 import EmptyState from "@/shared/ui/EmptyState";
-import { LoadError } from "@/shared/ui/feedback";
+import { Loading, LoadError } from "@/shared/ui/feedback";
 import MetricCard from "@/shared/ui/MetricCard";
 
 export default function DashboardView() {
   const { user } = useSession();
-  const { data, error, reload } = useApiQuery(queries.dashboard());
+  const dashboard = useApiQuery(queries.dashboard());
+  const patients = useApiQuery(queries.patientPage());
+  const error = dashboard.error || patients.error;
   return (
     <>
       <PageHeading
@@ -33,12 +34,18 @@ export default function DashboardView() {
         title={`Olá, ${user.name.split(" ")[0]}.`}
         description="Movimento gera novas possibilidades."
       />
-      <LoadError message={error} onRetry={reload} />
-      <PatientsLoaded>
-        {(patients) =>
-          data && <Overview dashboard={data} patients={patients} />
-        }
-      </PatientsLoaded>
+      <LoadError
+        message={error}
+        onRetry={() => {
+          void dashboard.reload();
+          void patients.reload();
+        }}
+      />
+      {dashboard.data && patients.data ? (
+        <Overview dashboard={dashboard.data} patients={patients.data.items} />
+      ) : (
+        !error && <Loading>Carregando sua clínica…</Loading>
+      )}
     </>
   );
 }
@@ -48,7 +55,7 @@ function Overview({
   patients,
 }: {
   dashboard: Dashboard;
-  patients: Patient[];
+  patients: PatientPage["items"];
 }) {
   const navigate = useNavigate();
   return (
@@ -85,7 +92,6 @@ function Overview({
           </div>
           <AssessmentTable
             list={dashboard.recent}
-            patients={patients}
             onOpen={(id) => navigate(routes.assessment(id))}
           />
         </section>

@@ -30,8 +30,8 @@ afterEach(() => {
 
 describe("useApiQuery", () => {
   it("entrega os dados e o estado de carregamento", async () => {
-    vi.spyOn(kinua, "patients").mockResolvedValue([]);
-    const { result } = renderHook(() => useApiQuery(queries.patients()), {
+    vi.spyOn(kinua, "patientAssessments").mockResolvedValue([]);
+    const { result } = renderHook(() => useApiQuery(queries.history("p1")), {
       wrapper,
     });
     expect(result.current.loading).toBe(true);
@@ -41,10 +41,10 @@ describe("useApiQuery", () => {
 
   it("traduz o erro e permite tentar de novo", async () => {
     const read = vi
-      .spyOn(kinua, "patients")
+      .spyOn(kinua, "patientAssessments")
       .mockRejectedValueOnce(new ApiError("Sem permissão.", 403))
       .mockResolvedValue([]);
-    const { result } = renderHook(() => useApiQuery(queries.patients()), {
+    const { result } = renderHook(() => useApiQuery(queries.history("p1")), {
       wrapper,
     });
     await waitFor(() => expect(result.current.error).toBe("Sem permissão."));
@@ -64,15 +64,15 @@ describe("useApiQuery", () => {
 describe("useApiMutation", () => {
   it("atualiza as leituras antes de avisar a tela", async () => {
     const order: string[] = [];
-    vi.spyOn(kinua, "patients").mockImplementation(async () => {
+    vi.spyOn(kinua, "patientAssessments").mockImplementation(async () => {
       order.push("leitura");
       return [];
     });
     const { result } = renderHook(
       () => {
-        useApiQuery(queries.patients());
+        useApiQuery(queries.history("p1"));
         return useApiMutation(async (n: number) => n * 2, {
-          invalidates: [queries.patients().queryKey],
+          invalidates: [queries.history("p1").queryKey],
         });
       },
       { wrapper },
@@ -114,37 +114,61 @@ describe("useApiMutation", () => {
   });
 });
 
+describe("paciente", () => {
+  it("inexistente vira null; outra falha continua sendo erro", async () => {
+    const read = vi
+      .spyOn(kinua, "patient")
+      .mockRejectedValue(new ApiError("Paciente não encontrado.", 404));
+    expect(await client.fetchQuery(queries.patient("p1"))).toBeNull();
+    read.mockRejectedValue(new ApiError("Sem permissão.", 403));
+    await expect(client.fetchQuery(queries.patient("p2"))).rejects.toThrow(
+      "Sem permissão.",
+    );
+  });
+
+  it("salvar um paciente invalida páginas e cadastro aberto", async () => {
+    client.setQueryData(queries.patientPage().queryKey, {
+      items: [],
+      total: 0,
+    });
+    client.setQueryData(queries.patient("p1").queryKey, null);
+    await client.invalidateQueries(queries.patients());
+    for (const query of client.getQueryCache().getAll())
+      expect(query.state.isInvalidated).toBe(true);
+  });
+});
+
 describe("sessão", () => {
   it("apaga os dados do usuário anterior da memória", () => {
-    client.setQueryData(queries.patients().queryKey, []);
+    client.setQueryData(queries.history("p1").queryKey, []);
     client.setQueryData(queries.me().queryKey, user);
     setSession(client, null);
-    expect(client.getQueryData(queries.patients().queryKey)).toBeUndefined();
+    expect(client.getQueryData(queries.history("p1").queryKey)).toBeUndefined();
     expect(client.getQueryData(queries.me().queryKey)).toBeNull();
   });
 
   it("outra pessoa conectada por outra aba também limpa a memória", async () => {
     client.setQueryData(queries.me().queryKey, user as User);
-    client.setQueryData(queries.patients().queryKey, []);
+    client.setQueryData(queries.history("p1").queryKey, []);
     const me = vi.spyOn(kinua, "me").mockResolvedValue(user as User);
     await client.fetchQuery(queries.me());
-    expect(client.getQueryData(queries.patients().queryKey)).toEqual([]);
+    expect(client.getQueryData(queries.history("p1").queryKey)).toEqual([]);
     me.mockResolvedValue({ ...user, id: "u2" } as User);
     await client.fetchQuery(queries.me());
-    expect(client.getQueryData(queries.patients().queryKey)).toBeUndefined();
+    expect(client.getQueryData(queries.history("p1").queryKey)).toBeUndefined();
     expect(client.getQueryData(queries.me().queryKey)?.id).toBe("u2");
   });
 
   it("resposta atrasada do usuário anterior não volta para a memória", async () => {
     let answer: (list: []) => void = () => {};
-    vi.spyOn(kinua, "patients").mockReturnValue(
+    vi.spyOn(kinua, "patientAssessments").mockReturnValue(
       new Promise((resolve) => (answer = resolve)),
     );
-    const late = client.fetchQuery(queries.patients()).catch(() => {});
+    const late = client.fetchQuery(queries.history("p1")).catch(() => {});
     setSession(client, { ...user, id: "u2" });
     answer([]);
     await late;
-    expect(client.getQueryData(queries.patients().queryKey)).toBeUndefined();
+    expect(client.getQueryData(queries.history("p1").queryKey)).toBeUndefined();
   });
 
   it("confere a sessão a cada 15 s, só com alguém conectado", async () => {

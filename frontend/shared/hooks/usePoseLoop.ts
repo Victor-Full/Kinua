@@ -5,6 +5,7 @@ import {
   useRef,
   type RefObject,
 } from "react";
+import { prefetchDetector } from "@/engines/media/detector";
 import { drawSkeleton } from "@/vision/draw";
 import { MediaPipePoseProvider } from "@/vision/provider";
 import type { PoseProvider, PoseResult } from "@/vision/types";
@@ -50,6 +51,7 @@ export function usePoseLoop({
   }, []);
 
   useEffect(() => reset, [reset]);
+  useEffect(() => void prefetchDetector(), []);
 
   const handlePose = useEffectEvent(onPose);
   const handleError = useEffectEvent(onError);

@@ -1,26 +1,27 @@
 "use client";
 import { useState } from "react";
 import { kinua } from "@/engines/api/endpoints";
-import type { Patient, ROMStart } from "@/engines/api/types";
+import type { ROMStart } from "@/engines/api/types";
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { queries } from "@/shared/api/queries";
 import { Button } from "@/shared/ui/Button";
 import { ErrorMessage } from "@/shared/ui/feedback";
 import { SelectField } from "@/shared/ui/Field";
+import PatientSelect from "@/features/patients/PatientSelect";
+import { usePatientChoice } from "@/features/patients/usePatientChoice";
 import ROMHistory from "./ROMHistory";
 
 export default function ROMLauncher({
-  patients,
   patientId,
   onOpen,
 }: {
-  patients: Patient[];
   patientId?: string;
   onOpen: (id: string) => void;
 }) {
-  const [patient, setPatient] = useState(patientId || patients[0]?.id || ""),
-    [movement, setMovement] = useState("shoulder_flexion"),
+  const choice = usePatientChoice(patientId);
+  const patient = choice.selected;
+  const [movement, setMovement] = useState("shoulder_flexion"),
     [side, setSide] = useState<NonNullable<ROMStart["side"]>>("right");
   const { data: definitions = [], error: movementsError } = useApiQuery(
     queries.romMovements(),
@@ -38,18 +39,7 @@ export default function ROMLauncher({
           2D não substitui a avaliação clínica.
         </p>
         <div className="form-grid">
-          <SelectField
-            label="Paciente do ROM"
-            value={patient}
-            onChange={(e) => setPatient(e.target.value)}
-          >
-            <option value="">Selecione</option>
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </SelectField>
+          <PatientSelect label="Paciente do ROM" choice={choice} />
           <SelectField
             label="Articulação e movimento"
             value={movement}
@@ -120,7 +110,7 @@ export default function ROMLauncher({
         >
           Iniciar avaliação ROM
         </Button>
-        {!patients.length && (
+        {choice.none && (
           <p className="muted">Cadastre um paciente para medir ROM.</p>
         )}
       </section>

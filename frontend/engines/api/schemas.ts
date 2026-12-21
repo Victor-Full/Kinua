@@ -28,6 +28,12 @@ export const patientSchema = z.object({
   details: z.record(text, z.nullable(z.union([text, number]))),
 });
 
+/** Uma página da lista; `total` conta todos os encontrados. */
+export const patientPageSchema = z.object({
+  items: z.array(patientSchema),
+  total: number,
+});
+
 export const landmarkSchema = z.object({
   name: text,
   x: number,
@@ -284,6 +290,7 @@ export const assessmentSchema = z.extend(assessmentSummarySchema, {
 
 export const pendingProtocolSchema = z.object({
   assessment: z.object({ id: text, patient_id: text }),
+  patient_name: text,
   name: text,
   version: text,
   completed_steps: number,
@@ -295,7 +302,7 @@ export const dashboardSchema = z.object({
   assessments: number,
   pending: number,
   last_30_days: number,
-  recent: z.array(assessmentSummarySchema),
+  recent: z.array(z.extend(assessmentSummarySchema, { patient_name: text })),
 });
 
 export const comparisonSchema = z.object({

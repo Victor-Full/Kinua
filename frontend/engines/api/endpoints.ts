@@ -12,6 +12,7 @@ import type {
   ClinicPatch,
   LoginInput,
   PatientInput,
+  PatientSearch,
   PatientUpdate,
   ReviewInput,
   ROMPreviewInput,
@@ -58,7 +59,10 @@ export const kinua = {
   me: () => read(s.userSchema, "/auth/me"),
   dashboard: () => read(s.dashboardSchema, "/dashboard"),
 
-  patients: () => read(z.array(s.patientSchema), "/patients"),
+  patient: (id: string) => read(s.patientSchema, `/patients/${id}`),
+  // POST: o nome buscado não pode ir para a URL nem para os logs.
+  searchPatients: (body: PatientSearch) =>
+    create(s.patientPageSchema, "/patients/search", body),
   createPatient: (body: PatientInput) =>
     create(s.patientSchema, "/patients", body),
   updatePatient: (id: string, body: PatientUpdate) =>

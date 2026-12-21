@@ -2,14 +2,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { kinua } from "@/engines/api/endpoints";
-import type { AssessmentInput, Patient } from "@/engines/api/types";
+import type { AssessmentInput } from "@/engines/api/types";
 import { formText } from "@/engines/domain/form";
 import { assessmentKindLabels } from "@/engines/domain/labels";
-import { PatientsLoaded } from "@/features/patients/PatientsLoaded";
+import PatientSelect from "@/features/patients/PatientSelect";
+import {
+  usePatientChoice,
+  type PatientChoice,
+} from "@/features/patients/usePatientChoice";
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
 import { routes } from "@/shared/routes";
 import { Button } from "@/shared/ui/Button";
-import { ErrorMessage } from "@/shared/ui/feedback";
+import { ErrorMessage, Loading } from "@/shared/ui/feedback";
 import { SelectField } from "@/shared/ui/Field";
 
 type Mode = NonNullable<AssessmentInput["mode"]>;
@@ -17,44 +21,38 @@ type Protocol = NonNullable<AssessmentInput["protocol"]>;
 
 export default function NewAssessment({ patientId }: { patientId?: string }) {
   const router = useRouter();
+  const choice = usePatientChoice(patientId);
   return (
-    <PatientsLoaded>
-      {(patients) => (
-        <section className="panel form-panel">
-          <div className="section-heading">
-            <h2>Iniciar avaliação</h2>
-            <Button
-              variant="ghost"
-              onClick={() =>
-                router.push(patientId ? routes.patient(patientId) : routes.home)
-              }
-            >
-              Cancelar
-            </Button>
-          </div>
-          {patients.length ? (
-            <NewAssessmentForm patients={patients} patientId={patientId} />
-          ) : (
-            <div className="empty">
-              <p>Cadastre um paciente para iniciar.</p>
-              <Button onClick={() => router.push(routes.newPatient)}>
-                Cadastrar paciente
-              </Button>
-            </div>
-          )}
-        </section>
+    <section className="panel form-panel">
+      <div className="section-heading">
+        <h2>Iniciar avaliação</h2>
+        <Button
+          variant="ghost"
+          onClick={() =>
+            router.push(patientId ? routes.patient(patientId) : routes.home)
+          }
+        >
+          Cancelar
+        </Button>
+      </div>
+      <ErrorMessage message={choice.error} />
+      {!choice.ready ? (
+        !choice.error && <Loading>Carregando pacientes…</Loading>
+      ) : !choice.none ? (
+        <NewAssessmentForm choice={choice} />
+      ) : (
+        <div className="empty">
+          <p>Cadastre um paciente para iniciar.</p>
+          <Button onClick={() => router.push(routes.newPatient)}>
+            Cadastrar paciente
+          </Button>
+        </div>
       )}
-    </PatientsLoaded>
+    </section>
   );
 }
 
-function NewAssessmentForm({
-  patients,
-  patientId,
-}: {
-  patients: Patient[];
-  patientId?: string;
-}) {
+function NewAssessmentForm({ choice }: { choice: PatientChoice }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("camera");
   const [protocol, setProtocol] = useState<Protocol>("bilateral_squat");
@@ -65,7 +63,7 @@ function NewAssessmentForm({
     const form = new FormData(event.currentTarget);
     void run(
       {
-        patient_id: formText(form, "patient_id"),
+        patient_id: choice.selected,
         kind: formText<NonNullable<AssessmentInput["kind"]>>(form, "kind"),
         mode,
         protocol: mode === "video" ? protocol : "static",
@@ -83,19 +81,7 @@ function NewAssessmentForm({
     <form onSubmit={create}>
       <ErrorMessage message={error} />
       <div className="form-grid">
-        <SelectField
-          label="Paciente"
-          wide
-          name="patient_id"
-          defaultValue={patientId}
-          required
-        >
-          {patients.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </SelectField>
+        <PatientSelect label="Paciente" wide choice={choice} required />
         <SelectField label="Tipo" name="kind">
           {Object.entries(assessmentKindLabels).map(([key, label]) => (
             <option key={key} value={key}>

@@ -228,8 +228,9 @@ def logout(
 @app.get("/dashboard")
 def dashboard(user: m.User = Depends(current_user), db: DBSession = Depends(get_db)):
     scope = m.Assessment.clinic_id == user.clinic_id
-    recent = db.scalars(
-        select(m.Assessment)
+    recent = db.execute(
+        select(m.Assessment, m.Patient.name)
+        .join(m.Patient, m.Patient.id == m.Assessment.patient_id)
         .where(scope)
         .order_by(m.Assessment.created_at.desc())
         .limit(8)
@@ -253,7 +254,7 @@ def dashboard(user: m.User = Depends(current_user), db: DBSession = Depends(get_
             .select_from(m.Assessment)
             .where(scope, m.Assessment.created_at >= m.now() - timedelta(days=30))
         ),
-        "recent": [row(a) for a in recent],
+        "recent": [{**row(a), "patient_name": name} for a, name in recent],
     }
 
 
@@ -268,6 +269,38 @@ def patients(
         row(p)
         for p in db.scalars(stmt.order_by(m.Patient.created_at.desc()).limit(500))
     ]
+
+
+# POST: o nome digitado na busca não pode ir para a URL nem para os logs.
+@app.post("/patients/search")
+def search_patients(
+    body: s.PatientSearch,
+    user: m.User = Depends(current_user),
+    db: DBSession = Depends(get_db),
+):
+    where = [m.Patient.clinic_id == user.clinic_id]
+    if body.q:
+        where.append(m.Patient.name.icontains(body.q, autoescape=True))
+    found = db.scalars(
+        select(m.Patient)
+        .where(*where)
+        .order_by(m.Patient.created_at.desc(), m.Patient.id)
+        .offset(body.offset)
+        .limit(body.limit)
+    )
+    return {
+        "items": [row(p) for p in found],
+        "total": db.scalar(select(func.count()).select_from(m.Patient).where(*where)),
+    }
+
+
+@app.get("/patients/{patient_id}")
+def get_patient(
+    patient_id: str,
+    user: m.User = Depends(current_user),
+    db: DBSession = Depends(get_db),
+):
+    return row(patient_for(db, patient_id, user))
 
 
 @app.post("/patients", status_code=201)

@@ -5,7 +5,7 @@ import PatientForm from "./PatientForm";
 import { useSession } from "@/features/session/SessionGate";
 import PageHeading from "@/features/shell/PageHeading";
 import { routes } from "@/shared/routes";
-import { PatientLoaded } from "./PatientsLoaded";
+import { PatientLoaded } from "./PatientLoaded";
 import { patientsDescription } from "./texts";
 
 /** Cadastro (sem `id`) ou edição de um paciente. */

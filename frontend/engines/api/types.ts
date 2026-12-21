@@ -5,6 +5,7 @@ import type * as schemas from "./schemas";
 // Corpos de requisição: gerados do OpenAPI do backend (npm run contract).
 type Body = components["schemas"];
 export type PatientInput = Body["PatientInput"];
+export type PatientSearch = Body["PatientSearch"];
 export type PatientUpdate = Body["PatientUpdate"];
 export type AssessmentInput = Body["AssessmentInput"];
 export type AssessmentUpdate = Body["AssessmentUpdate"];
@@ -25,6 +26,7 @@ export type LoginInput = Body["Login"];
 // Respostas: derivadas dos esquemas conferidos em tempo de execução.
 export type User = z.infer<typeof schemas.userSchema>;
 export type Patient = z.infer<typeof schemas.patientSchema>;
+export type PatientPage = z.infer<typeof schemas.patientPageSchema>;
 export type Dashboard = z.infer<typeof schemas.dashboardSchema>;
 export type AssessmentSummary = z.infer<typeof schemas.assessmentSummarySchema>;
 export type Assessment = z.infer<typeof schemas.assessmentSchema>;

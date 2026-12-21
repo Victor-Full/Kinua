@@ -4,9 +4,11 @@ import {
   type MemberFilter,
   type MemberScope,
 } from "@/engines/api/endpoints";
-import type { Assessment, User } from "@/engines/api/types";
+import type { Assessment, Patient, User } from "@/engines/api/types";
+import { ApiError } from "@/engines/http/errors";
 
 const HEARTBEAT = 15_000;
+export const PATIENTS_PER_PAGE = 50;
 
 /** Leituras do backend: chave de cache e função de busca sempre juntas. */
 export const queries = {
@@ -28,8 +30,25 @@ export const queries = {
     }),
   dashboard: () =>
     queryOptions({ queryKey: ["dashboard"], queryFn: kinua.dashboard }),
-  patients: () =>
-    queryOptions({ queryKey: ["patients"], queryFn: kinua.patients }),
+  /** Raiz de tudo o que lista ou mostra paciente; serve para invalidar. */
+  patients: () => ({ queryKey: ["patients"] }) as const,
+  // Os mais recentes primeiro, uma página por vez.
+  patientPage: (q = "", offset = 0) =>
+    queryOptions({
+      queryKey: ["patients", "page", q, offset],
+      queryFn: () =>
+        kinua.searchPatients({ q, offset, limit: PATIENTS_PER_PAGE }),
+    }),
+  // null: não existe nesta clínica.
+  patient: (id: string) =>
+    queryOptions<Patient | null>({
+      queryKey: ["patients", "one", id],
+      queryFn: () =>
+        kinua.patient(id).catch((error: unknown) => {
+          if (error instanceof ApiError && error.status === 404) return null;
+          throw error;
+        }),
+    }),
   history: (patientId: string) =>
     queryOptions({
       queryKey: ["history", patientId],
