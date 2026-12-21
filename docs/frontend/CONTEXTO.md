@@ -45,7 +45,9 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 - [x] 0.2 ESLint (next, react-hooks, jsx-a11y, typescript). 0 erros; 21 avisos de hooks com
       teto no CI (`--max-warnings 21`), que só pode diminuir.
 - [x] 0.3 `npm run audit` no CI (falha em alta/crítica) + Dependabot semanal.
-- [x] 0.4 E2E no CI: job `e2e` com stack sintética completa. 14/14 passando localmente.
+- [x] 0.4 E2E no CI: job `e2e` com stack sintética completa. 15/15 passando no GitHub.
+      Fixado no Ubuntu 24.04: no 26.04 o PortAudio exige servidor de áudio e o MediaPipe não carrega.
+- [x] Job `frontend-image`: constrói a imagem Docker (Node 24) e confere se ela responde.
 - [x] 0.5 Linha de base de acessibilidade, Lighthouse e bundle (abaixo).
 
 ## Linha de base (21/12/2026, antes da refatoração)
@@ -62,6 +64,11 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 | ESLint | 0 erros, 21 avisos | 0 avisos |
 | Testes unitários | 10 (4 arquivos) | `engines/` com 90% de cobertura |
 | E2E | 15 cenários (14 + acessibilidade) | todos os fluxos críticos |
+
+## Pendências anotadas para o backend
+
+- O worker (`app/jobs.py`) descarta o erro real quando um vídeo falha: nada vai para o log.
+  Na clínica isso deixaria o suporte sem diagnóstico. Resolver na etapa de logs.
 
 ## Próximos passos
 

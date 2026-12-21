@@ -97,3 +97,14 @@ jobs:
       - run: sh -n ops/postgres-backup.sh
       - run: sh -n ops/postgres-restore-drill.sh
       - run: docker build -f infra/postgres-ops.Dockerfile -t kinua-postgres-ops:test .
+
+  frontend-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infra/frontend.Dockerfile -t kinua-frontend:test .
+      - name: Imagem sobe e responde
+        run: |
+          docker run -d --name web -p 3000:3000 kinua-frontend:test
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:3000/robots.txt && break; sleep 1; done
+          curl -fsS -o /dev/null http://127.0.0.1:3000/ || { docker logs web; exit 1; }
