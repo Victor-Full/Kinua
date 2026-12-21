@@ -1,7 +1,14 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api, post } from "@/lib/api";
-import { toDatetimeLocal, toUtcIso } from "@/lib/access-datetime";
+import { api, patch, post } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import {
+  planLabels,
+  roleLabels,
+  subscriptionStatusLabels,
+} from "@/engines/domain/labels";
+import { formatDateTime } from "@/engines/domain/formatters";
+import { toDatetimeLocal, toUtcIso } from "@/engines/domain/datetime";
 import KinuaLogo from "./brand/KinuaLogo";
 type Access = {
   expires_at: string | null;
@@ -33,32 +40,10 @@ type Member = {
   last_login_at: string | null;
   access: Access;
 };
-const planLabels: Record<string, string> = {
-  trial: "Teste",
-  monthly: "Mensal",
-  quarterly: "Trimestral",
-  annual: "Anual",
-  custom: "Personalizado",
-  lifetime: "Vitalício",
-};
-const roleLabels: Record<string, string> = {
-  platform_admin: "Administrador global",
-  admin: "Administrador da clínica",
-  physiotherapist: "Fisioterapeuta",
-};
-const statusLabels: Record<string, string> = {
-  active: "Ativo",
-  trial: "Teste",
-  suspended: "Suspenso",
-  expired: "Expirado",
-  cancelled: "Cancelado",
-};
 const dateLabel = (v: string | null) =>
-  v ? new Date(v).toLocaleString("pt-BR") : "Sem expiração";
+  v ? formatDateTime(v) : "Sem expiração";
 const inputDate = toDatetimeLocal;
 const iso = toUtcIso;
-const patch = (path: string, body: unknown) =>
-  api(path, { method: "PATCH", body: JSON.stringify(body) });
 export function AccessBadge({
   access,
   trial = false,
@@ -115,7 +100,7 @@ export function UserAccess({
         ),
       );
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -162,7 +147,7 @@ export function UserAccess({
       setMessage("Acesso salvo.");
       await load();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -393,7 +378,7 @@ export default function PlatformAdmin({
       setStats(s);
       setLogs(a);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -434,7 +419,7 @@ export default function PlatformAdmin({
       setMessage("Alteração salva.");
       await load();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -665,7 +650,7 @@ export default function PlatformAdmin({
                       "lifetime",
                     ].map((v) => (
                       <option key={v} value={v}>
-                        {planLabels[v] || statusLabels[v] || v}
+                        {planLabels[v] || subscriptionStatusLabels[v] || v}
                       </option>
                     ))}
                   </select>
@@ -684,7 +669,7 @@ export default function PlatformAdmin({
                       "cancelled",
                     ].map((v) => (
                       <option key={v} value={v}>
-                        {planLabels[v] || statusLabels[v] || v}
+                        {planLabels[v] || subscriptionStatusLabels[v] || v}
                       </option>
                     ))}
                   </select>

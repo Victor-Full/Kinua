@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, ClipboardList } from "lucide-react";
-import { api, post, type Patient } from "@/lib/api";
-import type { ProtocolCatalog as Catalog } from "@/lib/protocols";
+import { api, post } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import type { Patient } from "@/engines/api/types";
+import type { ProtocolCatalog as Catalog } from "@/engines/api/protocols";
 import EmptyState from "./ui/EmptyState";
 
 export default function ProtocolCatalog({
@@ -59,7 +61,7 @@ export default function ProtocolCatalog({
       });
       onOpen(r.assessment_id);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }

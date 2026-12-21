@@ -9,10 +9,10 @@
     "start": "node scripts/start.mjs",
     "typecheck": "tsc --noEmit",
     "prepare:vision": "node scripts/prepare-vision.mjs",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "lint": "eslint . --max-warnings 21 && prettier --check app components lib vision e2e tests",
-    "format": "prettier --write app components lib vision e2e tests",
+    "lint": "eslint . --max-warnings 21 && prettier --check app components engines vision e2e tests",
+    "format": "prettier --write app components engines vision e2e tests",
     "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
@@ -28,6 +28,7 @@
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",

@@ -1,6 +1,10 @@
 "use client";
+import { downloadReport } from "@/engines/media/download";
 import { useEffect, useState } from "react";
-import { api, type Assessment, type Analysis } from "@/lib/api";
+import { api } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import { formatDateTime } from "@/engines/domain/formatters";
+import type { Assessment, Analysis } from "@/engines/api/types";
 import { AnalysisImage } from "./Results";
 type Result = {
   comparable: boolean;
@@ -48,7 +52,7 @@ export default function Comparison({ history }: { history: Assessment[] }) {
       );
       setOpened(true);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -67,7 +71,7 @@ export default function Comparison({ history }: { history: Assessment[] }) {
         ),
       );
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -77,24 +81,12 @@ export default function Comparison({ history }: { history: Assessment[] }) {
     setError("");
     try {
       const target = options.find((o) => o.analysis.id === b)!;
-      const response = await fetch(
-        "/api/assessments/" +
-          target.assessment.id +
-          "/report?compare_to=" +
-          encodeURIComponent(a) +
-          "&analysis_id=" +
-          encodeURIComponent(b),
-      );
-      if (!response.ok)
-        throw new Error("Não foi possível gerar o relatório de evolução.");
-      const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "evolucao-" + target.assessment.id + ".pdf";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      await downloadReport(target.assessment.id, "evolucao", {
+        compare_to: a,
+        analysis_id: b,
+      });
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -135,8 +127,8 @@ export default function Comparison({ history }: { history: Assessment[] }) {
                   <option value="">Selecione uma captura</option>
                   {options.map(({ analysis, assessment }) => (
                     <option key={analysis.id} value={analysis.id}>
-                      {new Date(assessment.created_at).toLocaleString("pt-BR")}{" "}
-                      · {analysis.media.view} · {assessment.protocol} ·{" "}
+                      {formatDateTime(assessment.created_at)} ·{" "}
+                      {analysis.media.view} · {assessment.protocol} ·{" "}
                       {assessment.status} · {analysis.id.slice(0, 6)}
                     </option>
                   ))}

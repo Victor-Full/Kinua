@@ -39,7 +39,22 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 ## Estado atual
 
-**Fase 0 — rede de segurança** (branch `fase-0/rede-de-seguranca`)
+**Fase 1 — motores** (branch `fase-1/engines`)
+
+- [x] 1.1 `engines/` em TypeScript puro, com 100% das funções testadas e mínimo de 90% no CI:
+  - `http/client.ts`: `api`, `post`, `patch`, `upload`, `apiBlob`. Única saída para o backend.
+  - `http/errors.ts`: `ApiError`, `errorMessage`.
+  - `session/access.ts`: aviso de sessão expirada ou acesso bloqueado.
+  - `domain/`: `labels.ts`, `formatters.ts`, `datetime.ts`.
+  - `media/`: `camera.ts`, `files.ts` (limites e formatos), `download.ts` (PDF).
+  - `api/`: tipos do backend (escritos à mão até a 1.2).
+- [ ] 1.2 Hooks `useApiQuery`/`useApiMutation` (TanStack Query), `useCamera`, `usePoseLoop`;
+      Zod e tipos gerados do OpenAPI.
+- [ ] 1.3 Componentes de UI base.
+
+O ESLint impede `fetch` direto nas telas e React dentro de `engines/`.
+
+**Fase 0 — rede de segurança** (PR #1, na `main`)
 
 - [x] 0.1 Next 16.5.3 (corrige RCE crítica), React 19.3.1, Node 24, versões fixas. `npm audit`: 0.
 - [x] 0.2 ESLint (next, react-hooks, jsx-a11y, typescript). 0 erros; 21 avisos de hooks com
@@ -72,8 +87,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 ## Próximos passos
 
-- Fase 1 — motor `engines/`: http client e erros, labels, formatters, câmera, download,
-  sessão; hooks `useApiQuery`/`useApiMutation`, `useCamera`, `usePoseLoop`; UI base.
+- Fase 1 — partes 1.2 e 1.3 (acima).
 - Fase 2 — rotas e `features/`.
 - Fase 3 — CSP com nonce, sessão entre abas, performance, correções do axe.
 
@@ -92,3 +106,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | Data | Etapa | Resultado |
 |---|---|---|
 | 21/12/2026 | Fase 0 | Dependências atualizadas, ESLint, auditoria no CI, E2E no CI, linha de base |
+| 21/12/2026 | Fase 1.1 | Motores puros criados e usados por todas as telas; download de PDF e de mídia agora também detecta sessão expirada |

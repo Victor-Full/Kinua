@@ -1,12 +1,7 @@
 "use client";
+import type { AccessStatus } from "@/engines/session/access";
+import { formatDateTime } from "@/engines/domain/formatters";
 import KinuaLogo from "./brand/KinuaLogo";
-export type AccessStatus = {
-  code: string;
-  is_demo?: boolean;
-  plan?: string;
-  expires_at?: string | null;
-  days_remaining?: number | null;
-};
 export default function AccessBlocked({
   status,
   onBack,
@@ -42,9 +37,7 @@ export default function AccessBlocked({
           </p>
         )}
         {status.expires_at && (
-          <p>
-            Vencimento: {new Date(status.expires_at).toLocaleString("pt-BR")}
-          </p>
+          <p>Vencimento: {formatDateTime(status.expires_at)}</p>
         )}
         <p>Procure o administrador responsável pelo seu acesso.</p>
         <button onClick={onBack}>Voltar ao login</button>

@@ -1,11 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, post, type Patient, type Analysis } from "@/lib/api";
+import { api, post } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import { sideLabels } from "@/engines/domain/labels";
 import {
-  sideLabels,
-  type ROMDefinition,
-  type ROMRecord,
-} from "@/lib/protocols";
+  formatDate,
+  formatDateTime,
+  formatDayMonth,
+  formatDegrees,
+  formatPercent,
+} from "@/engines/domain/formatters";
+import type { Patient, Analysis } from "@/engines/api/types";
+import type { ROMDefinition, ROMRecord } from "@/engines/api/protocols";
 import EmptyState from "./ui/EmptyState";
 
 export function ROMLauncher({
@@ -40,7 +46,7 @@ export function ROMLauncher({
       });
       onOpen(r.assessment_id);
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -175,23 +181,21 @@ export function ROMSummary({
           return (
             <article key={r.id}>
               <span>{sideLabels[r.side]}</span>
-              <strong>
-                {current == null ? "—" : current.toFixed(1) + "°"}
-              </strong>
+              <strong>{formatDegrees(current)}</strong>
               <small>Ângulo no frame selecionado</small>
               <dl>
                 <dt>Máximo registrado</dt>
-                <dd>{r.maximum.toFixed(1)}°</dd>
+                <dd>{formatDegrees(r.maximum)}</dd>
                 <dt>
                   {config.direction < 0
                     ? "Mínima flexão residual"
                     : "Pico observado"}
                 </dt>
-                <dd>{r.peak_value.toFixed(1)}°</dd>
+                <dd>{formatDegrees(r.peak_value)}</dd>
                 <dt>Excursão observada</dt>
-                <dd>{r.excursion.toFixed(1)}°</dd>
+                <dd>{formatDegrees(r.excursion)}</dd>
                 <dt>Visibilidade no pico</dt>
-                <dd>{(r.confidence * 100).toFixed(0)}%</dd>
+                <dd>{formatPercent(r.confidence)}</dd>
                 <dt>Amostras válidas</dt>
                 <dd>
                   {r.details.valid_samples}/{r.details.total_samples}
@@ -346,7 +350,7 @@ export function ROMHistory({
                   key={r.id}
                   role="button"
                   tabIndex={0}
-                  aria-label={`Abrir ROM ${r.peak_value.toFixed(1)} graus de ${new Date(r.created_at!).toLocaleDateString("pt-BR")}`}
+                  aria-label={`Abrir ROM ${r.peak_value.toFixed(1)} graus de ${formatDate(r.created_at!)}`}
                   onClick={() => onOpen(r.assessment_id!)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -357,13 +361,10 @@ export function ROMHistory({
                 >
                   <circle cx={x(i)} cy={y(r)} r="6" fill="var(--accent)" />
                   <text x={x(i)} y={y(r) - 12} textAnchor="middle">
-                    {r.peak_value.toFixed(1)}°
+                    {formatDegrees(r.peak_value)}
                   </text>
                   <text x={x(i)} y="183" textAnchor="middle">
-                    {new Date(r.created_at!).toLocaleDateString("pt-BR", {
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
+                    {formatDayMonth(r.created_at!)}
                   </text>
                 </g>
               ))}
@@ -398,9 +399,9 @@ export function ROMHistory({
               <tbody>
                 {filtered.map((r) => (
                   <tr key={r.id}>
-                    <td>{new Date(r.created_at!).toLocaleString("pt-BR")}</td>
-                    <td>{r.peak_value.toFixed(1)}°</td>
-                    <td>{r.excursion.toFixed(1)}°</td>
+                    <td>{formatDateTime(r.created_at!)}</td>
+                    <td>{formatDegrees(r.peak_value)}</td>
+                    <td>{formatDegrees(r.excursion)}</td>
                     <td>
                       {r.review_state === "professional_confirmed"
                         ? "Confirmado"

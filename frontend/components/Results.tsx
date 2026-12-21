@@ -1,13 +1,15 @@
 "use client";
+import { downloadReport } from "@/engines/media/download";
 import { useEffect, useRef, useState } from "react";
 import { Check, FileDown, Info, X } from "lucide-react";
+import { api, patch, post } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
 import {
-  api,
-  post,
-  type Assessment,
-  type Analysis,
-  type Finding,
-} from "@/lib/api";
+  formatDateTime,
+  formatPercent,
+  formatTime,
+} from "@/engines/domain/formatters";
+import type { Assessment, Analysis, Finding } from "@/engines/api/types";
 import { drawSkeleton } from "@/vision/draw";
 import MotionTimeline from "./MotionTimeline";
 import BodyMap from "./BodyMap";
@@ -39,7 +41,7 @@ function FindingReview({
       await post("/findings/" + finding.id + "/review", { state, note });
       onReviewed();
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -68,8 +70,8 @@ function FindingReview({
         <p className="muted">{finding.explanation.reason}</p>
         <p>
           Visibilidade dos landmarks:{" "}
-          <strong>{(finding.confidence * 100).toFixed(0)}%</strong>. Não
-          representa probabilidade clínica.
+          <strong>{formatPercent(finding.confidence)}</strong>. Não representa
+          probabilidade clínica.
         </p>
         <label>
           Observação do fisioterapeuta
@@ -106,8 +108,8 @@ function FindingReview({
         </div>
         {finding.reviews.map((r, i) => (
           <p key={i} className="small muted">
-            {new Date(r.created_at).toLocaleString("pt-BR")} ·{" "}
-            {stateNames[r.state]} {r.note && "· " + r.note}
+            {formatDateTime(r.created_at)} · {stateNames[r.state]}{" "}
+            {r.note && "· " + r.note}
           </p>
         ))}
         {error && (
@@ -191,7 +193,7 @@ export default function Results({
           }));
       })
       .catch((e) => {
-        if (!gone) setError((e as Error).message);
+        if (!gone) setError(errorMessage(e));
       });
     return () => {
       gone = true;
@@ -216,7 +218,7 @@ export default function Results({
     try {
       onChanged(await api<Assessment>("/assessments/" + assessment.id));
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     }
   }
   async function save(complete: boolean) {
@@ -225,21 +227,18 @@ export default function Results({
     setMessage("");
     try {
       onChanged(
-        await api<Assessment>("/assessments/" + assessment.id, {
-          method: "PATCH",
-          body: JSON.stringify({
-            notes,
-            conclusion,
-            expected_notes: baseline.current.notes,
-            expected_conclusion: baseline.current.conclusion,
-            status: complete ? "completed" : "review",
-          }),
+        await patch<Assessment>("/assessments/" + assessment.id, {
+          notes,
+          conclusion,
+          expected_notes: baseline.current.notes,
+          expected_conclusion: baseline.current.conclusion,
+          status: complete ? "completed" : "review",
         }),
       );
       baseline.current = { notes, conclusion };
       setMessage(complete ? "Avaliação concluída." : "Observações salvas.");
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -252,16 +251,9 @@ export default function Results({
     setBusy(true);
     setError("");
     try {
-      const r = await fetch("/api/assessments/" + assessment.id + "/report");
-      if (!r.ok) throw new Error("Não foi possível gerar o relatório.");
-      const url = URL.createObjectURL(await r.blob());
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "avaliacao-" + assessment.id + ".pdf";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      await downloadReport(assessment.id, "avaliacao");
     } catch (e) {
-      setError((e as Error).message);
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -303,7 +295,7 @@ export default function Results({
                 {a.media.view
                   .replace("lateral_right", "Lateral direita")
                   .replace("lateral_left", "Lateral esquerda")}{" "}
-                · {new Date(a.created_at).toLocaleTimeString("pt-BR")}
+                · {formatTime(a.created_at)}
               </option>
             ))}
           </select>
@@ -348,8 +340,8 @@ export default function Results({
               <span style={{ width: analysis.quality.coverage * 100 + "%" }} />
             </div>
             <p className="small muted">
-              Cobertura corporal: {(analysis.quality.coverage * 100).toFixed(0)}
-              %. Não é uma estimativa de acurácia clínica.
+              Cobertura corporal: {formatPercent(analysis.quality.coverage)}.
+              Não é uma estimativa de acurácia clínica.
             </p>
             {analysis.quality.messages.map((m) => (
               <p key={m} className="warning">
@@ -381,7 +373,7 @@ export default function Results({
                       <p className="small muted">{m.details.reason}</p>
                     ) : (
                       <p className="small muted">
-                        Visibilidade técnica {(m.confidence * 100).toFixed(0)}%
+                        Visibilidade técnica {formatPercent(m.confidence)}
                         {m.details.min !== undefined && (
                           <>
                             <br />

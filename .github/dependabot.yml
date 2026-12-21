@@ -12,6 +12,16 @@ updates:
     ignore:
       # Pipeline de análise congelado: MediaPipe só muda por decisão explícita.
       - dependency-name: "@mediapipe/tasks-vision"
+      # Major ainda sem suporte do eslint-config-next, ou que precisa andar
+      # junto com outra mudança (tipos com o Node, ícones com a refatoração).
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: lucide-react
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

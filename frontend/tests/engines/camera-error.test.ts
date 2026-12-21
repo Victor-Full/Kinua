@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cameraError } from "../lib/camera";
+import { cameraError } from "../../engines/media/camera";
 describe("camera failures", () => {
   for (const name of [
     "NotAllowedError",

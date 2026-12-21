@@ -3,7 +3,8 @@ import { useState } from "react";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import KinuaLogo from "./brand/KinuaLogo";
 import MovementArt from "./brand/MovementArt";
-import { api, post } from "@/lib/api";
+import { api, post } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
 type User = { id: string; name: string; email: string; role: string };
 export default function Login({ onLogin }: { onLogin: (u: User) => void }) {
   const [error, setError] = useState(""),
@@ -20,7 +21,7 @@ export default function Login({ onLogin }: { onLogin: (u: User) => void }) {
       });
       onLogin(await api<User>("/auth/me"));
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }

@@ -1,7 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
 import { UserAccess } from "./PlatformAdmin";
-import { api } from "@/lib/api";
+import { api } from "@/engines/http/client";
+import { errorMessage } from "@/engines/http/errors";
+import { formatDateTime } from "@/engines/domain/formatters";
 type User = { id: string; name: string; email: string; role: string };
 export default function SettingsView({ user }: { user: User }) {
   const [audits, setAudits] = useState<
@@ -13,7 +15,7 @@ export default function SettingsView({ user }: { user: User }) {
       try {
         setAudits(await api<typeof audits>("/admin/audit"));
       } catch (e) {
-        setError((e as Error).message);
+        setError(errorMessage(e));
       }
     }
   }
@@ -58,7 +60,7 @@ export default function SettingsView({ user }: { user: User }) {
                 <tbody>
                   {audits.map((a) => (
                     <tr key={a.id}>
-                      <td>{new Date(a.created_at).toLocaleString("pt-BR")}</td>
+                      <td>{formatDateTime(a.created_at)}</td>
                       <td>{a.action}</td>
                       <td className="small">{a.resource_id}</td>
                     </tr>

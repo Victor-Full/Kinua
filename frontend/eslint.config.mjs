@@ -23,7 +23,35 @@ const config = [
     },
   },
   {
+    // Motores são TypeScript puro: nada de React, telas ou pipeline de análise.
+    files: ["engines/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["react", "react-dom", "next", "next/*", "**/components/**", "**/app/**"],
+              message: "engines/ não pode depender de React nem de telas.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // O acesso ao backend passa sempre por engines/http.
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "fetch", message: "Use engines/http/client." },
+      ],
+    },
+  },
+  {
     ignores: [
+      "coverage/**",
       ".next/**",
       "node_modules/**",
       "public/**",

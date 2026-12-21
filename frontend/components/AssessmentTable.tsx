@@ -1,19 +1,12 @@
 "use client";
 import { ArrowUpRight } from "lucide-react";
 import EmptyState from "./ui/EmptyState";
-import type { Patient, Assessment } from "@/lib/api";
-const statusLabels: Record<string, string> = {
-  draft: "Em preparação",
-  review: "A revisar",
-  completed: "Concluída",
-};
-const kindLabels: Record<string, string> = {
-  postural: "Postural",
-  functional: "Funcional",
-  movement: "Movimento",
-  sports: "Esportiva",
-  followup: "Acompanhamento",
-};
+import {
+  assessmentKindLabels,
+  assessmentStatusLabels,
+} from "@/engines/domain/labels";
+import { formatDate } from "@/engines/domain/formatters";
+import type { Patient, Assessment } from "@/engines/api/types";
 export default function AssessmentTable({
   list,
   patients,
@@ -46,16 +39,16 @@ export default function AssessmentTable({
                   {patients.find((p) => p.id === a.patient_id)?.name ||
                     "Paciente"}
                 </strong>
-                <small>{kindLabels[a.kind]}</small>
+                <small>{assessmentKindLabels[a.kind]}</small>
               </td>
-              <td>{new Date(a.created_at).toLocaleDateString("pt-BR")}</td>
+              <td>{formatDate(a.created_at)}</td>
               <td>
                 <span
                   className={
                     "badge " + (a.status === "completed" ? "positive" : "")
                   }
                 >
-                  {statusLabels[a.status]}
+                  {assessmentStatusLabels[a.status]}
                 </span>
               </td>
               <td>
