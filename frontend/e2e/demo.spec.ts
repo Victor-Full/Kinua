@@ -162,7 +162,9 @@ test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and
     platform
       .getByRole("row")
       .filter({ hasText: "KINUA — Ambiente de Demonstração" })
-      .getByText("DEMO", { exact: true }),
+      .getByText("DEMO", { exact: true })
+      // demo-auth.spec também cria clínicas demo no mesmo banco sintético.
+      .first(),
   ).toBeVisible();
   const after = await (
     await platform.request.get("/api/platform/dashboard")

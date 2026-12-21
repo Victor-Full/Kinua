@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Sobe a stack completa (PostgreSQL já existente + backend + worker + frontend)
+# com dados 100% sintéticos e roda a suíte Playwright.
+#
+# NUNCA aponte E2E_DATABASE_URL para um banco com pacientes reais.
+#
+# Uso local:
+#   E2E_DATABASE_URL=postgresql+psycopg://user:senha@127.0.0.1:5432/kinua_e2e \
+#     frontend/scripts/e2e-stack.sh [argumentos do playwright]
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+: "${E2E_DATABASE_URL:?Defina E2E_DATABASE_URL (banco descartável, só dados sintéticos)}"
+PYTHON="${E2E_PYTHON:-python3}"
+WORK="${E2E_WORKDIR:-$(mktemp -d)}"
+BACKEND_PORT="${E2E_BACKEND_PORT:-8000}"
+FRONTEND_PORT="${E2E_FRONTEND_PORT:-3000}"
+BASE_URL="http://127.0.0.1:${FRONTEND_PORT}"
+# Senha descartável gerada a cada execução; só existe neste banco sintético.
+PASSWORD="${E2E_PASSWORD:-E2e-$(openssl rand -hex 12)}"
+PLATFORM_PASSWORD="${E2E_PLATFORM_PASSWORD:-E2e-$(openssl rand -hex 12)}"
+
+mkdir -p "$WORK/media" "$WORK/demo-media" "$WORK/logs"
+PIDS=()
+cleanup() {
+  for pid in "${PIDS[@]:-}"; do kill "$pid" 2>/dev/null || true; done
+  wait 2>/dev/null || true
+}
+trap cleanup EXIT
+
+export ENVIRONMENT=development APP_MODE=development ALLOW_DEMO_SEED=false
+export DATABASE_URL="$E2E_DATABASE_URL"
+export STORAGE_BACKEND=local STORAGE_DIR="$WORK/media"
+export ALLOWED_ORIGINS="$BASE_URL,http://localhost:${FRONTEND_PORT}"
+export SECURE_COOKIES=false
+export POSE_MODEL_PATH="${POSE_MODEL_PATH:-$WORK/models/pose_landmarker_lite.task}"
+
+echo "==> Fixtures (imagem pública de exemplo do MediaPipe, sem dados reais)"
+FIXTURES="$WORK/fixtures"
+mkdir -p "$FIXTURES"
+curl -fsSL -o "$FIXTURES/pose.jpg" https://storage.googleapis.com/mediapipe-assets/pose.jpg
+ffmpeg -loglevel error -y -loop 1 -i "$FIXTURES/pose.jpg" -t 12 -r 15 \
+  -vf "scale=640:-2,format=yuv420p" "$FIXTURES/camera.y4m"
+
+echo "==> Backend: migrações, modelo e usuários sintéticos"
+cd "$ROOT/backend"
+"$PYTHON" -m alembic upgrade head
+"$PYTHON" -m app.vision.provider
+BOOTSTRAP_PASSWORD="$PASSWORD" "$PYTHON" -m app.seed --email admin@qa.local
+BOOTSTRAP_PASSWORD="$PLATFORM_PASSWORD" "$PYTHON" -m app.seed --platform-admin --email platform@qa.local
+# access.spec e demo.spec usam este admin global com a mesma senha do admin da clínica.
+BOOTSTRAP_PASSWORD="$PASSWORD" "$PYTHON" -m app.seed --platform-admin --email platform@kinua.local
+
+"$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$BACKEND_PORT" --no-access-log \
+  > "$WORK/logs/backend.log" 2>&1 &
+PIDS+=($!)
+"$PYTHON" -m app.jobs > "$WORK/logs/worker.log" 2>&1 &
+PIDS+=($!)
+
+echo "==> Frontend: build e start"
+cd "$ROOT/frontend"
+if [ "${E2E_SKIP_BUILD:-0}" != "1" ]; then
+  npm run prepare:vision
+  BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" npm run build
+fi
+BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" PORT="$FRONTEND_PORT" npm run start \
+  > "$WORK/logs/frontend.log" 2>&1 &
+PIDS+=($!)
+
+for url in "http://127.0.0.1:${BACKEND_PORT}/health" "$BASE_URL/robots.txt"; do
+  for _ in $(seq 1 60); do
+    curl -fs "$url" > /dev/null && break
+    sleep 1
+  done
+  curl -fs "$url" > /dev/null || { echo "Serviço não subiu: $url"; tail -n 50 "$WORK"/logs/*.log; exit 1; }
+done
+
+echo "==> Playwright"
+status=0
+E2E_ISOLATED=1 \
+E2E_BASE_URL="$BASE_URL" \
+E2E_EMAIL=admin@qa.local \
+E2E_PASSWORD="$PASSWORD" \
+E2E_PLATFORM_PASSWORD="$PLATFORM_PASSWORD" \
+E2E_IMAGE="$FIXTURES/pose.jpg" \
+E2E_CAMERA_FILE="$FIXTURES/camera.y4m" \
+E2E_PYTHON="$PYTHON" \
+E2E_BACKEND="$ROOT/backend" \
+E2E_DEMO_DATABASE="$E2E_DATABASE_URL" \
+E2E_DEMO_STORAGE="$WORK/demo-media" \
+  bash -c '
+    if [ "$#" -gt 0 ]; then exec npx playwright test "$@"; fi
+    # demo.spec conta as clínicas demo do banco; precisa rodar antes de
+    # demo-auth.spec, que cria outras clínicas demo no mesmo banco sintético.
+    npx playwright test e2e/demo.spec.ts &&
+      npx playwright test --grep-invert "isolated demo seed"
+  ' _ "$@" || status=$?
+
+if [ "$status" -ne 0 ]; then
+  echo "==> Falhou. Últimas linhas dos logs:"
+  tail -n 40 "$WORK"/logs/*.log
+fi
+exit "$status"
