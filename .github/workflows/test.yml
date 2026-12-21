@@ -82,7 +82,7 @@ jobs:
           E2E_PYTHON: python
           E2E_WORKDIR: ${{ runner.temp }}/kinua-e2e
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-falhas
           path: |
