@@ -13,7 +13,7 @@ jobs:
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U test -d biometria_test" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -30,7 +30,7 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version-file: frontend/.nvmrc
@@ -58,7 +58,7 @@ jobs:
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U test -d kinua_e2e" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -93,7 +93,7 @@ jobs:
   postgres-ops:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sh -n ops/postgres-backup.sh
       - run: sh -n ops/postgres-restore-drill.sh
       - run: docker build -f infra/postgres-ops.Dockerfile -t kinua-postgres-ops:test .
@@ -101,7 +101,7 @@ jobs:
   frontend-image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -f infra/frontend.Dockerfile -t kinua-frontend:test .
       - name: Imagem sobe e responde
         run: |
