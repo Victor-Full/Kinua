@@ -19,7 +19,7 @@ test("patient create edit reopen and preserved optional fields", async ({
   page,
 }) => {
   await login(page);
-  await page.getByRole("button", { name: "Pacientes", exact: true }).click();
+  await page.getByRole("link", { name: "Pacientes", exact: true }).click();
   await page
     .getByRole("button", { name: "Cadastrar paciente", exact: true })
     .click();
@@ -48,7 +48,7 @@ test("patient create edit reopen and preserved optional fields", async ({
     .click();
   expect((await saved).ok()).toBe(true);
   await page.reload();
-  await page.getByRole("button", { name: "Pacientes", exact: true }).click();
+  await page.getByRole("link", { name: "Pacientes", exact: true }).click();
   await page
     .getByRole("row")
     .filter({ hasText: name })
@@ -111,7 +111,7 @@ test("all navigation widths and console", async ({ page }) => {
       "Relatórios",
       "Configurações",
     ]) {
-      await page.getByRole("button", { name, exact: true }).click();
+      await page.getByRole("link", { name, exact: true }).click();
       await expect(page.locator("main")).toBeVisible();
       expect(
         await page.evaluate(

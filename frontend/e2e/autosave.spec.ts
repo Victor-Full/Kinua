@@ -13,7 +13,7 @@ test("protocol conclusion autosave serializes delayed responses", async ({
     .getByLabel("Senha", { exact: true })
     .fill(process.env.E2E_PASSWORD!);
   await page.getByRole("button", { name: "Entrar na plataforma" }).click();
-  await page.getByRole("button", { name: "Protocolos", exact: true }).click();
+  await page.getByRole("link", { name: "Protocolos", exact: true }).click();
   await page.getByRole("combobox", { name: /^Categoria/ }).selectOption("knee");
   await page
     .getByRole("button", { name: "Iniciar protocolo", exact: true })
@@ -40,7 +40,7 @@ test("protocol conclusion autosave serializes delayed responses", async ({
     .getByRole("textbox", { name: /^Conclusão do protocolo/ })
     .fill("Latest draft");
   await expect(
-    page.getByRole("button", { name: "Protocolos", exact: true }),
+    page.getByRole("link", { name: "Protocolos", exact: true }),
   ).toBeEnabled({ timeout: 10000 });
   const last = await page.request.get("/api/protocols/pending");
   const id = (await last.json())[0].assessment.id;

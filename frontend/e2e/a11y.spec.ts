@@ -61,7 +61,7 @@ test("acessibilidade: login e telas clínicas nos dois temas", async ({
     if (theme === "escuro")
       await page.getByRole("button", { name: "Tema escuro" }).click();
     for (const name of SCREENS) {
-      await page.getByRole("button", { name, exact: true }).click();
+      await page.getByRole("link", { name, exact: true }).click();
       await expect(page.locator("main")).toBeVisible();
       await scan(page, name, theme, found);
     }

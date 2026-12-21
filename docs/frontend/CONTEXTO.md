@@ -39,6 +39,26 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 ## Estado atual
 
+**Fase 2 — rotas e features**
+
+- [x] 2.1 URLs reais (branch `fase-2/rotas`):
+  - `app/(clinica)/`: uma pasta por tela. As páginas só leem o endereço e chamam `features/`.
+  - `features/session/SessionGate.tsx`: login, bloqueio, plataforma ou clínica. O endereço não
+    muda no login: quem volta cai na mesma tela. Outra pessoa no mesmo aparelho vai para o início.
+  - `features/shell/`: menu, topo e cabeçalho. O item ativo sai de `navigation.ts`.
+  - `features/patients`, `assessments`, `dashboard`, `protocols`, `rom`, `settings`.
+  - `shared/routes.ts`: única fonte de endereços.
+  - `shared/providers/UnsavedChanges.tsx`: alteração não salva segura o menu e o botão voltar.
+- [ ] 2.2 Levar `components/` para `features/` e dividir Results e ProtocolWorkspace.
+- [ ] 2.3 Dividir PlatformAdmin, com URL por aba.
+
+Regras das rotas que não podem ser perdidas:
+
+- Nome de paciente e texto de busca nunca vão para a URL nem para o título da aba: ficariam no
+  histórico do navegador e nos logs. Só o id.
+- Formulário enviado sai do histórico (`router.replace`): voltar não o reabre.
+- Avaliação aberta sempre busca a versão atual (`refetchOnMount: "always"`) antes de mostrar.
+
 **Fase 1 — motores**
 
 - [x] 1.1 `engines/` em TypeScript puro (PR #10, na `main`):
@@ -57,7 +77,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - `shared/api/`: `queries.ts` (chave de cache + busca juntas) e `client.ts` (regras do cache).
   - `shared/hooks/`: `useApiQuery`, `useApiMutation`, `useApiAction`, `useCamera`,
     `usePoseLoop`, `useDebounced`.
-- [x] 1.3 Componentes de interface base (branch `fase-1/ui`), em `shared/ui/`:
+- [x] 1.3 Componentes de interface base (PR #13, na `main`), em `shared/ui/`:
   - `Button.tsx` (variantes; o botão só com ícone exige `aria-label`), `Field.tsx` (texto, área de
     texto, lista, caixa de seleção, arquivo, busca), `DataTable.tsx`, `feedback.tsx` (erro, selo,
     barra de progresso), `EmptyState.tsx`, `MetricCard.tsx`.
@@ -109,9 +129,12 @@ Regras do cache que não podem ser perdidas:
 - As rotas do FastAPI não declaram o formato da resposta (nenhum `response_model`). Por isso as
   respostas são descritas à mão em `schemas.ts`. Declarar no backend e gerar também essa parte.
 
+- Não existe `GET /patients/{id}`: a tela do paciente procura na lista, que vem limitada a 500.
+  Criar a rota junto com a paginação.
+
 ## Próximos passos
 
-- Fase 2 — rotas e `features/`.
+- Fase 2 — partes 2.2 e 2.3 (acima).
 - Fase 3 — CSP com nonce, sessão entre abas, performance, correções do axe.
 
 ## Como rodar
@@ -132,3 +155,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 1.1 | Motores puros criados e usados por todas as telas; download de PDF e de mídia agora também detecta sessão expirada |
 | 21/12/2026 | Fase 1.2 | Contratos com o backend e hooks de dados, câmera e pose em todas as telas; 127 testes unitários, 18/18 E2E (novos: comparação de avaliações, troca de sessão e resposta inválida); avisos do ESLint de 21 para 12; JS total de ~208 para ~236 KB gzip (TanStack Query e Zod) |
 | 21/12/2026 | Fase 1.3 | Componentes de interface em todas as telas; 138 testes unitários, 18/18 E2E; 72 imagens comparadas antes/depois sem mudança de aparência (só varia a animação de carregamento do player de vídeo do navegador); confirmações do navegador trocadas por janela própria; envio de arquivo acessível pelo teclado; JS total ~238 KB gzip |
+| 21/12/2026 | Fase 2.1 | URLs reais em todas as telas da clínica; `page.tsx` de 910 linhas dividido (maior arquivo novo: 145); 158 testes unitários, 25 cenários E2E (7 novos de navegação); avisos do ESLint de 12 para 11; aparência conferida em 76 imagens; JS inicial ~200 KB |

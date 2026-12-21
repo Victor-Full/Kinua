@@ -31,7 +31,7 @@ test("guided knee protocol, autosave, real ROM video, professional review, resum
   const p = await patient.json();
   // Refresh the catalog of patients without introducing any live-clinic data.
   await page.reload();
-  await page.getByRole("button", { name: "Protocolos", exact: true }).click();
+  await page.getByRole("link", { name: "Protocolos", exact: true }).click();
   await page.getByLabel("Paciente do protocolo").selectOption(p.id);
   await page.getByRole("combobox", { name: /^Categoria/ }).selectOption("knee");
   await page
@@ -53,7 +53,7 @@ test("guided knee protocol, autosave, real ROM video, professional review, resum
   await expect(
     page.getByText("Alterações salvas", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Protocolos", exact: true }).click();
+  await page.getByRole("link", { name: "Protocolos", exact: true }).click();
   await page
     .getByRole("row")
     .filter({ hasText: p.name })

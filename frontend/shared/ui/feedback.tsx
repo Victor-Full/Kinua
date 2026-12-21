@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "./Button";
 import { classNames } from "./classNames";
 
 /** Aviso de erro, lido na hora por leitores de tela. Sem mensagem, não aparece. */
@@ -14,6 +15,34 @@ export function ErrorMessage({
     <p className="error" role="alert">
       {message}
       {action && <> {action}</>}
+    </p>
+  );
+}
+
+/** Leitura que falhou, com a opção de tentar de novo. */
+export function LoadError({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => unknown;
+}) {
+  return (
+    <ErrorMessage
+      message={message}
+      action={
+        <Button variant="ghost" onClick={() => void onRetry()}>
+          Tentar de novo
+        </Button>
+      }
+    />
+  );
+}
+
+export function Loading({ children }: { children: ReactNode }) {
+  return (
+    <p className="muted" role="status">
+      {children}
     </p>
   );
 }

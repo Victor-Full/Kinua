@@ -9,12 +9,16 @@ test.beforeEach(() => {
   );
 });
 
-async function login(page: Page) {
+async function signIn(page: Page) {
   await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_EMAIL!);
   await page
     .getByLabel("Senha", { exact: true })
     .fill(process.env.E2E_PASSWORD!);
   await page.getByRole("button", { name: "Entrar na plataforma" }).click();
+}
+
+async function login(page: Page) {
+  await signIn(page);
   await expect(page.getByRole("heading", { name: /^Olá,/ })).toBeVisible();
 }
 
@@ -45,7 +49,7 @@ test("compara duas avaliações do mesmo paciente e baixa a evolução", async (
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await login(page);
-  await page.getByRole("button", { name: "Pacientes", exact: true }).click();
+  await page.getByRole("link", { name: "Pacientes", exact: true }).click();
   await page
     .getByRole("button", { name: "Cadastrar paciente", exact: true })
     .click();
@@ -78,19 +82,25 @@ test("compara duas avaliações do mesmo paciente e baixa a evolução", async (
   expect(errors).toEqual([]);
 });
 
-test("sessão encerrada volta ao login e o próximo acesso começa limpo", async ({
+test("sessão encerrada volta ao login e o próximo acesso volta para a mesma tela", async ({
   page,
 }) => {
   await page.goto("/");
   await login(page);
-  await page.getByRole("button", { name: "Pacientes", exact: true }).click();
+  await page.getByRole("link", { name: "Pacientes", exact: true }).click();
+  // Sem leitura em andamento: a sessão só cai no próximo clique.
+  await page.waitForLoadState("networkidle");
   await page.context().clearCookies();
-  await page.getByRole("button", { name: "ROM", exact: true }).click();
+  await page.getByRole("link", { name: "ROM", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Entrar na plataforma" }),
   ).toBeVisible();
   await page.reload();
-  await login(page);
+  // Quem entra de novo volta para a tela em que estava.
+  await signIn(page);
+  await expect(
+    page.getByRole("heading", { name: "ROM", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Entrar na plataforma" }),
@@ -105,7 +115,7 @@ test("resposta fora do formato mostra aviso e não derruba a tela", async ({
   await page.route("**/api/protocols", (route) =>
     route.fulfill({ json: { categories: "inesperado" } }),
   );
-  await page.getByRole("button", { name: "Protocolos", exact: true }).click();
+  await page.getByRole("link", { name: "Protocolos", exact: true }).click();
   await expect(page.locator("p[role=alert]")).toContainText(
     "formato inesperado",
   );

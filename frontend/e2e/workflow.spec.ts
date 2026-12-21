@@ -18,7 +18,7 @@ test("login, patient, real pose inference, review, history and PDF", async ({
     .fill(process.env.E2E_PASSWORD!);
   await page.getByRole("button", { name: "Entrar na plataforma" }).click();
   await expect(page.getByRole("heading", { name: /^Olá,/ })).toBeVisible();
-  await page.getByRole("button", { name: "Pacientes", exact: true }).click();
+  await page.getByRole("link", { name: "Pacientes", exact: true }).click();
   await page
     .getByRole("button", { name: "Cadastrar paciente", exact: true })
     .click();

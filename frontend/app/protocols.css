@@ -134,8 +134,8 @@
     justify-content: flex-start;
     overflow-x: auto;
   }
-  .sidebar nav button,
-  .sidebar-collapsed .sidebar nav button {
+  .sidebar nav a,
+  .sidebar-collapsed .sidebar nav a {
     flex: 1 0 76px;
   }
   .protocol-cards {

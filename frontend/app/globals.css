@@ -37,7 +37,8 @@ button:hover,
 .button:hover {
   filter: brightness(0.95);
 }
-button:disabled {
+button:disabled,
+.button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -168,18 +169,19 @@ small,
   flex-direction: column;
   gap: 7px;
 }
-.sidebar nav button {
+.sidebar nav a {
+  text-decoration: none;
   justify-content: flex-start;
   background: transparent;
   color: var(--on-sidebar);
   padding: 12px 14px;
   font-weight: 500;
 }
-.sidebar nav button.active {
+.sidebar nav a.active {
   background: var(--sidebar-active);
   color: var(--brand-white);
 }
-.sidebar nav button.active svg {
+.sidebar nav a.active svg {
   color: var(--brand-mint);
 }
 .sidebar-bottom {
@@ -995,7 +997,7 @@ textarea {
   ):not(.theme-toggle) {
   color: var(--brand-navy);
 }
-[data-theme="dark"] .sidebar nav button {
+[data-theme="dark"] .sidebar nav a {
   color: var(--brand-white) !important;
 }
 [data-theme="dark"] .workflow-banner {
@@ -1112,11 +1114,11 @@ textarea {
     flex-direction: row;
     gap: 3px;
   }
-  .sidebar nav button {
+  .sidebar nav a {
     font-size: 0;
     padding: 10px;
   }
-  .sidebar nav button svg {
+  .sidebar nav a svg {
     width: 18px;
   }
   .app-shell {
