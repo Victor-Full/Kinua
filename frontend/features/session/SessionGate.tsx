@@ -6,10 +6,9 @@ import { kinua } from "@/engines/api/endpoints";
 import type { User } from "@/engines/api/types";
 import { onAccessDenied, type AccessStatus } from "@/engines/session/access";
 import AccessBlocked from "./AccessBlocked";
+import LoadingScreen from "./LoadingScreen";
 import Login from "./Login";
-import PlatformAdmin from "@/features/platform/PlatformAdmin";
 import { queries, setSession } from "@/shared/api/queries";
-import KinuaLogo from "@/shared/brand/KinuaLogo";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { routes } from "@/shared/routes";
@@ -25,8 +24,7 @@ export function useSession(): Session {
 }
 
 /**
- * Decide o que cada pessoa vê: login, acesso bloqueado, administração da
- * plataforma ou as telas da clínica. O endereço não muda enquanto a pessoa entra
+ * Decide o que cada pessoa vê: login, acesso bloqueado ou as telas. O endereço não muda enquanto a pessoa entra
  * de novo, então ela volta para onde estava.
  */
 export default function SessionGate({
@@ -66,19 +64,9 @@ export default function SessionGate({
     setSession(client, null);
   }
 
-  if (loading)
-    return (
-      <main className="loading-screen">
-        <div className="brand-pulse">
-          <KinuaLogo variant="symbol" size={66} />
-        </div>
-        <p>Carregando sua clínica…</p>
-      </main>
-    );
+  if (loading) return <LoadingScreen />;
   if (blocked)
     return <AccessBlocked status={blocked} onBack={() => setBlocked(null)} />;
   if (!user) return <Login onLogin={enter} />;
-  if (user.role === "platform_admin")
-    return <PlatformAdmin onLogout={logout} />;
   return <SessionContext value={{ user, logout }}>{children}</SessionContext>;
 }

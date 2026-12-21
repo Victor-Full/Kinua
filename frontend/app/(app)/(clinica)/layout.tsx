@@ -1,4 +1,4 @@
-import SessionGate from "@/features/session/SessionGate";
+import AccessArea from "@/features/session/AccessArea";
 import ClinicShell from "@/features/shell/ClinicShell";
 
 export default function ClinicLayout({
@@ -7,8 +7,8 @@ export default function ClinicLayout({
   children: React.ReactNode;
 }) {
   return (
-    <SessionGate>
+    <AccessArea area="clinic">
       <ClinicShell>{children}</ClinicShell>
-    </SessionGate>
+    </AccessArea>
   );
 }

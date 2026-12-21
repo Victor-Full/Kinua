@@ -16,4 +16,8 @@ export const routes = {
   rom: (patientId?: string) => withPatient("/rom", patientId),
   reports: "/relatorios",
   settings: "/configuracoes",
+  platform: "/plataforma",
+  platformClinics: "/plataforma/clinicas",
+  platformUsers: "/plataforma/usuarios",
+  platformAudit: "/plataforma/auditoria",
 };

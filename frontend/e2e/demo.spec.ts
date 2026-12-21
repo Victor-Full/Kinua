@@ -153,7 +153,7 @@ test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and
   });
   await demo.getByRole("button", { name: "Sair", exact: true }).click();
   await platform.reload();
-  await platform.getByRole("button", { name: "Clínicas", exact: true }).click();
+  await platform.getByRole("link", { name: "Clínicas", exact: true }).click();
   await platform
     .getByRole("combobox", { name: "Tipo de ambiente" })
     .selectOption("demo");

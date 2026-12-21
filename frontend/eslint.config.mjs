@@ -15,10 +15,9 @@ const config = [
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
       "no-console": ["error", { allow: ["warn", "error"] }],
-      // Débito conhecido: estes padrões serão eliminados nas Fases 1 e 2
-      // (TanStack Query e hooks do engines/). Ficam como aviso, com teto no CI.
-      "react-hooks/refs": "warn",
-      "react-hooks/set-state-in-effect": "warn",
+      // As fotos são privadas e vêm do backend com a sessão: o otimizador de
+      // imagens do Next guardaria cópias delas no servidor do frontend.
+      "@next/next/no-img-element": "off",
       eqeqeq: ["error", "always", { null: "ignore" }],
     },
   },

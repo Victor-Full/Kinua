@@ -1,30 +1,23 @@
 "use client";
-import {
-  recordingExtension,
-  recordingMime,
-  videoFileError,
-} from "@/engines/media/files";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Camera, Square, Upload, Play, LoaderCircle } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { kinua } from "@/engines/api/endpoints";
-import { errorMessage } from "@/engines/http/errors";
-import type {
-  Assessment,
-  ProcessingJob,
-  ROMPreviewInput,
-  VideoJobInput,
-} from "@/engines/api/types";
-import { useApiAction } from "@/shared/hooks/useApiMutation";
-import { useApiQuery } from "@/shared/hooks/useApiQuery";
-import { useCamera } from "@/shared/hooks/useCamera";
-import { queries } from "@/shared/api/queries";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Square, Upload } from "lucide-react";
+import type { Assessment, ROMPreviewInput } from "@/engines/api/types";
+import { videoFileError } from "@/engines/media/files";
 import ROMLive from "@/features/rom/ROMLive";
+import { useVideoRecorder } from "@/shared/hooks/useVideoRecorder";
 import { Button } from "@/shared/ui/Button";
-import { Badge, ErrorMessage, ProgressBar } from "@/shared/ui/feedback";
-import { CheckboxField, FileButton, SelectField } from "@/shared/ui/Field";
-const isActive = (job: ProcessingJob) =>
-  ["pending", "running"].includes(job.state);
+import { Badge, ErrorMessage } from "@/shared/ui/feedback";
+import { FileButton } from "@/shared/ui/Field";
+import JobCard from "./JobCard";
+import { useVideoJobs } from "./useVideoJobs";
+import VideoGuide, { type VideoSettings } from "./VideoGuide";
+
+function initialView(assessment: Assessment): ROMPreviewInput["view"] {
+  if (assessment.rom_session?.definition.plane !== "sagittal")
+    return "anterior";
+  return assessment.side === "left" ? "lateral_left" : "lateral_right";
+}
+
 export default function VideoCapture({
   assessment,
   onSaved,
@@ -32,180 +25,53 @@ export default function VideoCapture({
   assessment: Assessment;
   onSaved: (a: Assessment) => void;
 }) {
-  const [view, setView] = useState<ROMPreviewInput["view"]>(
-      assessment.rom_session?.definition.plane === "sagittal"
-        ? assessment.side === "left"
-          ? "lateral_left"
-          : "lateral_right"
-        : "anterior",
-    ),
-    [fps, setFps] = useState<NonNullable<VideoJobInput["fps"]>>(5),
-    [level, setLevel] = useState(false),
-    [plane, setPlane] = useState(false),
-    [file, setFile] = useState<File | null>(null),
-    [preview, setPreview] = useState(""),
-    [recording, setRecording] = useState(false),
-    [seconds, setSeconds] = useState(0),
-    [opening, setOpening] = useState(false),
-    [stage, setStage] = useState("");
-  const { video, open, close, detach } = useCamera();
-  const canvas = useRef<HTMLCanvasElement>(null),
-    recorder = useRef<MediaRecorder | null>(null),
-    timer = useRef<ReturnType<typeof setInterval> | null>(null),
-    mounted = useRef(true);
-  const client = useQueryClient();
-  const jobsQuery = queries.jobs(assessment.id);
-  const { data: jobs = [], error: jobsError } = useApiQuery({
-    ...jobsQuery,
-    initialData: assessment.jobs,
-    refetchInterval: (query) =>
-      query.state.data?.some(isActive) ? 1500 : false,
-    refetchIntervalInBackground: true,
-  });
-  const active = jobs.some(isActive);
-  const { run, busy: acting, error: actionError, setError } = useApiAction();
-  const busy = acting || opening,
-    error = actionError || jobsError;
-  const openResults = useEffectEvent(() =>
-    run(async () => onSaved(await kinua.assessment(assessment.id))),
-  );
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      if (timer.current) clearInterval(timer.current);
-      if (recorder.current?.state === "recording") recorder.current.stop();
-    };
-  }, []);
+  const [settings, setSettings] = useState<VideoSettings>(() => ({
+    view: initialView(assessment),
+    fps: 5,
+    level: false,
+    plane: false,
+  }));
+  const [clip, setClip] = useState<{ file: File; url: string } | null>(null);
+  // Já enviado: continua na tela, mas não pode ser processado de novo.
+  const [sent, setSent] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const queue = useVideoJobs(assessment, onSaved);
+  const { video, detach, recording, opening, seconds, record, stop } =
+    useVideoRecorder({ onFile: selectFile, onError: queue.setError });
+  const rom = assessment.rom_session?.definition;
+  const busy = queue.busy || opening;
+  const locked = busy || queue.active || recording;
+  const confirmed = settings.plane && settings.level;
+
   useEffect(
     () => () => {
-      if (preview) URL.revokeObjectURL(preview);
+      if (clip) URL.revokeObjectURL(clip.url);
     },
-    [preview],
+    [clip],
   );
-  const finished = jobs.some(
-    (j) =>
-      j.state === "succeeded" &&
-      !assessment.analyses.some((a) => a.media_id === j.media_id),
-  );
-  useEffect(() => {
-    if (finished) void openResults();
-  }, [finished]);
-  function selectFile(f: File) {
-    setFile(null);
-    setPreview("");
-    setError("");
-    const refused = videoFileError(f);
-    if (refused) {
-      setError(refused);
-      return;
-    }
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
-    detach();
+  function selectFile(file: File) {
+    const refused = videoFileError(file);
+    queue.setError(refused ?? "");
+    setSent(false);
+    setClip(refused ? null : { file, url: URL.createObjectURL(file) });
+    if (!refused) detach();
   }
-  function stop() {
-    if (recorder.current?.state === "recording") recorder.current.stop();
-    if (timer.current) clearInterval(timer.current);
-    close();
-    setRecording(false);
-  }
-  async function record() {
-    setError("");
-    setOpening(true);
-    setPreview("");
-    setFile(null);
-    try {
-      const unavailable =
-        "Gravação indisponível. Use HTTPS/localhost ou envie um vídeo.";
-      if (!window.MediaRecorder) throw new Error(unavailable);
-      const stream = await open({
-        unavailable,
-        onDisconnect() {
-          stop();
-          setError(
-            "A câmera foi desconectada. Confira a gravação antes de continuar.",
-          );
-        },
-      });
-      if (!stream) return;
-      const mime = recordingMime((m) => MediaRecorder.isTypeSupported(m));
-      if (!mime)
-        throw new Error("Navegador sem formato compatível de gravação.");
-      const parts: Blob[] = [];
-      recorder.current = new MediaRecorder(stream, {
-        mimeType: mime,
-        videoBitsPerSecond: 2500000,
-      });
-      recorder.current.ondataavailable = (e) => {
-        if (e.data.size) parts.push(e.data);
-      };
-      recorder.current.onerror = () => {
-        stop();
-        setError("Falha na gravação. Confira a câmera e tente novamente.");
-      };
-      recorder.current.onstop = () => {
-        if (mounted.current) {
-          const ext = recordingExtension(mime);
-          selectFile(new File(parts, "captura." + ext, { type: mime }));
-        }
-      };
-      recorder.current.start();
-      setRecording(true);
-      setSeconds(0);
-      let elapsed = 0;
-      timer.current = setInterval(() => {
-        elapsed++;
-        setSeconds(elapsed);
-        if (elapsed >= 60) stop();
-      }, 1000);
-    } catch (e) {
-      stop();
-      setError(errorMessage(e));
-    } finally {
-      setOpening(false);
-    }
-  }
-  async function keepJob(job: ProcessingJob) {
-    // Uma consulta em andamento ainda não conhece este processamento.
-    await client.cancelQueries({ queryKey: jobsQuery.queryKey });
-    client.setQueryData(jobsQuery.queryKey, (old = []) =>
-      old.some((j) => j.id === job.id)
-        ? old.map((j) => (j.id === job.id ? job : j))
-        : [...old, job],
-    );
+  function startRecording() {
+    queue.setError("");
+    setClip(null);
+    void record();
   }
   async function submit() {
-    if (!file || !level || !plane) return;
-    await run(async () => {
-      setStage("Enviando e verificando vídeo…");
-      const media = await kinua.uploadVideo(assessment.id, file, view);
-      await keepJob(
-        await kinua.createJob(assessment.id, {
-          media_id: media.id,
-          fps,
-          camera_level_confirmed: level,
-          view_confirmed: plane,
-        }),
-      );
-      setFile(null);
-    });
-    setStage("");
-  }
-  const cancel = (id: string) =>
-    run(async () => {
-      await kinua.cancelJob(id);
-      await client.invalidateQueries({ queryKey: jobsQuery.queryKey });
-    });
-  const retry = (job: ProcessingJob) =>
-    run(async () =>
-      keepJob(
-        await kinua.createJob(assessment.id, {
-          ...job.options,
-          media_id: job.media_id,
-        }),
-      ),
+    const { view, fps, level, plane } = settings;
+    if (!clip || !level || !plane) return;
+    setSent(
+      await queue.submit(clip.file, view, {
+        fps,
+        camera_level_confirmed: level,
+        view_confirmed: plane,
+      }),
     );
+  }
   return (
     <div className="capture-layout">
       <section className="panel">
@@ -221,27 +87,27 @@ export default function VideoCapture({
         <div className="video-stage">
           <video
             ref={video}
-            src={preview || undefined}
-            controls={!!preview}
+            src={clip?.url}
+            controls={!!clip}
             muted
             playsInline
           />
-          {assessment.rom_session && recording && <canvas ref={canvas} />}
-          {!preview && !recording && (
+          {rom && recording && <canvas ref={canvas} />}
+          {!clip && !recording && (
             <div className="video-placeholder">
               <Camera size={36} />
               <p>Grave ou envie um vídeo do movimento.</p>
             </div>
           )}
         </div>
-        {assessment.rom_session && recording && (
+        {rom && recording && (
           <ROMLive
             video={video}
             canvas={canvas}
-            config={assessment.rom_session.definition}
+            config={rom}
             side={assessment.side as ROMPreviewInput["side"]}
-            view={view}
-            confirmed={plane && level}
+            view={settings.view}
+            confirmed={confirmed}
           />
         )}
         <div className="button-row">
@@ -254,12 +120,8 @@ export default function VideoCapture({
             <Button
               variant="secondary"
 
-              disabled={
-                busy ||
-                active ||
-                (!!assessment.rom_session && (!plane || !level))
-              }
-              onClick={record}
+              disabled={locked || (!!rom && !confirmed)}
+              onClick={startRecording}
             >
               <Camera size={17} />
               Gravar movimento
@@ -267,158 +129,35 @@ export default function VideoCapture({
           )}
           <FileButton
             accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
-            disabled={busy || active || recording}
+            disabled={locked}
             onSelect={selectFile}
           >
             <Upload size={17} />
             Enviar vídeo
           </FileButton>
         </div>
-        {jobs.map((j) => (
-          <div className="job-card" key={j.id}>
-            <div className="section-heading">
-              <strong>
-                {
-                  (
-                    {
-                      pending: "Na fila",
-                      running: "Processando vídeo",
-                      succeeded: "Análise salva",
-                      failed: "Não foi possível analisar",
-                      cancelled: "Cancelado",
-                    } as Record<string, string>
-                  )[j.state]
-                }
-              </strong>
-              {["pending", "running"].includes(j.state) && (
-                <Button variant="ghost" onClick={() => cancel(j.id)}>
-                  Cancelar processamento
-                </Button>
-              )}
-            </div>
-            <ProgressBar
-              value={j.progress}
-              label="Progresso do processamento"
-            />
-            {j.error && <p className="error">{j.error}</p>}
-            {["failed", "cancelled"].includes(j.state) && (
-              <Button
-                variant="secondary"
-
-                disabled={busy || active || recording}
-                onClick={() => retry(j)}
-              >
-                Tentar novamente
-              </Button>
-            )}
-            {j.state === "pending" && (
-              <p className="small muted">
-                Aguardando o processador de vídeos. Você pode sair desta tela e
-                acompanhar pelo histórico.
-              </p>
-            )}
-            {j.state === "succeeded" && (
-              <Button
-                variant="text"
-
-                onClick={() =>
-                  run(async () =>
-                    onSaved(await kinua.assessment(assessment.id)),
-                  )
-                }
-              >
-                Abrir resultados
-              </Button>
-            )}
-          </div>
+        {queue.jobs.map((j) => (
+          <JobCard
+            key={j.id}
+            job={j}
+            disabled={locked}
+            onCancel={() => void queue.cancel(j.id)}
+            onRetry={() => void queue.retry(j)}
+            onOpen={() => void queue.open()}
+          />
         ))}
-        <ErrorMessage message={error} />
+        <ErrorMessage message={queue.error} />
       </section>
-      <aside className="panel capture-guide">
-        <span className="eyebrow">PROTOCOLO DE CAPTURA</span>
-        <h3>Uma pessoa, câmera fixa</h3>
-        {assessment.rom_session && (
-          <div className="info-box">
-            <strong>{assessment.rom_session.definition.name}</strong>
-            <p>{assessment.rom_session.definition.instructions}</p>
-            <p>
-              Plano{" "}
-              {assessment.rom_session.definition.plane === "frontal"
-                ? "frontal"
-                : "sagital"}{" "}
-              · lado{" "}
-              {assessment.side === "right"
-                ? "direito"
-                : assessment.side === "left"
-                  ? "esquerdo"
-                  : "bilateral"}
-              .
-            </p>
-          </div>
-        )}
-        <p className="small muted">
-          Comece parado por um segundo, execute o movimento e termine parado.
-          Inclua cabeça, mãos e pés.
-        </p>
-        <SelectField
-          label="Vista do vídeo"
-          value={view}
-          onChange={(e) => {
-            setView(e.target.value as typeof view);
-            setPlane(false);
-          }}
-          disabled={busy || active || recording || !!assessment.rom_session}
-        >
-          <option value="anterior">Anterior</option>
-          <option value="posterior">Posterior</option>
-          <option value="lateral_right">Lateral direita</option>
-          <option value="lateral_left">Lateral esquerda</option>
-        </SelectField>
-        <SelectField
-          label="Amostragem"
-          value={fps}
-          onChange={(e) => setFps(Number(e.target.value) as typeof fps)}
-          disabled={busy || active || recording}
-        >
-          <option value={2}>2 quadros por segundo</option>
-          <option value={5}>5 quadros por segundo</option>
-          <option value={10}>10 quadros por segundo</option>
-        </SelectField>
-        <CheckboxField
-          checked={level}
-          onChange={(e) => setLevel(e.target.checked)}
-          disabled={busy || active || recording}
-        >
-          Conferi a câmera fixa e nivelada.
-        </CheckboxField>
-        <CheckboxField
-          checked={plane}
-          onChange={(e) => setPlane(e.target.checked)}
-          disabled={busy || active || recording}
-        >
-          Confirmei o plano do movimento.
-        </CheckboxField>
-        <div className="info-box">
-          <strong>O plano limita a medida</strong>
-          <p>
-            Use vista lateral para flexão de joelho. A vista frontal mostra
-            projeções D/E, pelve e tronco. Fases são experimentais.
-          </p>
-        </div>
-        <Button
-          fullWidth
-
-          disabled={!file || busy || active || recording || !plane || !level}
-          onClick={submit}
-        >
-          {busy ? (
-            <LoaderCircle size={17} className="spin" />
-          ) : (
-            <Play size={17} />
-          )}{" "}
-          {stage || "Processar vídeo"}
-        </Button>
-      </aside>
+      <VideoGuide
+        assessment={assessment}
+        settings={settings}
+        onChange={(part) => setSettings((old) => ({ ...old, ...part }))}
+        ready={!!clip && !sent}
+        busy={busy}
+        locked={locked}
+        stage={queue.stage}
+        onSubmit={submit}
+      />
     </div>
   );
 }
