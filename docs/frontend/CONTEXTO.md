@@ -49,7 +49,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - `features/patients`, `assessments`, `dashboard`, `protocols`, `rom`, `settings`.
   - `shared/routes.ts`: única fonte de endereços.
   - `shared/providers/UnsavedChanges.tsx`: alteração não salva segura o menu e o botão voltar.
-- [x] 2.2 Telas grandes divididas (branch `fase-2/telas`):
+- [x] 2.2 Telas grandes divididas (PR #15, na `main`):
   - `components/` acabou: tudo vive em `features/`.
   - `features/assessments/results/`: `Results` só monta; medidas, qualidade, registros e
     interpretação são peças próprias. As regras de salvar ficam em `useInterpretation`.
@@ -57,7 +57,16 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - `engines/autosave.ts` + `shared/hooks/useAutosave.ts`: salvamento automático em fila, usado
     pela etapa e pela conclusão. Nunca duas gravações ao mesmo tempo.
   - `useUnsavedGuard(dirty)`: qualquer formulário segura a tela; só libera quando todos salvarem.
-- [ ] 2.3 Dividir PlatformAdmin, com URL por aba.
+- [x] 2.3 Plataforma e capturas (branch `fase-2/plataforma`):
+  - `app/(app)/layout.tsx` tem a sessão; dentro dele, `(clinica)/` e `plataforma/` são áreas
+    separadas. `AccessArea` leva cada perfil para a sua; quem protege os dados é o servidor.
+  - `/plataforma`, `/plataforma/clinicas`, `/plataforma/usuarios`, `/plataforma/auditoria`.
+  - `features/access/`: usuários e acessos, usado pela clínica e pela plataforma.
+  - `features/assessments/capture/`: regras em `usePhotoCapture`, `useVideoJobs` e
+    `shared/hooks/useVideoRecorder`; as telas só desenham.
+  - `engines/media/image.ts`: preparo da foto. Lado de 1920 e JPEG 0,95 chegam à análise:
+    **não mudar**.
+  - `engines/domain/series.ts`: contas do gráfico de movimento (só exibição).
 
 Regras das rotas que não podem ser perdidas:
 
@@ -106,7 +115,7 @@ Regras do cache que não podem ser perdidas:
 
 - [x] 0.1 Next 16.5.3 (corrige RCE crítica), React 19.3.1, Node 24, versões fixas. `npm audit`: 0.
 - [x] 0.2 ESLint (next, react-hooks, jsx-a11y, typescript). 0 erros; 21 avisos de hooks com
-      teto no CI, que só pode diminuir (3 desde a 2.2).
+      teto no CI. Zero avisos desde a 2.3: qualquer aviso novo quebra o CI.
 - [x] 0.3 `npm run audit` no CI (falha em alta/crítica) + Dependabot semanal.
 - [x] 0.4 E2E no CI: job `e2e` com stack sintética completa. 15/15 passando no GitHub.
       Fixado no Ubuntu 24.04: no 26.04 o PortAudio exige servidor de áudio e o MediaPipe não carrega.
@@ -141,7 +150,6 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Fase 2 — parte 2.3 (acima).
 - Fase 3 — CSP com nonce, sessão entre abas, performance, correções do axe.
 
 ## Como rodar
@@ -164,3 +172,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 1.3 | Componentes de interface em todas as telas; 138 testes unitários, 18/18 E2E; 72 imagens comparadas antes/depois sem mudança de aparência (só varia a animação de carregamento do player de vídeo do navegador); confirmações do navegador trocadas por janela própria; envio de arquivo acessível pelo teclado; JS total ~238 KB gzip |
 | 21/12/2026 | Fase 2.1 | URLs reais em todas as telas da clínica; `page.tsx` de 910 linhas dividido (maior arquivo novo: 145); 158 testes unitários, 25 cenários E2E (7 novos de navegação); avisos do ESLint de 12 para 11; aparência conferida em 76 imagens; JS inicial ~200 KB |
 | 21/12/2026 | Fase 2.2 | `components/` virou `features/`; Resultados (452 linhas) e Protocolo (449) divididos em peças de até 148; salvamento automático virou motor testado; 164 testes unitários, 25/25 E2E; avisos do ESLint de 11 para 3; aparência conferida em 80 imagens |
+| 21/12/2026 | Fase 2.3 | Plataforma com URLs e área própria; `PlatformAdmin` (640), `VideoCapture` (424) e `Capture` (360) divididos; maior tela com 218 linhas; 191 testes unitários, 26/26 E2E; ESLint com zero avisos; aparência conferida em 88 imagens. Fecha a Fase 2 |

@@ -37,6 +37,9 @@ button:hover,
 .button:hover {
   filter: brightness(0.95);
 }
+.button {
+  text-decoration: none;
+}
 button:disabled,
 .button[aria-disabled="true"] {
   opacity: 0.5;
@@ -994,7 +997,8 @@ textarea {
 [data-theme="dark"]
   button:not(.secondary):not(.ghost):not(.text-button):not(.icon-button):not(
     .patient-link
-  ):not(.theme-toggle) {
+  ):not(.theme-toggle),
+[data-theme="dark"] a.button:not(.secondary) {
   color: var(--brand-navy);
 }
 [data-theme="dark"] .sidebar nav a {

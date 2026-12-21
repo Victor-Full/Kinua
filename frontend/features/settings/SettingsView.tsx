@@ -1,5 +1,5 @@
 "use client";
-import { UserAccess } from "@/features/platform/PlatformAdmin";
+import UserAccess from "@/features/access/UserAccess";
 import { formatDateTime } from "@/engines/domain/formatters";
 import type { User } from "@/engines/api/types";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";

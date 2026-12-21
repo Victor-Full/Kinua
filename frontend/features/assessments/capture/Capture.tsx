@@ -1,59 +1,14 @@
 "use client";
-import { imageFileError } from "@/engines/media/files";
-import { useEffect, useRef, useState } from "react";
-import {
-  Camera,
-  CameraOff,
-  Upload,
-  ScanLine,
-  Check,
-  LoaderCircle,
-} from "lucide-react";
-import { kinua } from "@/engines/api/endpoints";
-import { errorMessage } from "@/engines/http/errors";
+import { Check } from "lucide-react";
 import type { Assessment } from "@/engines/api/types";
-import { useCamera } from "@/shared/hooks/useCamera";
-import { usePoseLoop } from "@/shared/hooks/usePoseLoop";
-import type { Landmark } from "@/vision/types";
 import { Button } from "@/shared/ui/Button";
 import { Badge, ErrorMessage } from "@/shared/ui/feedback";
-import { CheckboxField, FileButton, SelectField } from "@/shared/ui/Field";
+import CameraControls from "./CameraControls";
+import CameraStage from "./CameraStage";
+import CaptureGuide from "./CaptureGuide";
+import { usePhotoCapture } from "./usePhotoCapture";
+import { views } from "./views";
 
-const views = [
-  ["anterior", "Anterior"],
-  ["posterior", "Posterior"],
-  ["lateral_right", "Lateral direita"],
-  ["lateral_left", "Lateral esquerda"],
-];
-const required = [
-  "nose",
-  "left_shoulder",
-  "right_shoulder",
-  "left_hip",
-  "right_hip",
-  "left_knee",
-  "right_knee",
-  "left_ankle",
-  "right_ankle",
-  "left_foot_index",
-  "right_foot_index",
-];
-function framingHint(landmarks: Landmark[]): string {
-  const visible = landmarks.filter(
-    (p) =>
-      required.includes(p.name) &&
-      p.visibility >= 0.65 &&
-      p.x >= 0 &&
-      p.x <= 1 &&
-      p.y >= 0 &&
-      p.y <= 1,
-  );
-  if (visible.length === required.length)
-    return "Corpo detectado · confira enquadramento e plano";
-  return landmarks.length
-    ? "Inclua cabeça e pés; verifique obstruções."
-    : "Nenhum corpo detectado. Centralize o paciente.";
-}
 export default function Capture({
   assessment,
   onSaved,
@@ -61,300 +16,37 @@ export default function Capture({
   assessment: Assessment;
   onSaved: (a: Assessment) => void;
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const { video, live, open, close: stop } = useCamera();
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [view, setView] = useState("anterior"),
-    [level, setLevel] = useState(false),
-    [plane, setPlane] = useState(false),
-    [fps, setFps] = useState(5),
-    [poseInfo, setPoseInfo] = useState("Aguardando câmera"),
-    [preview, setPreview] = useState(""),
-    [blob, setBlob] = useState<Blob | null>(null),
-    [stage, setStage] = useState("");
-  useEffect(() => {
-    return () => {
-      if (preview) URL.revokeObjectURL(preview);
-    };
-  }, [preview]);
-  const pose = usePoseLoop({
-    video,
-    canvas,
-    active: live,
-    fps,
-    onPose: ({ landmarks }) => setPoseInfo(framingHint(landmarks)),
-    onError(reason) {
-      setError(errorMessage(reason));
-      stop();
-      pose.reset();
-    },
-  });
-  async function start() {
-    setError("");
-    setBusy(true);
-    setBlob(null);
-    setPreview("");
-    setPoseInfo("Carregando detector corporal…");
-    try {
-      await open({
-        onDisconnect: () =>
-          setError(
-            "A câmera foi desconectada. Conecte novamente ou envie uma foto.",
-          ),
-      });
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function capture() {
-    if (!video.current || video.current.readyState < 2) return;
-    const c = document.createElement("canvas");
-    c.width = video.current.videoWidth;
-    c.height = video.current.videoHeight;
-    c.getContext("2d")!.drawImage(video.current, 0, 0);
-    const b = await new Promise<Blob | null>((r) =>
-      c.toBlob(r, "image/jpeg", 0.95),
-    );
-    if (!b) {
-      setError("Não foi possível capturar a imagem.");
-      return;
-    }
-    stop();
-    setBlob(b);
-    setPreview(URL.createObjectURL(b));
-    setPoseInfo("Imagem capturada. Confira o plano antes de processar.");
-  }
-  async function uploadFile(file: File) {
-    stop();
-    setBlob(null);
-    setPreview("");
-    setError("");
-    const refused = imageFileError(file);
-    if (refused) {
-      setError(refused);
-      return;
-    }
-    try {
-      const bitmap = await createImageBitmap(file);
-      if (bitmap.width * bitmap.height > 20_000_000) {
-        bitmap.close();
-        throw new Error("Limite de 20 megapixels.");
-      }
-      const c = document.createElement("canvas"),
-        scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
-      c.width = Math.round(bitmap.width * scale);
-      c.height = Math.round(bitmap.height * scale);
-      c.getContext("2d")!.drawImage(bitmap, 0, 0, c.width, c.height);
-      bitmap.close();
-      const b = await new Promise<Blob | null>((r) =>
-        c.toBlob(r, "image/jpeg", 0.95),
-      );
-      if (!b) throw new Error("Imagem incompatível.");
-      setBlob(b);
-      setPreview(URL.createObjectURL(b));
-      setPoseInfo("Foto pronta para análise.");
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  }
-  async function analyze() {
-    if (!blob) return;
-    setBusy(true);
-    setError("");
-    try {
-      setStage("Salvando imagem…");
-      const media = await kinua.uploadPhoto(assessment.id, blob, view);
-      setStage("Detectando landmarks reais…");
-      const saved = await kinua.media(media.id);
-      const result = await pose.detect(await createImageBitmap(saved));
-      if (!result.landmarks.length)
-        throw new Error(
-          "Não foi possível detectar um corpo nesta captura. A imagem foi salva; repita com melhor enquadramento.",
-        );
-      setStage("Calculando e salvando medidas…");
-      const updated = await kinua.analyze(assessment.id, {
-        media_id: media.id,
-        provider: "MediaPipePoseProvider",
-        provider_version: result.provider_version,
-        landmarks: result.landmarks,
-        camera_level_confirmed: level,
-        view_confirmed: plane,
-      });
-      onSaved(updated);
-      setBlob(null);
-      setPreview("");
-      setPoseInfo(
-        "Captura salva. Selecione a próxima vista ou revise os resultados.",
-      );
-      const index = views.findIndex((v) => v[0] === view);
-      if (index < 3) {
-        setView(views[index + 1][0]);
-        setPlane(false);
-      }
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-      setStage("");
-    }
-  }
+  const capture = usePhotoCapture(assessment, onSaved);
   return (
     <section className="capture-layout">
       <div className="capture-main panel">
         <div className="capture-toolbar">
           <span className="eyebrow">CAPTURA GUIADA</span>
-          <Badge tone={live ? "live" : undefined}>
-            {live ? "CÂMERA ATIVA" : "FOTO / CÂMERA"}
+          <Badge tone={capture.live ? "live" : undefined}>
+            {capture.live ? "CÂMERA ATIVA" : "FOTO / CÂMERA"}
           </Badge>
         </div>
         <div className="view-tabs" role="group" aria-label="Vista da captura">
-          {views.map(([key, label], i) => (
+          {views.map(({ key, label }, i) => (
             <Button
-              variant={view === key ? "selected" : "ghost"}
               key={key}
-
-              disabled={busy}
-              onClick={() => {
-                setView(key);
-                setPlane(false);
-              }}
+              variant={capture.view === key ? "selected" : "ghost"}
+              disabled={capture.busy}
+              onClick={() => capture.selectView(key)}
             >
               <span>{i + 1}</span>
               {label}
-              {assessment.analyses?.some((a) => a.media.view === key) && (
+              {assessment.analyses.some((a) => a.media.view === key) && (
                 <Check size={14} />
               )}
             </Button>
           ))}
         </div>
-        <div className="camera-stage">
-          <video
-            ref={video}
-            muted
-            playsInline
-            className={live ? "" : "hidden"}
-          />
-          <canvas
-            ref={canvas}
-            className={"skeleton " + (live ? "" : "hidden")}
-          />
-          {preview && (
-            <img src={preview} alt="Imagem capturada para avaliação" />
-          )}
-          {!live && !preview && (
-            <div className="camera-empty">
-              <div className="scan-icon">
-                <ScanLine size={44} />
-              </div>
-              <h3>Enquadre o corpo inteiro</h3>
-              <p>
-                Inclua a cabeça e os pés, com iluminação uniforme.
-                <br />
-                Use uma câmera estável e aproximadamente nivelada.
-              </p>
-              <Button onClick={start} disabled={busy}>
-                <Camera size={18} />
-                Abrir câmera
-              </Button>
-              <span>
-                As imagens só são enviadas quando você escolhe analisar.
-              </span>
-            </div>
-          )}
-          {live && <span className="stage-label">{poseInfo}</span>}
-        </div>
-        <div className="capture-controls">
-          <div className="button-row">
-            {live ? (
-              <>
-                <Button onClick={capture} disabled={busy}>
-                  <Camera size={17} />
-                  Capturar imagem
-                </Button>
-                <Button variant="secondary" onClick={stop}>
-                  <CameraOff size={17} />
-                  Desligar
-                </Button>
-              </>
-            ) : preview ? (
-              <Button variant="secondary" onClick={start} disabled={busy}>
-                Refazer com câmera
-              </Button>
-            ) : null}
-            <FileButton
-              accept="image/jpeg,image/png,image/webp"
-              disabled={busy}
-              onSelect={(file) => void uploadFile(file)}
-            >
-              <Upload size={17} />
-              Enviar foto
-            </FileButton>
-          </div>
-          <SelectField
-            className="fps-label"
-            label="Análise ao vivo"
-            value={fps}
-            onChange={(e) => setFps(Number(e.target.value))}
-          >
-            <option value={2}>2 FPS</option>
-            <option value={5}>5 FPS</option>
-            <option value={10}>10 FPS</option>
-          </SelectField>
-        </div>
-        <ErrorMessage message={error} />
+        <CameraStage capture={capture} />
+        <CameraControls capture={capture} />
+        <ErrorMessage message={capture.error} />
       </div>
-      <aside className="capture-guide panel">
-        <span className="eyebrow">QUALIDADE DA CAPTURA</span>
-        <h3>Antes de medir</h3>
-        <ol className="check-list">
-          <li>Paciente centralizado, cabeça e pés visíveis.</li>
-          <li>Iluminação uniforme, sem contraluz.</li>
-          <li>Sem obstrução das articulações.</li>
-          <li>Câmera estável, sem inclinação.</li>
-        </ol>
-        <div className="divider" />
-        <CheckboxField
-          checked={level}
-          onChange={(e) => setLevel(e.target.checked)}
-          disabled={busy}
-        >
-          Conferi o nivelamento da câmera.
-        </CheckboxField>
-        <CheckboxField
-          checked={plane}
-          onChange={(e) => setPlane(e.target.checked)}
-          disabled={busy}
-        >
-          Confirmei a vista{" "}
-          {views.find((v) => v[0] === view)?.[1].toLowerCase()}.
-        </CheckboxField>
-        <div className="info-box">
-          <strong>Medição em 2D</strong>
-          <p>
-            Perspectiva e posição da câmera influenciam os valores. A análise
-            não fornece diagnóstico.
-          </p>
-        </div>
-        <Button
-          fullWidth
-
-          disabled={!blob || !level || !plane || busy}
-          onClick={analyze}
-        >
-          {busy ? (
-            <LoaderCircle className="spin" size={18} />
-          ) : (
-            <ScanLine size={18} />
-          )}{" "}
-          {stage || "Analisar e salvar captura"}
-        </Button>
-        <p className="muted small" aria-live="polite">
-          {!live && poseInfo}
-        </p>
-      </aside>
+      <CaptureGuide capture={capture} />
     </section>
   );
 }

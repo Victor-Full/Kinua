@@ -34,6 +34,10 @@ export const formatCalendarDate = (value: string) =>
 
 export const formatInteger = (value: number) => value.toLocaleString(LOCALE);
 
+/** Vencimento de acesso; vazio quer dizer ilimitado. */
+export const formatExpiry = (value: string | null) =>
+  value ? formatDateTime(value) : "Sem expiração";
+
 /** Ângulo com uma casa; sem valor medido, mostra o texto alternativo. */
 export const formatDegrees = (
   value: number | null | undefined,

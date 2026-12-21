@@ -185,7 +185,41 @@ test("outra pessoa no mesmo aparelho não cai na tela da anterior", async ({
     process.env.E2E_PLATFORM_PASSWORD ?? "",
   );
   await expect(heading(page, "Gestão de acessos")).toBeVisible();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/plataforma");
+});
+
+test("administração da plataforma tem endereços próprios e separados da clínica", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/plataforma/clinicas");
+  await signIn(
+    page,
+    "platform@qa.local",
+    process.env.E2E_PLATFORM_PASSWORD ?? "",
+  );
+  await expect(heading(page, "Clínicas")).toBeVisible();
+  await expect(page).toHaveTitle("Clínicas · KINUA");
+  await page.getByRole("link", { name: "Auditoria", exact: true }).click();
+  await expect(page).toHaveURL("/plataforma/auditoria");
+  await expect(heading(page, "Auditoria administrativa")).toBeVisible();
+  await page.reload();
+  await expect(heading(page, "Auditoria administrativa")).toBeVisible();
+  await page.goBack();
+  await expect(heading(page, "Clínicas")).toBeVisible();
+
+  // Cada perfil só abre a própria área, mesmo digitando o endereço da outra.
+  await page.goto("/pacientes");
+  await expect(page).toHaveURL("/plataforma");
+  const context = await browser.newContext({
+    baseURL: process.env.E2E_BASE_URL,
+  });
+  const clinic = await context.newPage();
+  await clinic.goto("/plataforma/usuarios");
+  await signIn(clinic);
+  await expect(clinic.getByRole("heading", { name: /^Olá,/ })).toBeVisible();
+  await expect(clinic).toHaveURL("/");
+  await context.close();
 });
 
 test("a busca de paciente não vai para o endereço", async ({ page }) => {

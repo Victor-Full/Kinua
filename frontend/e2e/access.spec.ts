@@ -33,7 +33,7 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
   await expect(
     page.getByRole("link", { name: "Pacientes", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Clínicas", exact: true }).click();
+  await page.getByRole("link", { name: "Clínicas", exact: true }).click();
   await page.getByLabel("Nome da clínica").fill(clinicName);
   await page.locator('select[name="plan_code"]').selectOption("lifetime");
   await page
@@ -50,7 +50,7 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
   ).json();
   const clinic = clinics.find((c: { name: string }) => c.name === clinicName);
   await page
-    .getByRole("button", { name: "Usuários e acessos", exact: true })
+    .getByRole("link", { name: "Usuários e acessos", exact: true })
     .click();
   await page.getByLabel("Nome", { exact: true }).fill("Admin QA " + suffix);
   await page.getByLabel("E-mail", { exact: true }).fill(email);
@@ -224,7 +224,7 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
     path: "test-results/access-expired.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Clínicas", exact: true }).click();
+  await page.getByRole("link", { name: "Clínicas", exact: true }).click();
   await page
     .getByRole("row")
     .filter({ hasText: clinicName })
@@ -234,13 +234,13 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
   await clinicPage.getByRole("button", { name: "Voltar ao login" }).click();
   await login(clinicPage, email);
   await expect(clinicPage.getByRole("heading", { name: /Olá,/ })).toBeVisible();
-  await page.getByRole("button", { name: "Auditoria", exact: true }).click();
+  await page.getByRole("link", { name: "Auditoria", exact: true }).click();
   await expect(
     page
       .getByRole("cell", { name: "platform.user_suspended", exact: true })
       .first(),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Visão geral", exact: true }).click();
+  await page.getByRole("link", { name: "Visão geral", exact: true }).click();
   await page.screenshot({
     path: "test-results/platform-admin.png",
     fullPage: true,
