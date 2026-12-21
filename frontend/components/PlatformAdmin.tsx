@@ -68,7 +68,7 @@ export function AccessBadge({
   trial?: boolean;
   unlimited?: boolean;
 }) {
-  let label =
+  const label =
     access.code === "subscription_cancelled"
       ? "CANCELADO"
       : access.code?.includes("expired")

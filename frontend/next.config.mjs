@@ -1,5 +1,5 @@
 const backend = process.env.BACKEND_URL || "http://127.0.0.1:8000";
-export default {
+const nextConfig = {
   output: "standalone",
   experimental: { proxyClientMaxBodySize: "101mb", proxyTimeout: 120000 },
   async rewrites() {
@@ -23,3 +23,5 @@ export default {
     ];
   },
 };
+
+export default nextConfig;

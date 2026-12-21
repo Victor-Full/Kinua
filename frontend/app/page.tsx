@@ -19,6 +19,7 @@ import {
   PanelLeftOpen,
   FileText,
 } from "lucide-react";
+import Link from "next/link";
 import { api, post, type Patient, type Assessment } from "@/lib/api";
 import PlatformAdmin from "@/components/PlatformAdmin";
 import AccessBlocked, { type AccessStatus } from "@/components/AccessBlocked";
@@ -271,13 +272,13 @@ export default function Home() {
         </div>
       )}
       <aside className="sidebar">
-        <a className="brand" href="/" aria-label="KINUA, início">
+        <Link className="brand" href="/" aria-label="KINUA, início">
           <KinuaLogo
             variant={collapsed ? "symbol" : "horizontal"}
             theme="dark"
             size={collapsed ? 38 : 174}
           />
-        </a>
+        </Link>
         <button
           className="sidebar-collapse"
           aria-label={collapsed ? "Expandir navegação" : "Recolher navegação"}
