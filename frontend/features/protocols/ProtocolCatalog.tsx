@@ -93,6 +93,7 @@ export default function ProtocolCatalog({
         <h2>Protocolos em andamento</h2>
         {pending.length ? (
           <DataTable
+            label="Protocolos em andamento"
             columns={["Paciente", "Protocolo", "Progresso", "Retomar"]}
           >
             {pending.map((p) => (

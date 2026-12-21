@@ -16,7 +16,10 @@ export default function PlatformAudit() {
       <PlatformStatus busy={refreshing} error={error} />
       <section className="panel">
         <h2>Auditoria administrativa</h2>
-        <DataTable columns={["Data", "Ação", "Ator / alvo", "Alterações"]}>
+        <DataTable
+          label="Auditoria"
+          columns={["Data", "Ação", "Ator / alvo", "Alterações"]}
+        >
           {logs.map((a) => (
             <tr key={a.id}>
               <td>{formatDateTime(a.created_at)}</td>

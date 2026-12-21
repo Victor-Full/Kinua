@@ -140,7 +140,7 @@ describe("retorno ao usuário", () => {
       <>
         <Badge tone="positive">Concluída</Badge>
         <Badge>Rascunho</Badge>
-        <DataTable columns={["Data", "Ação"]}>
+        <DataTable label="Acessos" columns={["Data", "Ação"]}>
           <tr>
             <td>hoje</td>
             <td>login</td>

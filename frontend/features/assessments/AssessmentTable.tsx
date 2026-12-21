@@ -25,7 +25,10 @@ export default function AssessmentTable({
       <EmptyState description="Inicie uma avaliação para registrar a primeira captura." />
     );
   return (
-    <DataTable columns={["Paciente / avaliação", "Data", "Estado", "Abrir"]}>
+    <DataTable
+      label="Avaliações"
+      columns={["Paciente / avaliação", "Data", "Estado", "Abrir"]}
+    >
       {list.map((a) => (
         <tr key={a.id}>
           <td>

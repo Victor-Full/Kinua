@@ -13,7 +13,10 @@ export default function ClinicTable({
   onSelect: (clinic: Clinic) => void;
 }) {
   return (
-    <DataTable columns={["Clínica", "Plano", "Status", "Vencimento", "Ação"]}>
+    <DataTable
+      label="Clínicas"
+      columns={["Clínica", "Plano", "Status", "Vencimento", "Ação"]}
+    >
       {clinics.map((c) => (
         <tr key={c.id}>
           <td>

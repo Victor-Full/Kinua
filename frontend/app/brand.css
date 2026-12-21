@@ -20,17 +20,14 @@ button:hover:not(:disabled),
 }
 button:not(.secondary):not(.ghost):not(.text-button):not(.icon-button):not(
     .patient-link
-  ):not(.theme-toggle):hover:not(:disabled) {
+  ):not(.theme-toggle):not(.selected):hover:not(:disabled) {
   background: var(--accent-hover);
 }
-button:focus-visible,
-a:focus-visible,
-summary:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid var(--brand-teal);
-  outline-offset: 3px;
+/* Fundo azul-marinho nos dois temas. */
+.sidebar,
+.login-intro,
+.camera-stage {
+  --focus: var(--brand-teal);
 }
 .panel {
   border-radius: var(--radius-md);
@@ -375,7 +372,8 @@ textarea {
   opacity: 0.45;
   pointer-events: none;
 }
-.login-intro h1 {
+.login-intro .login-slogan {
+  color: var(--brand-white);
   max-width: 550px;
   font-size: clamp(36px, 3.7vw, 58px);
   line-height: 1.2;
@@ -404,8 +402,9 @@ textarea {
 .login-form {
   position: relative;
 }
-.login-form h2 {
+.login-form h1 {
   font-size: 30px;
+  line-height: inherit;
   font-weight: 650;
 }
 .login-form .eyebrow {
@@ -495,7 +494,7 @@ textarea {
   .login-intro {
     padding: 32px;
   }
-  .login-intro h1 {
+  .login-intro .login-slogan {
     font-size: 38px;
   }
   .login-art {
@@ -637,7 +636,7 @@ textarea {
     min-height: calc(100svh - 101px);
     padding: 32px 26px;
   }
-  .login-form h2 {
+  .login-form h1 {
     font-size: 27px;
   }
   .login-form .eyebrow {

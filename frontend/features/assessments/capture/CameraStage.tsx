@@ -18,7 +18,7 @@ export default function CameraStage({
           <div className="scan-icon">
             <ScanLine size={44} />
           </div>
-          <h3>Enquadre o corpo inteiro</h3>
+          <h2>Enquadre o corpo inteiro</h2>
           <p>
             Inclua a cabeça e os pés, com iluminação uniforme.
             <br />

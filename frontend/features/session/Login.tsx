@@ -29,13 +29,13 @@ export default function Login({ onLogin }: { onLogin: (u: User) => void }) {
         <MovementArt className="login-art" />
         <div className="login-message">
           <span className="eyebrow">TECNOLOGIA. SAÚDE. MOVIMENTO HUMANO.</span>
-          <h1>
+          <p className="login-slogan">
             Pessoas em melhor
             <br />
             movimento
             <br />
             vivem melhor.
-          </h1>
+          </p>
           <p>
             Ciência hoje. Movimento sempre.
             <br />
@@ -54,7 +54,7 @@ export default function Login({ onLogin }: { onLogin: (u: User) => void }) {
       <section className="login-form">
         <div>
           <span className="eyebrow">ACESSO PROFISSIONAL</span>
-          <h2>Bem-vindo à KINUA</h2>
+          <h1>Bem-vindo à KINUA</h1>
           <p className="muted">Entre com sua conta para continuar.</p>
           <form onSubmit={submit}>
             <TextField

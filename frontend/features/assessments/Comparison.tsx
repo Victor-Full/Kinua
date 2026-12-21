@@ -130,7 +130,10 @@ export default function Comparison({
                 );
               })}
             </div>
-            <DataTable columns={["Medida", "A", "B", "Diferença B − A"]}>
+            <DataTable
+              label="Comparação de medidas"
+              columns={["Medida", "A", "B", "Diferença B − A"]}
+            >
               {result.measurements.map((m) => (
                 <tr key={m.key}>
                   <td>

@@ -50,8 +50,9 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-summary:focus-visible {
-  outline: 3px solid var(--brand-teal);
+summary:focus-visible,
+.table-wrap:focus-visible {
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .secondary {
@@ -300,6 +301,12 @@ small,
 .section-heading h2 {
   margin: 0;
 }
+/* Título da tela dentro de um painel, sem cabeçalho acima. */
+.section-heading h1 {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  line-height: inherit;
+}
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -503,6 +510,7 @@ textarea {
 .form-footer span {
   font-size: 13px;
 }
+.form-panel h1,
 .form-panel h2 {
   margin-bottom: 22px;
 }
@@ -658,7 +666,8 @@ textarea {
   padding: 24px;
   font-size: 14px;
 }
-.camera-empty h3 {
+.camera-empty h2 {
+  letter-spacing: normal;
   color: var(--brand-white);
   font-size: 21px;
   margin: 24px 0 12px;
@@ -711,7 +720,7 @@ textarea {
   overflow: hidden;
 }
 .upload:focus-within {
-  outline: 3px solid var(--brand-teal);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .fps-label {
@@ -727,7 +736,10 @@ textarea {
 .capture-main > .error {
   margin: 16px;
 }
-.capture-guide h3 {
+.capture-guide h2 {
+  font-size: 17px;
+  letter-spacing: normal;
+  margin-bottom: 12px;
   margin-top: 20px;
 }
 .check-list {
@@ -927,7 +939,7 @@ textarea {
 .login-intro .eyebrow {
   color: var(--brand-mint);
 }
-.login-intro h1 {
+.login-intro .login-slogan {
   font-size: clamp(30px, 3.4vw, 49px);
   line-height: 1.2;
   letter-spacing: -1.8px;
@@ -954,7 +966,7 @@ textarea {
   max-width: 390px;
   width: 100%;
 }
-.login-form h2 {
+.login-form h1 {
   font-size: 28px;
   letter-spacing: -0.7px;
   margin-bottom: 12px;
@@ -997,7 +1009,7 @@ textarea {
 [data-theme="dark"]
   button:not(.secondary):not(.ghost):not(.text-button):not(.icon-button):not(
     .patient-link
-  ):not(.theme-toggle),
+  ):not(.theme-toggle):not(.selected),
 [data-theme="dark"] a.button:not(.secondary) {
   color: var(--brand-navy);
 }
@@ -1184,7 +1196,7 @@ textarea {
   .camera-empty {
     padding: 16px;
   }
-  .camera-empty h3 {
+  .camera-empty h2 {
     font-size: 18px;
   }
   .camera-empty p {

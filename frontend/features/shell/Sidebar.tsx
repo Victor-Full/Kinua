@@ -38,7 +38,7 @@ export default function Sidebar({
     if (pending) event.preventDefault();
   };
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" aria-label="Menu">
       <Link
         className="brand"
         href={routes.home}
