@@ -15,6 +15,12 @@ class Login(StrictModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class PatientSearch(StrictModel):
+    q: str = Field(default="", max_length=160)
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=50, ge=1, le=100)
+
+
 class PatientInput(StrictModel):
     name: str = Field(min_length=2, max_length=160)
     birth_date: date

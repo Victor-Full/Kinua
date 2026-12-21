@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { ArrowUpRight, ClipboardList } from "lucide-react";
 import { kinua } from "@/engines/api/endpoints";
-import type { Patient } from "@/engines/api/types";
+import PatientSelect from "@/features/patients/PatientSelect";
+import { usePatientChoice } from "@/features/patients/usePatientChoice";
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { queries } from "@/shared/api/queries";
@@ -13,18 +14,14 @@ import { ErrorMessage } from "@/shared/ui/feedback";
 import { SelectField } from "@/shared/ui/Field";
 
 export default function ProtocolCatalog({
-  patients,
   patientId,
   onOpen,
 }: {
-  patients: Patient[];
   patientId?: string;
   onOpen: (id: string) => void;
 }) {
-  const [category, setCategory] = useState(""),
-    [selectedPatient, setPatient] = useState(
-      patientId || patients[0]?.id || "",
-    );
+  const [category, setCategory] = useState("");
+  const choice = usePatientChoice(patientId);
   const { data: catalog, error: catalogError } = useApiQuery(
     queries.protocols(),
   );
@@ -32,7 +29,7 @@ export default function ProtocolCatalog({
     queries.pendingProtocols(),
   );
   const start = useApiMutation((versionId: string) =>
-    kinua.startProtocol(selectedPatient, versionId),
+    kinua.startProtocol(choice.selected, versionId),
   );
   const error = start.error || catalogError || pendingError;
   return (
@@ -46,18 +43,7 @@ export default function ProtocolCatalog({
         </p>
         <ErrorMessage message={error} />
         <div className="form-grid">
-          <SelectField
-            label="Paciente do protocolo"
-            value={selectedPatient}
-            onChange={(e) => setPatient(e.target.value)}
-          >
-            <option value="">Selecione</option>
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </SelectField>
+          <PatientSelect label="Paciente do protocolo" choice={choice} />
           <SelectField
             label="Categoria"
             value={category}
@@ -87,7 +73,7 @@ export default function ProtocolCatalog({
                   disponíveis nesta rodada.
                 </p>
                 <Button
-                  disabled={start.busy || !selectedPatient}
+                  disabled={start.busy || !choice.selected}
                   onClick={() =>
                     start.run(v.id, (r) => onOpen(r.assessment_id))
                   }
@@ -97,7 +83,7 @@ export default function ProtocolCatalog({
               </article>
             ))}
         </div>
-        {!patients.length && (
+        {choice.none && (
           <p className="info-box">
             Cadastre um paciente para iniciar um protocolo.
           </p>
@@ -111,9 +97,7 @@ export default function ProtocolCatalog({
           >
             {pending.map((p) => (
               <tr key={p.assessment.id}>
-                <td>
-                  {patients.find((x) => x.id === p.assessment.patient_id)?.name}
-                </td>
+                <td>{p.patient_name}</td>
                 <td>
                   {p.name} · {p.version}
                 </td>

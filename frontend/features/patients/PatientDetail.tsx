@@ -12,7 +12,7 @@ import { useNavigate } from "@/shared/providers/UnsavedChanges";
 import { routes } from "@/shared/routes";
 import { Button } from "@/shared/ui/Button";
 import { Loading, LoadError } from "@/shared/ui/feedback";
-import { PatientLoaded } from "./PatientsLoaded";
+import { PatientLoaded } from "./PatientLoaded";
 import { patientsDescription } from "./texts";
 
 export default function PatientDetail({ id }: { id: string }) {
@@ -70,7 +70,11 @@ function Record({ patient }: { patient: Patient }) {
         <h2>Histórico de avaliações</h2>
         <LoadError message={error} onRetry={reload} />
         {history ? (
-          <AssessmentTable list={history} patients={[patient]} onOpen={open} />
+          <AssessmentTable
+            list={history}
+            patientName={patient.name}
+            onOpen={open}
+          />
         ) : (
           !error && <Loading>Carregando histórico…</Loading>
         )}

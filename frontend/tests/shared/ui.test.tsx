@@ -21,6 +21,7 @@ import {
   LoadError,
   ProgressBar,
 } from "@/shared/ui/feedback";
+import { Pagination } from "@/shared/ui/Pagination";
 import {
   CheckboxField,
   FileButton,
@@ -255,4 +256,34 @@ it("tela quebrada oferece recarregar ou voltar ao início", () => {
   expect(reload).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "Ir para o início" }));
   expect(assign).toHaveBeenCalledWith("/");
+});
+
+describe("Pagination", () => {
+  const show = (offset: number, total: number, onMove = vi.fn()) => {
+    render(
+      <Pagination offset={offset} size={50} total={total} onMove={onMove} />,
+    );
+    return onMove;
+  };
+  const button = (name: string) =>
+    screen.getByRole<HTMLButtonElement>("button", { name });
+
+  it("some quando tudo cabe em uma página", () => {
+    show(0, 50);
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+  it("diz onde a pessoa está e avança", () => {
+    const onMove = show(0, 1234);
+    expect(screen.getByRole("status").textContent).toBe("1–50 de 1.234");
+    expect(button("Anteriores").disabled).toBe(true);
+    fireEvent.click(button("Próximos"));
+    expect(onMove).toHaveBeenCalledWith(50);
+  });
+  it("para na última página", () => {
+    const onMove = show(100, 120);
+    expect(screen.getByRole("status").textContent).toBe("101–120 de 120");
+    expect(button("Próximos").disabled).toBe(true);
+    fireEvent.click(button("Anteriores"));
+    expect(onMove).toHaveBeenCalledWith(50);
+  });
 });

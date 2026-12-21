@@ -6,17 +6,18 @@ import {
   assessmentStatusLabels,
 } from "@/engines/domain/labels";
 import { formatDate } from "@/engines/domain/formatters";
-import type { Patient, AssessmentSummary } from "@/engines/api/types";
+import type { AssessmentSummary } from "@/engines/api/types";
 import { Button } from "@/shared/ui/Button";
 import { DataTable } from "@/shared/ui/DataTable";
 import { Badge } from "@/shared/ui/feedback";
 export default function AssessmentTable({
   list,
-  patients,
+  patientName,
   onOpen,
 }: {
-  list: AssessmentSummary[];
-  patients: Patient[];
+  list: (AssessmentSummary & { patient_name?: string })[];
+  /** Quando a lista inteira é de um paciente só. */
+  patientName?: string;
   onOpen: (id: string) => void;
 }) {
   if (!list.length)
@@ -28,9 +29,7 @@ export default function AssessmentTable({
       {list.map((a) => (
         <tr key={a.id}>
           <td>
-            <strong>
-              {patients.find((p) => p.id === a.patient_id)?.name || "Paciente"}
-            </strong>
+            <strong>{a.patient_name ?? patientName ?? "Paciente"}</strong>
             <small>{assessmentKindLabels[a.kind]}</small>
           </td>
           <td>{formatDate(a.created_at)}</td>

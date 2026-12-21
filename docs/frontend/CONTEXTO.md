@@ -41,7 +41,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 **Fase 3 — segurança, desempenho, acessibilidade e navegadores**
 
-- [x] 3.1 Segurança do navegador e falhas (branch `fase-3/seguranca`):
+- [x] 3.1 Segurança do navegador e falhas (PR #17, na `main`):
   - `proxy.ts` + `engines/security/csp.ts`: cada página sai com um nonce novo e só roda script
     deste servidor. Por isso as páginas são montadas a cada pedido (`connection()` no layout raiz).
     Tela nova não pode usar script embutido nem recurso de outro site.
@@ -53,7 +53,18 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
     não leva dados; cada aba pergunta ao servidor quem está conectado. Troca de pessoa recomeça
     as telas do zero (`key` em `SessionGate`).
   - `shared/ui/ErrorScreen.tsx` + `error.tsx`: tela que quebra mantém o menu e oferece recarregar.
-- [ ] 3.2 Desempenho: cache do modelo e do WASM, carregamento sob demanda, listas longas.
+- [x] 3.2 Desempenho e listas longas (branch `fase-3/desempenho`):
+  - A lista de pacientes cortava em 500: quem passava disso sumia das telas. Agora
+    `POST /patients/search` devolve páginas de 50 com o total (POST para o nome não ir à URL) e
+    `GET /patients/{id}` busca um só. Nenhuma tela carrega todos os pacientes.
+  - `features/patients/`: `usePatientPage` (lista), `usePatientChoice` + `PatientSelect`
+    (formulários; o filtro aparece quando há mais de 50). `shared/ui/Pagination.tsx`.
+  - `/dashboard` e `/protocols/pending` já trazem `patient_name`.
+  - `engines/media/detector.ts`: ao abrir a captura, baixa os arquivos do detector (~9 MB na
+    rede) para o cache. O detector em `vision/` não mudou.
+  - Os arquivos do detector são reconferidos a cada uso (`max-age=0` com ETag) de propósito: cache
+    longo poderia misturar modelo antigo com a versão registrada no laudo.
+  - JS inicial já vem dividido por rota (~197 KB; ~2 KB por tela seguinte): nada a adiar.
 - [ ] 3.3 Acessibilidade: contraste e rótulos do menu (axe sem violações sérias).
 - [ ] 3.4 Firefox, Safari (WebKit), celular e iPad nos testes; Lighthouse no CI.
 
@@ -163,14 +174,14 @@ Regras do cache que não podem ser perdidas:
 - As rotas do FastAPI não declaram o formato da resposta (nenhum `response_model`). Por isso as
   respostas são descritas à mão em `schemas.ts`. Declarar no backend e gerar também essa parte.
 
-- Não existe `GET /patients/{id}`: a tela do paciente procura na lista, que vem limitada a 500.
-  Criar a rota junto com a paginação.
+- `GET /patients` (lista cortada em 500) não é mais usada pelo front; só pelos testes. Remover.
+- A busca de pacientes diferencia acentos ("joao" não acha "João"). Resolver com `unaccent`.
 
 - `/docs` e `/openapi.json` do FastAPI ficam abertos em produção. Desligar fora do desenvolvimento.
 
 ## Próximos passos
 
-- Fase 3.2 a 3.4 (acima). Depois, Fase 4 (fechamento) e backend.
+- Fase 3.3 e 3.4 (acima). Depois, Fase 4 (fechamento) e backend.
 
 ## Como rodar
 
@@ -194,3 +205,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 2.2 | `components/` virou `features/`; Resultados (452 linhas) e Protocolo (449) divididos em peças de até 148; salvamento automático virou motor testado; 164 testes unitários, 25/25 E2E; avisos do ESLint de 11 para 3; aparência conferida em 80 imagens |
 | 21/12/2026 | Fase 2.3 | Plataforma com URLs e área própria; `PlatformAdmin` (640), `VideoCapture` (424) e `Capture` (360) divididos; maior tela com 218 linhas; 191 testes unitários, 26/26 E2E; ESLint com zero avisos; aparência conferida em 88 imagens. Fecha a Fase 2 |
 | 21/12/2026 | Fase 3.1 | Política de conteúdo com nonce, sessão sincronizada entre abas e telas de erro; 204 testes unitários, 219 do backend, 32 cenários E2E (6 novos de segurança); aparência conferida em 88 imagens; JS inicial ~197 KB |
+| 21/12/2026 | Fase 3.2 | Pacientes em páginas com busca no servidor, sem o corte de 500; detector pré-carregado (0 byte baixado ao abrir a câmera, antes 9 MB); 212 testes unitários, 226 do backend, 33 cenários E2E; aparência conferida em 88 imagens |

@@ -87,8 +87,26 @@ describe("conferência da resposta", () => {
 describe("operações", () => {
   it("lê e confere listas", async () => {
     answer([patient]);
-    expect(await kinua.patients()).toEqual([patient]);
-    expect(sent()).toMatchObject({ url: "/api/patients", method: "GET" });
+    expect(await kinua.patientAssessments("p1").catch(() => "recusada")).toBe(
+      "recusada",
+    );
+    expect(sent()).toMatchObject({
+      url: "/api/patients/p1/assessments",
+      method: "GET",
+    });
+  });
+
+  it("a busca de pacientes não leva o nome na URL", async () => {
+    answer({ items: [patient], total: 1 });
+    const body = { q: "Maria", offset: 0, limit: 50 };
+    expect(await kinua.searchPatients(body)).toEqual({
+      items: [patient],
+      total: 1,
+    });
+    expect(sent()).toMatchObject({
+      url: "/api/patients/search",
+      method: "POST",
+    });
   });
 
   it("não confunde avaliação resumida com avaliação aberta", async () => {

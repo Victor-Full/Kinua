@@ -484,7 +484,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/patients/{patient_id}": {
+  "/patients/search": {
     parameters: {
       query?: never;
       header?: never;
@@ -492,6 +492,24 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
+    put?: never;
+    /** Search Patients */
+    post: operations["search_patients_patients_search_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/patients/{patient_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Patient */
+    get: operations["get_patient_patients__patient_id__get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1033,6 +1051,24 @@ export interface components {
       sport?: string;
       /** Weight Kg */
       weight_kg?: number | null;
+    };
+    /** PatientSearch */
+    PatientSearch: {
+      /**
+       * Limit
+       * @default 50
+       */
+      limit?: number;
+      /**
+       * Offset
+       * @default 0
+       */
+      offset?: number;
+      /**
+       * Q
+       * @default
+       */
+      q?: string;
     };
     /** PatientUpdate */
     PatientUpdate: {
@@ -2221,6 +2257,70 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  search_patients_patients_search_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PatientSearch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_patient_patients__patient_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        patient_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
         headers: {
           [name: string]: unknown;
         };

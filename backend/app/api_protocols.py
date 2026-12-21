@@ -450,6 +450,7 @@ def pending(user: m.User = Depends(current_user), db: Session = Depends(get_db))
     return [
         {
             "assessment": row(a),
+            "patient_name": patient_name,
             "name": r.snapshot["name"],
             "version": r.snapshot["version"],
             "completed_steps": db.scalar(
@@ -462,9 +463,10 @@ def pending(user: m.User = Depends(current_user), db: Session = Depends(get_db))
             ),
             "total_steps": len(r.snapshot["steps"]),
         }
-        for r, a in db.execute(
-            select(m.AssessmentProtocol, m.Assessment)
+        for r, a, patient_name in db.execute(
+            select(m.AssessmentProtocol, m.Assessment, m.Patient.name)
             .join(m.Assessment, m.Assessment.id == m.AssessmentProtocol.assessment_id)
+            .join(m.Patient, m.Patient.id == m.Assessment.patient_id)
             .where(
                 m.Assessment.clinic_id == user.clinic_id,
                 m.Assessment.status != "completed",

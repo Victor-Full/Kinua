@@ -42,9 +42,7 @@ function OpenAssessment({ assessment }: { assessment: Assessment }) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const { pending } = useUnsavedChanges();
-  const patient = useApiQuery(queries.patients()).data?.find(
-    (p) => p.id === assessment.patient_id,
-  );
+  const { data: patient } = useApiQuery(queries.patient(assessment.patient_id));
   const completed = assessment.status === "completed";
   const [tab, setTab] = useState<"capture" | "results">(
     assessment.analyses.length ? "results" : "capture",
