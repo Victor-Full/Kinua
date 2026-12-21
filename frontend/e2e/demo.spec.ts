@@ -104,14 +104,13 @@ test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and
   await demo
     .getByLabel("Data de nascimento", { exact: true })
     .fill("1990-01-01");
-  const confirmation = demo.waitForEvent("dialog");
-  const submission = demo
+  await demo
     .getByRole("button", { name: "Cadastrar paciente", exact: true })
     .click();
-  const dialog = await confirmation;
-  expect(dialog.message()).toContain("Não insira dados reais");
-  await dialog.dismiss();
-  await submission;
+  const question = demo.getByRole("alertdialog");
+  await expect(question).toContainText("Não insira dados reais");
+  await demo.keyboard.press("Escape");
+  await expect(question).toBeHidden();
   const patients = await (await demo.request.get("/api/patients")).json();
   expect(patients).toHaveLength(3);
   const history = await (

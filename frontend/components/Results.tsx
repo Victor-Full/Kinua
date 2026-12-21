@@ -21,6 +21,9 @@ import { drawSkeleton } from "@/vision/draw";
 import MotionTimeline from "./MotionTimeline";
 import BodyMap from "./BodyMap";
 import { ROMSummary } from "./ROM";
+import { Button } from "@/shared/ui/Button";
+import { Badge, ErrorMessage, ProgressBar } from "@/shared/ui/feedback";
+import { SelectField, TextAreaField } from "@/shared/ui/Field";
 const stateNames: Record<string, string> = {
   needs_review: "A revisar",
   professional_confirmed: "Confirmado",
@@ -47,22 +50,21 @@ function FindingReview({
     <details className="finding">
       <summary>
         <span>{finding.description.split(":")[0]}</span>
-        <span
-          className={
-            "badge " +
-            (finding.state === "professional_confirmed" ? "positive" : "")
+        <Badge
+          tone={
+            finding.state === "professional_confirmed" ? "positive" : undefined
           }
         >
           {stateNames[finding.state]}
-        </span>
+        </Badge>
       </summary>
       <div className="finding-body">
         <p>{finding.description}</p>
         {onLocate && (
-          <button className="secondary" onClick={onLocate}>
+          <Button variant="secondary" onClick={onLocate}>
             Ver instante do extremo observado (
             {((finding.explanation.timestamp_ms || 0) / 1000).toFixed(2)} s)
-          </button>
+          </Button>
         )}
         <p className="muted">{finding.explanation.reason}</p>
         <p>
@@ -70,38 +72,38 @@ function FindingReview({
           <strong>{formatPercent(finding.confidence)}</strong>. Não representa
           probabilidade clínica.
         </p>
-        <label>
-          Observação do fisioterapeuta
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={10000}
-            disabled={disabled}
-          />
-        </label>
+        <TextAreaField
+          label="Observação do fisioterapeuta"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={10000}
+          disabled={disabled}
+        />
         <div className="button-row">
-          <button
+          <Button
             disabled={busy || disabled}
             onClick={() => review("professional_confirmed")}
           >
             <Check size={16} />
             Confirmar medida
-          </button>
-          <button
-            className="secondary"
+          </Button>
+          <Button
+            variant="secondary"
+
             disabled={busy || disabled}
             onClick={() => review("professional_rejected")}
           >
             <X size={16} />
             Descartar
-          </button>
-          <button
-            className="ghost"
+          </Button>
+          <Button
+            variant="ghost"
+
             disabled={busy || disabled}
             onClick={() => review("needs_review")}
           >
             Reabrir revisão
-          </button>
+          </Button>
         </div>
         {finding.reviews.map((r, i) => (
           <p key={i} className="small muted">
@@ -109,11 +111,7 @@ function FindingReview({
             {r.note && "· " + r.note}
           </p>
         ))}
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
+        <ErrorMessage message={error} />
       </div>
     </details>
   );
@@ -225,33 +223,31 @@ export default function Results({
           <span className="eyebrow">MEDIÇÃO OBJETIVA</span>
           <h2>Resultados da avaliação</h2>
         </div>
-        <button className="secondary" onClick={report} disabled={busy}>
+        <Button variant="secondary" onClick={report} disabled={busy}>
           <FileDown size={17} />
           Baixar relatório PDF
-        </button>
+        </Button>
       </div>
       <div className="result-selector">
-        <label>
-          Captura
-          <select
-            value={selected}
-            onChange={(e) => {
-              setSelected(Number(e.target.value));
-              setFrame(0);
-              setRegion("");
-            }}
-          >
-            {assessment.analyses.map((a, i) => (
-              <option key={a.id} value={i}>
-                {i + 1} ·{" "}
-                {a.media.view
-                  .replace("lateral_right", "Lateral direita")
-                  .replace("lateral_left", "Lateral esquerda")}{" "}
-                · {formatTime(a.created_at)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Captura"
+          value={selected}
+          onChange={(e) => {
+            setSelected(Number(e.target.value));
+            setFrame(0);
+            setRegion("");
+          }}
+        >
+          {assessment.analyses.map((a, i) => (
+            <option key={a.id} value={i}>
+              {i + 1} ·{" "}
+              {a.media.view
+                .replace("lateral_right", "Lateral direita")
+                .replace("lateral_left", "Lateral esquerda")}{" "}
+              · {formatTime(a.created_at)}
+            </option>
+          ))}
+        </SelectField>
         <span className="muted">
           Valores preservados com as versões originais dos motores.
         </span>
@@ -288,9 +284,10 @@ export default function Results({
               <span>%</span>
             </div>
             <p>Visibilidade média dos landmarks disponíveis</p>
-            <div className="progress">
-              <span style={{ width: analysis.quality.coverage * 100 + "%" }} />
-            </div>
+            <ProgressBar
+              value={analysis.quality.coverage}
+              label="Cobertura corporal"
+            />
             <p className="small muted">
               Cobertura corporal: {formatPercent(analysis.quality.coverage)}.
               Não é uma estimativa de acurácia clínica.
@@ -365,10 +362,10 @@ export default function Results({
             <span className="eyebrow">JULGAMENTO PROFISSIONAL</span>
             <h2>Registros para revisão</h2>
           </div>
-          <span className="badge">
+          <Badge>
             {analysis.findings.filter((f) => f.state === "needs_review").length}{" "}
             a revisar
-          </span>
+          </Badge>
         </div>
         <p className="muted">
           Confirme a qualidade da medida ou descarte o registro. A confirmação
@@ -405,44 +402,37 @@ export default function Results({
       </section>
       <section className="panel form-panel">
         <h2>Interpretação do fisioterapeuta</h2>
-        <label>
-          Observações
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            disabled={done}
-            maxLength={20000}
-          />
-        </label>
-        <label>
-          Conclusão profissional
-          <textarea
-            value={conclusion}
-            onChange={(e) => setConclusion(e.target.value)}
-            disabled={done}
-            maxLength={20000}
-          />
-        </label>
+        <TextAreaField
+          label="Observações"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          disabled={done}
+          maxLength={20000}
+        />
+        <TextAreaField
+          label="Conclusão profissional"
+          value={conclusion}
+          onChange={(e) => setConclusion(e.target.value)}
+          disabled={done}
+          maxLength={20000}
+        />
         <div className="button-row">
-          <button disabled={busy || done} onClick={() => save(false)}>
+          <Button disabled={busy || done} onClick={() => save(false)}>
             Salvar observações
-          </button>
-          <button
-            className="secondary"
+          </Button>
+          <Button
+            variant="secondary"
+
             disabled={busy || done}
             onClick={() => save(true)}
           >
             Concluir avaliação
-          </button>
+          </Button>
         </div>
         <p role="status" className="success">
           {message}
         </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <ErrorMessage message={error} />
       </section>
       <details className="panel technical">
         <summary>Limitações e rastreabilidade</summary>

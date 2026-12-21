@@ -1,11 +1,14 @@
 "use client";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
-import KinuaLogo from "./brand/KinuaLogo";
-import MovementArt from "./brand/MovementArt";
+import KinuaLogo from "@/shared/brand/KinuaLogo";
+import MovementArt from "@/shared/brand/MovementArt";
 import { kinua } from "@/engines/api/endpoints";
 import { formText } from "@/engines/domain/form";
 import type { LoginInput, User } from "@/engines/api/types";
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
+import { Button } from "@/shared/ui/Button";
+import { ErrorMessage } from "@/shared/ui/feedback";
+import { TextField } from "@/shared/ui/Field";
 export default function Login({ onLogin }: { onLogin: (u: User) => void }) {
   const login = useApiMutation(async (body: LoginInput) => {
     await kinua.login(body);
@@ -54,34 +57,26 @@ export default function Login({ onLogin }: { onLogin: (u: User) => void }) {
           <h2>Bem-vindo à KINUA</h2>
           <p className="muted">Entre com sua conta para continuar.</p>
           <form onSubmit={submit}>
-            <label>
-              E-mail
-              <input
-                name="email"
-                type="email"
-                required
-                autoComplete="username"
-                placeholder="seu@email.com"
-              />
-            </label>
-            <label>
-              Senha
-              <input
-                name="password"
-                type="password"
-                required
-                autoComplete="current-password"
-              />
-            </label>
-            {login.error && (
-              <p className="error" role="alert">
-                {login.error}
-              </p>
-            )}
-            <button className="full" disabled={login.busy}>
+            <TextField
+              label="E-mail"
+              name="email"
+              type="email"
+              required
+              autoComplete="username"
+              placeholder="seu@email.com"
+            />
+            <TextField
+              label="Senha"
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+            />
+            <ErrorMessage message={login.error} />
+            <Button fullWidth type="submit" disabled={login.busy}>
               {login.busy ? "Entrando…" : "Entrar na plataforma"}
               <ArrowUpRight size={17} />
-            </button>
+            </Button>
           </form>
           <p className="login-help">
             <ShieldCheck size={18} />

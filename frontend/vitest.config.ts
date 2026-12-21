@@ -8,7 +8,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["engines/**/*.ts", "shared/**/*.{ts,tsx}"],
-      exclude: ["**/*.gen.ts"],
+      exclude: ["**/*.gen.ts", "shared/brand/**"],
       reporter: ["text"],
       thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
     },

@@ -14,6 +14,9 @@ import type {
 import { useApiAction } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { queries } from "@/shared/api/queries";
+import { Button } from "@/shared/ui/Button";
+import { ErrorMessage, ProgressBar } from "@/shared/ui/feedback";
+import { SelectField, TextAreaField } from "@/shared/ui/Field";
 
 export default function ProtocolWorkspace({
   assessment,
@@ -115,19 +118,21 @@ export default function ProtocolWorkspace({
             {count} de {run.steps.length} etapas concluídas ou justificadas
           </p>
         </div>
-        <button className="secondary" disabled={busy} onClick={report}>
+        <Button variant="secondary" disabled={busy} onClick={report}>
           Baixar relatório do protocolo
-        </button>
+        </Button>
       </div>
-      <div className="progress">
-        <span style={{ width: (count / run.steps.length) * 100 + "%" }} />
-      </div>
+      <ProgressBar
+        value={count / run.steps.length}
+        label="Progresso do protocolo"
+      />
       <div className="protocol-workspace">
         <nav className="panel protocol-steps" aria-label="Etapas do protocolo">
           {run.steps.map((s, i) => (
-            <button
+            <Button
+              variant={index === i ? "selected" : "ghost"}
               key={s.id}
-              className={index === i ? "selected" : "ghost"}
+
               aria-current={index === i ? "step" : undefined}
               onClick={() => move(i)}
             >
@@ -143,7 +148,7 @@ export default function ProtocolWorkspace({
                     ? "–"
                     : ""}
               </span>
-            </button>
+            </Button>
           ))}
         </nav>
         <StepEditor
@@ -162,43 +167,38 @@ export default function ProtocolWorkspace({
         />
       </div>
       <div className="button-row">
-        <button
-          className="secondary"
+        <Button
+          variant="secondary"
+
           disabled={index === 0}
           onClick={() => move(index - 1)}
         >
           Etapa anterior
-        </button>
-        <button
+        </Button>
+        <Button
           disabled={index === run.steps.length - 1}
           onClick={() => move(index + 1)}
         >
           Próxima etapa
-        </button>
+        </Button>
       </div>
       <section className="panel protocol-conclusion">
         <h3>Conclusão do roteiro</h3>
-        <label>
-          Conclusão do protocolo
-          <textarea
-            value={conclusion}
-            onChange={(e) => setConclusion(e.target.value)}
-            disabled={done}
-            maxLength={20000}
-          />
-        </label>
-        <button onClick={finish} disabled={done || busy || !conclusion}>
+        <TextAreaField
+          label="Conclusão do protocolo"
+          value={conclusion}
+          onChange={(e) => setConclusion(e.target.value)}
+          disabled={done}
+          maxLength={20000}
+        />
+        <Button onClick={finish} disabled={done || busy || !conclusion}>
           {done ? "Protocolo concluído" : "Concluir protocolo"}
-        </button>
+        </Button>
         <p className="small muted">
           A conclusão exige todas as etapas concluídas ou justificadas e a
           revisão das capturas vinculadas.
         </p>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
+        <ErrorMessage message={error} />
       </section>
     </>
   );
@@ -335,114 +335,105 @@ function StepEditor({
                   ? "Concluída"
                   : "Aguardando análise ou revisão"}
               </p>
-              <button
-                className="secondary"
+              <Button
+                variant="secondary"
+
                 disabled={busy}
                 onClick={async () => {
                   if (await save()) onOpen(step.child_assessment_id!);
                 }}
               >
                 Abrir captura e resultados
-              </button>
+              </Button>
             </>
           ) : (
             <>
               <div className="form-grid">
                 {step.definition.kind === "rom" && (
-                  <label>
-                    Movimento ROM
-                    <select
-                      disabled={done || busy}
-                      value={movement}
-                      onChange={(e) => setMovement(e.target.value)}
-                    >
-                      {movements.data
-                        ?.filter((m) =>
-                          step.definition.movements?.includes(m.movement),
-                        )
-                        .map((m) => (
-                          <option key={m.movement} value={m.movement}>
-                            {m.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                )}
-                <label>
-                  Lado da captura
-                  <select
+                  <SelectField
+                    label="Movimento ROM"
                     disabled={done || busy}
-                    value={side}
-                    onChange={(e) => setSide(e.target.value as typeof side)}
+                    value={movement}
+                    onChange={(e) => setMovement(e.target.value)}
                   >
-                    {Object.entries(sideLabels).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    {movements.data
+                      ?.filter((m) =>
+                        step.definition.movements?.includes(m.movement),
+                      )
+                      .map((m) => (
+                        <option key={m.movement} value={m.movement}>
+                          {m.name}
+                        </option>
+                      ))}
+                  </SelectField>
+                )}
+                <SelectField
+                  label="Lado da captura"
+                  disabled={done || busy}
+                  value={side}
+                  onChange={(e) => setSide(e.target.value as typeof side)}
+                >
+                  {Object.entries(sideLabels).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </SelectField>
               </div>
-              <button disabled={done || busy} onClick={capture}>
+              <Button disabled={done || busy} onClick={capture}>
                 Iniciar captura da etapa
-              </button>
+              </Button>
             </>
           )}
         </div>
       )}
-      <label>
-        Estado da etapa
-        <select
-          value={state}
-          disabled={done || busy}
-          onChange={(e) => setState(e.target.value as typeof state)}
-        >
-          <option value="not_started">Não iniciada</option>
-          {step.definition.available && (
-            <>
-              <option value="in_progress">Em andamento</option>
-              <option value="completed">Concluída</option>
-            </>
-          )}
-          {step.definition.optional && (
-            <option value="skipped">Ignorada com justificativa</option>
-          )}
-        </select>
-      </label>
-      <label>
-        Resultado da etapa
-        <textarea
-          value={result}
-          onChange={(e) => setResult(e.target.value)}
-          disabled={done || !step.definition.available}
-          maxLength={20000}
-        />
-      </label>
-      <label>
-        Observação / justificativa
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          disabled={done}
-          maxLength={10000}
-        />
-      </label>
+      <SelectField
+        label="Estado da etapa"
+        value={state}
+        disabled={done || busy}
+        onChange={(e) => setState(e.target.value as typeof state)}
+      >
+        <option value="not_started">Não iniciada</option>
+        {step.definition.available && (
+          <>
+            <option value="in_progress">Em andamento</option>
+            <option value="completed">Concluída</option>
+          </>
+        )}
+        {step.definition.optional && (
+          <option value="skipped">Ignorada com justificativa</option>
+        )}
+      </SelectField>
+      <TextAreaField
+        label="Resultado da etapa"
+        value={result}
+        onChange={(e) => setResult(e.target.value)}
+        disabled={done || !step.definition.available}
+        maxLength={20000}
+      />
+      <TextAreaField
+        label="Observação / justificativa"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        disabled={done}
+        maxLength={10000}
+      />
       <div className="button-row">
-        <button disabled={done || busy} onClick={() => save()}>
+        <Button disabled={done || busy} onClick={() => save()}>
           Salvar etapa
-        </button>
+        </Button>
         <span className="small muted" role="status">
           {busy ? "Salvando…" : message || "Etapa carregada"}
         </span>
       </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}{" "}
-          <button className="text-button" onClick={() => save()}>
+      <ErrorMessage
+        message={error}
+        action={
+          <Button variant="text" onClick={() => save()}>
             Tentar salvar novamente
-          </button>
-        </p>
-      )}
+          </Button>
+        }
+      />
       {step.started_at && (
         <p className="small muted">
           Iniciada em {formatDateTime(step.started_at)}

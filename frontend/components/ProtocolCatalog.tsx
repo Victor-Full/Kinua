@@ -6,7 +6,11 @@ import type { Patient } from "@/engines/api/types";
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { queries } from "@/shared/api/queries";
-import EmptyState from "./ui/EmptyState";
+import EmptyState from "@/shared/ui/EmptyState";
+import { Button } from "@/shared/ui/Button";
+import { DataTable } from "@/shared/ui/DataTable";
+import { ErrorMessage } from "@/shared/ui/feedback";
+import { SelectField } from "@/shared/ui/Field";
 
 export default function ProtocolCatalog({
   patients,
@@ -40,40 +44,32 @@ export default function ProtocolCatalog({
           Escolha a finalidade, registre as etapas e retome de onde parou. A
           condução permanece com o profissional.
         </p>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
+        <ErrorMessage message={error} />
         <div className="form-grid">
-          <label>
-            Paciente do protocolo
-            <select
-              value={selectedPatient}
-              onChange={(e) => setPatient(e.target.value)}
-            >
-              <option value="">Selecione</option>
-              {patients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Categoria
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="">Todas as regiões</option>
-              {catalog?.categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Paciente do protocolo"
+            value={selectedPatient}
+            onChange={(e) => setPatient(e.target.value)}
+          >
+            <option value="">Selecione</option>
+            {patients.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Categoria"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">Todas as regiões</option>
+            {catalog?.categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </SelectField>
         </div>
         {!catalog && !error && <p role="status">Carregando protocolos…</p>}
         <div className="protocol-cards">
@@ -90,14 +86,14 @@ export default function ProtocolCatalog({
                   {v.definition.steps.filter((s) => s.available).length} etapas
                   disponíveis nesta rodada.
                 </p>
-                <button
+                <Button
                   disabled={start.busy || !selectedPatient}
                   onClick={() =>
                     start.run(v.id, (r) => onOpen(r.assessment_id))
                   }
                 >
                   Iniciar protocolo <ArrowUpRight size={15} />
-                </button>
+                </Button>
               </article>
             ))}
         </div>
@@ -110,44 +106,32 @@ export default function ProtocolCatalog({
       <section className="panel">
         <h2>Protocolos em andamento</h2>
         {pending.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Paciente</th>
-                  <th>Protocolo</th>
-                  <th>Progresso</th>
-                  <th>Retomar</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pending.map((p) => (
-                  <tr key={p.assessment.id}>
-                    <td>
-                      {
-                        patients.find((x) => x.id === p.assessment.patient_id)
-                          ?.name
-                      }
-                    </td>
-                    <td>
-                      {p.name} · {p.version}
-                    </td>
-                    <td>
-                      {p.completed_steps}/{p.total_steps}
-                    </td>
-                    <td>
-                      <button
-                        className="text-button"
-                        onClick={() => onOpen(p.assessment.id)}
-                      >
-                        Continuar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={["Paciente", "Protocolo", "Progresso", "Retomar"]}
+          >
+            {pending.map((p) => (
+              <tr key={p.assessment.id}>
+                <td>
+                  {patients.find((x) => x.id === p.assessment.patient_id)?.name}
+                </td>
+                <td>
+                  {p.name} · {p.version}
+                </td>
+                <td>
+                  {p.completed_steps}/{p.total_steps}
+                </td>
+                <td>
+                  <Button
+                    variant="text"
+
+                    onClick={() => onOpen(p.assessment.id)}
+                  >
+                    Continuar
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </DataTable>
         ) : (
           <EmptyState
             title="Nenhum roteiro pendente"

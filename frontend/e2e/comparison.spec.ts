@@ -61,8 +61,11 @@ test("compara duas avaliações do mesmo paciente e baixa a evolução", async (
   await photoAssessment(page);
   await select.click();
 
-  await page.getByLabel("Avaliação A").selectOption({ index: 1 });
-  await page.getByLabel("Avaliação B").selectOption({ index: 2 });
+  // Pelo papel, e não só pelo rótulo: "Avaliação B" também casaria com o botão
+  // "Abrir avaliação b081…" quando o id sorteado começa com a mesma letra.
+  const choose = (name: RegExp) => page.getByRole("combobox", { name });
+  await choose(/^Avaliação A/).selectOption({ index: 1 });
+  await choose(/^Avaliação B/).selectOption({ index: 2 });
   await page.getByRole("button", { name: "Comparar medidas" }).click();
   await expect(
     page.getByRole("columnheader", { name: "Diferença B − A" }),

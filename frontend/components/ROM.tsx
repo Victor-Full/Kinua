@@ -18,7 +18,11 @@ import type {
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { queries } from "@/shared/api/queries";
-import EmptyState from "./ui/EmptyState";
+import EmptyState from "@/shared/ui/EmptyState";
+import { Button } from "@/shared/ui/Button";
+import { DataTable } from "@/shared/ui/DataTable";
+import { ErrorMessage } from "@/shared/ui/feedback";
+import { SelectField } from "@/shared/ui/Field";
 
 export function ROMLauncher({
   patients,
@@ -48,49 +52,43 @@ export function ROMLauncher({
           2D não substitui a avaliação clínica.
         </p>
         <div className="form-grid">
-          <label>
-            Paciente do ROM
-            <select
-              value={patient}
-              onChange={(e) => setPatient(e.target.value)}
-            >
-              <option value="">Selecione</option>
-              {patients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Articulação e movimento
-            <select
-              value={movement}
-              onChange={(e) => {
-                setMovement(e.target.value);
-                setSide("right");
-              }}
-            >
-              {definitions.map((d) => (
-                <option key={d.movement} value={d.movement}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Lado do ROM
-            <select
-              value={side}
-              onChange={(e) => setSide(e.target.value as typeof side)}
-            >
-              <option value="right">Direito</option>
-              <option value="left">Esquerdo</option>
-              {config?.plane === "frontal" && (
-                <option value="bilateral">Ambos, na mesma captura</option>
-              )}
-            </select>
-          </label>
+          <SelectField
+            label="Paciente do ROM"
+            value={patient}
+            onChange={(e) => setPatient(e.target.value)}
+          >
+            <option value="">Selecione</option>
+            {patients.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Articulação e movimento"
+            value={movement}
+            onChange={(e) => {
+              setMovement(e.target.value);
+              setSide("right");
+            }}
+          >
+            {definitions.map((d) => (
+              <option key={d.movement} value={d.movement}>
+                {d.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Lado do ROM"
+            value={side}
+            onChange={(e) => setSide(e.target.value as typeof side)}
+          >
+            <option value="right">Direito</option>
+            <option value="left">Esquerdo</option>
+            {config?.plane === "frontal" && (
+              <option value="bilateral">Ambos, na mesma captura</option>
+            )}
+          </SelectField>
         </div>
         {config && (
           <div className="info-box">
@@ -125,12 +123,8 @@ export function ROMLauncher({
             )}
           </div>
         )}
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <button
+        <ErrorMessage message={error} />
+        <Button
           disabled={start.busy || !patient || !config}
           onClick={() =>
             start.run({ patient_id: patient, movement, side }, (r) =>
@@ -139,7 +133,7 @@ export function ROMLauncher({
           }
         >
           Iniciar avaliação ROM
-        </button>
+        </Button>
         {!patients.length && (
           <p className="muted">Cadastre um paciente para medir ROM.</p>
         )}
@@ -198,12 +192,13 @@ export function ROMSummary({
                   {r.details.valid_samples}/{r.details.total_samples}
                 </dd>
               </dl>
-              <button
-                className="secondary"
+              <Button
+                variant="secondary"
+
                 onClick={() => onSelect(r.details.peak_index)}
               >
                 Ver pico · frame {r.peak_frame_index}
-              </button>
+              </Button>
               {r.details.movement_start_index == null && (
                 <p className="small muted">
                   Início do movimento não identificado com estabilidade
@@ -277,11 +272,7 @@ export function ROMHistory({
     <section className="panel">
       <span className="eyebrow">HISTÓRICO ROM</span>
       <h2>Movimento ao longo do tempo</h2>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+      <ErrorMessage message={error} />
       {!rows.length && !error ? (
         <EmptyState
           title="Ainda sem medidas ROM"
@@ -290,26 +281,25 @@ export function ROMHistory({
       ) : (
         <>
           <div className="form-grid">
-            <label>
-              Movimento no histórico
-              <select
-                value={movement}
-                onChange={(e) => setMovement(e.target.value)}
-              >
-                {definitions.map((d) => (
-                  <option value={d.movement} key={d.movement}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Lado no histórico
-              <select value={side} onChange={(e) => setSide(e.target.value)}>
-                <option value="right">Direito</option>
-                <option value="left">Esquerdo</option>
-              </select>
-            </label>
+            <SelectField
+              label="Movimento no histórico"
+              value={movement}
+              onChange={(e) => setMovement(e.target.value)}
+            >
+              {definitions.map((d) => (
+                <option value={d.movement} key={d.movement}>
+                  {d.name}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              label="Lado no histórico"
+              value={side}
+              onChange={(e) => setSide(e.target.value)}
+            >
+              <option value="right">Direito</option>
+              <option value="left">Esquerdo</option>
+            </SelectField>
           </div>
           {series.length > 0 && (
             <svg
@@ -366,43 +356,33 @@ export function ROMHistory({
             indica melhora clínica. Em extensão, o valor é a flexão residual
             mínima.
           </p>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Pico</th>
-                  <th>Excursão</th>
-                  <th>Revisão</th>
-                  <th>Avaliação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((r) => (
-                  <tr key={r.id}>
-                    <td>{formatDateTime(r.created_at!)}</td>
-                    <td>{formatDegrees(r.peak_value)}</td>
-                    <td>{formatDegrees(r.excursion)}</td>
-                    <td>
-                      {r.review_state === "professional_confirmed"
-                        ? "Confirmado"
-                        : r.review_state === "professional_rejected"
-                          ? "Descartado"
-                          : "A revisar"}
-                    </td>
-                    <td>
-                      <button
-                        className="text-button"
-                        onClick={() => onOpen(r.assessment_id!)}
-                      >
-                        Abrir ROM
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={["Data", "Pico", "Excursão", "Revisão", "Avaliação"]}
+          >
+            {filtered.map((r) => (
+              <tr key={r.id}>
+                <td>{formatDateTime(r.created_at!)}</td>
+                <td>{formatDegrees(r.peak_value)}</td>
+                <td>{formatDegrees(r.excursion)}</td>
+                <td>
+                  {r.review_state === "professional_confirmed"
+                    ? "Confirmado"
+                    : r.review_state === "professional_rejected"
+                      ? "Descartado"
+                      : "A revisar"}
+                </td>
+                <td>
+                  <Button
+                    variant="text"
+
+                    onClick={() => onOpen(r.assessment_id!)}
+                  >
+                    Abrir ROM
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </DataTable>
         </>
       )}
     </section>

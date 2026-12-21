@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { Analysis } from "@/engines/api/types";
 import { drawSkeleton } from "@/vision/draw";
+import { Button } from "@/shared/ui/Button";
+import { SelectField, TextField } from "@/shared/ui/Field";
+import { Badge } from "@/shared/ui/feedback";
 const phases: Record<string, string> = {
   sampled: "Amostra ROM",
   movement_start: "Início do movimento",
@@ -137,11 +140,11 @@ export default function MotionTimeline({
           <h2>Vídeo e medidas sincronizados</h2>
         </div>
         {!analysis.motion?.rom && (
-          <span className="badge">
+          <Badge>
             {analysis.motion?.phase_detection?.cycles.filter((c) => c.complete)
               .length || 0}{" "}
             ciclos completos · experimental
-          </span>
+          </Badge>
         )}
       </div>
       <div className="motion-layout">
@@ -157,16 +160,17 @@ export default function MotionTimeline({
           <canvas ref={overlay} />
         </div>
         <div>
-          <label>
-            Parâmetro
-            <select value={key} onChange={(e) => setKey(e.target.value)}>
-              {measurable.map((m) => (
-                <option key={m.key} value={m.key}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Parâmetro"
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+          >
+            {measurable.map((m) => (
+              <option key={m.key} value={m.key}>
+                {m.label}
+              </option>
+            ))}
+          </SelectField>
           <div className="phase-card">
             <span>
               Frame {frame?.frame_index} ·{" "}
@@ -205,16 +209,14 @@ export default function MotionTimeline({
           <p className="small muted">{analysis.motion?.phase_limitations}</p>
         </div>
       </div>
-      <label>
-        Frame da análise
-        <input
-          type="range"
-          min={0}
-          max={analysis.frames.length - 1}
-          value={selected}
-          onChange={(e) => seek(Number(e.target.value))}
-        />
-      </label>
+      <TextField
+        label="Frame da análise"
+        type="range"
+        min={0}
+        max={analysis.frames.length - 1}
+        value={selected}
+        onChange={(e) => seek(Number(e.target.value))}
+      />
       <div className="chart-legend">
         <span>● {metric?.label}</span>
         {partner && secondary.some((v) => v !== null) && (
@@ -284,14 +286,15 @@ export default function MotionTimeline({
       </svg>
       <div className="button-row">
         {analysis.motion?.phase_detection?.events.map((event, i) => (
-          <button
-            className="secondary"
+          <Button
+            variant="secondary"
+
             key={i}
             onClick={() => seek(event.index)}
           >
             {phases[event.type] || "Início"} ·{" "}
             {(event.timestamp_ms / 1000).toFixed(1)} s
-          </button>
+          </Button>
         ))}
       </div>
     </section>
