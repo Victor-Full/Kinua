@@ -7,7 +7,6 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
   font-size: 16px;
   line-height: 1.55;
 }
@@ -26,12 +25,10 @@ button,
   background: var(--accent);
   color: var(--brand-white);
   border: 1px solid transparent;
-  border-radius: 8px;
   padding: 10px 16px;
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
-  transition: background 0.15s;
 }
 button:hover,
 .button:hover {
@@ -111,17 +108,13 @@ small,
 }
 .eyebrow {
   display: block;
-  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 1.6px;
   color: var(--accent);
   margin-bottom: 10px;
 }
 .panel {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
   padding: 24px;
   margin-bottom: 24px;
 }
@@ -130,12 +123,10 @@ small,
   min-height: 100vh;
 }
 .sidebar {
-  width: 240px;
   position: fixed;
   inset: 0 auto 0 0;
   background: var(--sidebar);
   color: var(--on-sidebar);
-  padding: 30px 20px;
   display: flex;
   flex-direction: column;
 }
@@ -145,7 +136,6 @@ small,
   gap: 8px;
   font-size: 27px;
   font-weight: 700;
-  letter-spacing: -1px;
   color: var(--brand-white);
   text-decoration: none;
 }
@@ -158,14 +148,8 @@ small,
   place-items: center;
   color: var(--brand-mint);
 }
-.brand-dot {
-  color: var(--brand-teal);
-  margin-left: -8px;
-}
 .workspace-label {
-  font-size: 11px;
   letter-spacing: 1.8px;
-  color: var(--on-sidebar);
   margin: 48px 12px 14px;
 }
 .sidebar nav {
@@ -177,17 +161,10 @@ small,
   text-decoration: none;
   justify-content: flex-start;
   background: transparent;
-  color: var(--on-sidebar);
   padding: 12px 14px;
   font-weight: 500;
 }
-.sidebar nav a.active {
-  background: var(--sidebar-active);
-  color: var(--brand-white);
-}
-.sidebar nav a.active svg {
-  color: var(--brand-mint);
-}
+
 .sidebar-bottom {
   margin-top: auto;
 }
@@ -208,7 +185,6 @@ small,
 }
 .theme-toggle {
   background: transparent;
-  color: var(--on-sidebar);
   padding: 20px 8px;
   font-weight: 400;
 }
@@ -246,22 +222,16 @@ small,
   font-size: 12px;
   font-weight: 700;
 }
-.user-block .avatar {
-  background: var(--sidebar-active);
-  color: var(--brand-white);
-}
 .large {
   width: 60px;
   height: 60px;
   font-size: 23px;
 }
 .main-shell {
-  margin-left: 240px;
   flex: 1;
   min-width: 0;
 }
 .topbar {
-  height: 76px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
   display: flex;
@@ -279,8 +249,6 @@ small,
   font-size: 13px;
 }
 .content {
-  padding: 36px 40px;
-  max-width: 1600px;
   margin: auto;
 }
 .page-heading,
@@ -312,14 +280,9 @@ small,
   grid-template-columns: repeat(4, 1fr);
   gap: 18px;
 }
-.stat-card {
-  padding: 22px;
-}
 .stat-card > div {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  align-items: center;
   color: var(--muted);
   font-size: 13px;
 }
@@ -328,10 +291,7 @@ small,
 }
 .stat-card > strong {
   display: block;
-  font-size: 35px;
   letter-spacing: -1px;
-  margin-top: 16px;
-  font-weight: 600;
 }
 .dashboard-grid {
   display: grid;
@@ -356,7 +316,6 @@ table {
 th {
   font-weight: 500;
   color: var(--muted);
-  font-size: 12px;
   white-space: nowrap;
   border-bottom: 1px solid var(--line);
   padding: 12px 12px;
@@ -380,8 +339,6 @@ tr:last-child td {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: var(--bg);
-  color: var(--muted);
   border-radius: 5px;
   padding: 4px 8px;
   font-size: 12px;
@@ -423,7 +380,6 @@ tr:last-child td {
   color: var(--muted);
 }
 .workflow-banner {
-  background: var(--accent-soft);
   border: 1px solid var(--line);
   padding: 30px;
   border-radius: 12px;
@@ -437,7 +393,6 @@ tr:last-child td {
   margin-bottom: 8px;
 }
 .workflow-banner p {
-  color: var(--muted);
   margin: 0;
   font-size: 14px;
 }
@@ -482,7 +437,6 @@ textarea {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 7px;
   padding: 10px 12px;
   font-size: 14px;
   min-height: 42px;
@@ -542,8 +496,6 @@ textarea {
   margin-bottom: 4px;
 }
 .error {
-  color: var(--danger);
-  background: var(--danger-soft);
   border: 1px solid var(--brand-coral);
   border-radius: 8px;
   padding: 12px 16px;
@@ -552,8 +504,6 @@ textarea {
   overflow-wrap: anywhere;
 }
 .warning {
-  background: var(--warning-soft);
-  color: var(--warning);
   border-radius: 6px;
   padding: 10px 12px;
   font-size: 13px;
@@ -630,7 +580,6 @@ textarea {
   opacity: 0.65;
 }
 .camera-stage {
-  background: var(--brand-navy);
   position: relative;
   aspect-ratio: 4/3;
   display: flex;
@@ -797,7 +746,6 @@ textarea {
 }
 .result-image {
   position: relative;
-  background: var(--brand-navy);
   border-radius: 7px;
   overflow: hidden;
 }
@@ -928,25 +876,14 @@ textarea {
   grid-template-columns: 1fr 1fr;
 }
 .login-intro {
-  background: var(--brand-navy);
   color: var(--brand-white);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 50px 60px;
   min-height: 100vh;
 }
-.login-intro .eyebrow {
-  color: var(--brand-mint);
-}
 .login-intro .login-slogan {
-  font-size: clamp(30px, 3.4vw, 49px);
-  line-height: 1.2;
-  letter-spacing: -1.8px;
   margin: 22px 0;
-}
-.login-intro p {
-  color: var(--on-sidebar);
 }
 .login-lines {
   display: flex;
@@ -954,8 +891,6 @@ textarea {
   border-top: 1px solid var(--sidebar-line);
   padding-top: 25px;
   margin-top: 40px;
-  font-size: 13px;
-  color: var(--brand-mint);
 }
 .login-form {
   display: grid;
@@ -967,7 +902,6 @@ textarea {
   width: 100%;
 }
 .login-form h1 {
-  font-size: 28px;
   letter-spacing: -0.7px;
   margin-bottom: 12px;
 }
@@ -1016,22 +950,7 @@ textarea {
 [data-theme="dark"] .sidebar nav a {
   color: var(--brand-white) !important;
 }
-[data-theme="dark"] .workflow-banner {
-  background: var(--accent-soft);
-  border-color: var(--accent-soft);
-}
-[data-theme="dark"] .workflow-banner p {
-  color: var(--ink);
-}
-[data-theme="dark"] input,
-[data-theme="dark"] select,
-[data-theme="dark"] textarea {
-  border-color: var(--muted);
-}
-[data-theme="dark"] .badge {
-  background: var(--line);
-  color: var(--ink);
-}
+
 @media (min-width: 1600px) {
   .content {
     padding-top: 45px;
@@ -1039,15 +958,9 @@ textarea {
 }
 @media (max-width: 1150px) {
   .sidebar {
-    width: 205px;
     padding: 25px 15px;
   }
-  .main-shell {
-    margin-left: 205px;
-  }
-  .content {
-    padding: 28px 24px;
-  }
+
   .topbar {
     padding: 0 24px;
   }
@@ -1057,12 +970,7 @@ textarea {
   .capture-guide {
     padding: 18px;
   }
-  .dashboard-grid {
-    grid-template-columns: 1fr;
-  }
-  .recent-patients {
-    display: none;
-  }
+
   .stat-grid {
     gap: 12px;
   }
@@ -1108,10 +1016,6 @@ textarea {
 }
 @media (max-width: 650px) {
   .sidebar {
-    position: static;
-    width: auto;
-    padding: 15px;
-    flex-direction: row;
     align-items: center;
     justify-content: space-between;
   }
@@ -1127,12 +1031,7 @@ textarea {
     display: none;
   }
   .sidebar nav {
-    flex-direction: row;
     gap: 3px;
-  }
-  .sidebar nav a {
-    font-size: 0;
-    padding: 10px;
   }
   .sidebar nav a svg {
     width: 18px;
@@ -1140,18 +1039,9 @@ textarea {
   .app-shell {
     display: block;
   }
-  .main-shell {
-    margin-left: 0;
-  }
-  .topbar {
-    height: 55px;
-    padding: 0 20px;
-  }
+
   .header-date {
     display: none;
-  }
-  .content {
-    padding: 25px 16px;
   }
   .page-heading {
     flex-direction: column;
@@ -1162,9 +1052,6 @@ textarea {
   }
   .stat-grid {
     gap: 10px;
-  }
-  .stat-card {
-    padding: 15px;
   }
   .stat-card > strong {
     font-size: 30px;
@@ -1228,17 +1115,9 @@ textarea {
   .login-page {
     display: block;
   }
-  .login-intro {
-    min-height: auto;
-    padding: 25px;
-  }
   .login-intro > div:nth-child(2),
   .login-intro > p {
     display: none;
-  }
-  .login-form {
-    min-height: calc(100vh - 85px);
-    padding: 30px;
   }
   .measure-value {
     font-size: 22px;
@@ -1275,7 +1154,6 @@ textarea {
 .video-stage {
   position: relative;
   min-height: 240px;
-  background: var(--brand-navy);
   border-radius: 12px;
   overflow: hidden;
   margin-bottom: 16px;
@@ -1379,9 +1257,6 @@ textarea {
   color: var(--accent);
   margin-top: 16px;
 }
-.chart-legend .opposite {
-  color: var(--chart-secondary);
-}
 .phase-card {
   padding: 14px 0;
   display: flex;
@@ -1402,7 +1277,6 @@ textarea {
   width: 130px;
   flex: none;
   height: 210px;
-  color: var(--line);
 }
 .comparison-panel {
   margin-top: 24px;
@@ -1419,7 +1293,6 @@ textarea {
 .comparison-images video {
   width: 100%;
   max-height: 400px;
-  background: var(--brand-navy);
 }
 .comparison-images .result-image {
   max-height: 400px;

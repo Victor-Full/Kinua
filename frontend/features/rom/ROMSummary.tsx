@@ -53,7 +53,6 @@ export default function ROMSummary({
               </dl>
               <Button
                 variant="secondary"
-
                 onClick={() => onSelect(r.details.peak_index)}
               >
                 Ver pico · frame {r.peak_frame_index}

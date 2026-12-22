@@ -37,7 +37,6 @@ export default function StepCapture({
   });
   const starting = useApiAction();
   const busy = saving || starting.busy;
-  const done = disabled;
   async function capture() {
     if (!(await onBeforeLeave())) return;
     await starting.run(async () => {
@@ -60,7 +59,6 @@ export default function StepCapture({
           </p>
           <Button
             variant="secondary"
-
             disabled={busy}
             onClick={async () => {
               if (await onBeforeLeave()) onOpen(step.child_assessment_id!);
@@ -75,7 +73,7 @@ export default function StepCapture({
             {step.definition.kind === "rom" && (
               <SelectField
                 label="Movimento ROM"
-                disabled={done || busy}
+                disabled={disabled || busy}
                 value={movement}
                 onChange={(e) => setMovement(e.target.value)}
               >
@@ -92,7 +90,7 @@ export default function StepCapture({
             )}
             <SelectField
               label="Lado da captura"
-              disabled={done || busy}
+              disabled={disabled || busy}
               value={side}
               onChange={(e) => setSide(e.target.value as typeof side)}
             >
@@ -103,7 +101,7 @@ export default function StepCapture({
               ))}
             </SelectField>
           </div>
-          <Button disabled={done || busy} onClick={capture}>
+          <Button disabled={disabled || busy} onClick={capture}>
             Iniciar captura da etapa
           </Button>
         </>

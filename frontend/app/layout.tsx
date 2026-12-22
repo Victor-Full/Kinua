@@ -6,7 +6,7 @@ import "./protocols.css";
 import AppProviders from "@/shared/providers/AppProviders";
 import localFont from "next/font/local";
 const manrope = localFont({
-  src: "../public/brand/fonts/Manrope-Variable.ttf",
+  src: "../public/brand/fonts/Manrope-Variable.woff2",
   variable: "--font-manrope",
   display: "swap",
   weight: "200 800",

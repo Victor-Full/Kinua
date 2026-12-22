@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { mediaUrl } from "@/engines/api/endpoints";
 import type { Analysis } from "@/engines/api/types";
 import { closestSample, oppositeKey } from "@/engines/domain/series";
 import { drawSkeleton } from "@/vision/draw";
@@ -118,7 +119,7 @@ export default function MotionTimeline({
         <div className="video-stage">
           <video
             ref={video}
-            src={"/api/media/" + analysis.media_id}
+            src={mediaUrl(analysis.media_id)}
             controls
             muted
             playsInline
@@ -206,12 +207,7 @@ export default function MotionTimeline({
       />
       <div className="button-row">
         {analysis.motion?.phase_detection?.events.map((event, i) => (
-          <Button
-            variant="secondary"
-
-            key={i}
-            onClick={() => seek(event.index)}
-          >
+          <Button variant="secondary" key={i} onClick={() => seek(event.index)}>
             {phases[event.type] || "Início"} ·{" "}
             {(event.timestamp_ms / 1000).toFixed(1)} s
           </Button>

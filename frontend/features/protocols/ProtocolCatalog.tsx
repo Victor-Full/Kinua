@@ -113,7 +113,6 @@ export default function ProtocolCatalog({
                   <td>
                     <Button
                       variant="text"
-
                       onClick={() => onOpen(p.assessment.id)}
                     >
                       Continuar

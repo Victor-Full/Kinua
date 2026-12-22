@@ -55,7 +55,7 @@ export default function ROMHistory({
       <span className="eyebrow">HISTÓRICO ROM</span>
       <h2>Movimento ao longo do tempo</h2>
       <ErrorMessage message={error} />
-      {!rows.length && !error ? (
+      {history.data && !rows.length ? (
         <EmptyState
           title="Ainda sem medidas ROM"
           description="As capturas de ROM salvas para este paciente aparecerão aqui."
@@ -157,7 +157,6 @@ export default function ROMHistory({
                 <td>
                   <Button
                     variant="text"
-
                     onClick={() => onOpen(r.assessment_id!)}
                   >
                     Abrir ROM

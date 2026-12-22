@@ -23,7 +23,7 @@ Fotos/webcam: a inferência inicial ocorre no navegador; o backend valida a estr
 
 ## Componentes
 
-- `frontend/app`, `frontend/components`: interface clínica/comercial.
+- `frontend/app`, `features`, `shared`, `engines`: interface clínica/comercial, em camadas ([`frontend/ARQUITETURA.md`](frontend/ARQUITETURA.md)).
 - `frontend/vision`: provider browser, WASM, worker e skeleton.
 - `backend/app/core`: configuração, banco, autenticação e acesso.
 - `backend/app/biomechanics`: geometria e movimento.

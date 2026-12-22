@@ -57,7 +57,6 @@ export default function CaptureGuide({
       </div>
       <Button
         fullWidth
-
         disabled={!photo || !level || !plane || busy}
         onClick={analyze}
       >

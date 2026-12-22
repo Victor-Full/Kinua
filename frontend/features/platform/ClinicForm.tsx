@@ -83,11 +83,7 @@ export default function ClinicForm({
         Salvar clínica
       </Button>
       {clinic && (
-        <Button
-          variant="secondary"
-
-          onClick={onCancel}
-        >
+        <Button variant="secondary" onClick={onCancel}>
           Nova clínica
         </Button>
       )}

@@ -10,6 +10,7 @@
 #
 # Sem argumentos roda a suíte inteira no Chrome.
 # E2E_EXTRA_BROWSERS=1 roda também Firefox e Android (o CI faz isso no Linux).
+# "zap" troca o Playwright pela varredura de segurança (scripts/zap-scan.sh).
 # iPhone e iPad só rodam completos no macOS: --project=iphone --project=ipad.
 set -euo pipefail
 
@@ -65,7 +66,7 @@ BOOTSTRAP_PASSWORD="$PLATFORM_PASSWORD" "$PYTHON" -m app.seed --platform-admin -
 # access.spec e demo.spec usam este admin global com a mesma senha do admin da clínica.
 BOOTSTRAP_PASSWORD="$PASSWORD" "$PYTHON" -m app.seed --platform-admin --email platform@kinua.local
 
-"$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$BACKEND_PORT" --no-access-log \
+"$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port "$BACKEND_PORT" \
   > "$WORK/logs/backend.log" 2>&1 &
 PIDS+=($!)
 "$PYTHON" -m app.jobs > "$WORK/logs/worker.log" 2>&1 &
@@ -89,10 +90,11 @@ for url in "http://127.0.0.1:${BACKEND_PORT}/health" "$BASE_URL/robots.txt"; do
   curl -fs "$url" > /dev/null || { echo "Serviço não subiu: $url"; tail -n 50 "$WORK"/logs/*.log; exit 1; }
 done
 
-echo "==> Playwright"
+echo "==> Testes"
 status=0
 E2E_ISOLATED=1 \
 E2E_BASE_URL="$BASE_URL" \
+E2E_BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" \
 E2E_EMAIL=admin@qa.local \
 E2E_PASSWORD="$PASSWORD" \
 E2E_PLATFORM_PASSWORD="$PLATFORM_PASSWORD" \
@@ -103,6 +105,7 @@ E2E_BACKEND="$ROOT/backend" \
 E2E_DEMO_DATABASE="$E2E_DATABASE_URL" \
 E2E_DEMO_STORAGE="$WORK/demo-media" \
   bash -c '
+    if [ "${1:-}" = "zap" ]; then exec scripts/zap-scan.sh; fi
     if [ "$#" -gt 0 ]; then
       # Sem projeto escolhido, só o Chrome, que roda a suíte inteira.
       case " $* " in *" --project"*) ;; *) set -- --project=chrome "$@" ;; esac

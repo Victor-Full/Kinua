@@ -29,30 +29,32 @@ export default function AssessmentTable({
       label="Avaliações"
       columns={["Paciente / avaliação", "Data", "Estado", "Abrir"]}
     >
-      {list.map((a) => (
-        <tr key={a.id}>
-          <td>
-            <strong>{a.patient_name ?? patientName ?? "Paciente"}</strong>
-            <small>{assessmentKindLabels[a.kind]}</small>
-          </td>
-          <td>{formatDate(a.created_at)}</td>
-          <td>
-            <Badge tone={a.status === "completed" ? "positive" : undefined}>
-              {assessmentStatusLabels[a.status]}
-            </Badge>
-          </td>
-          <td>
-            <Button
-              variant="icon"
-
-              aria-label={"Abrir avaliação " + a.id}
-              onClick={() => onOpen(a.id)}
-            >
-              <ArrowUpRight size={18} />
-            </Button>
-          </td>
-        </tr>
-      ))}
+      {list.map((a) => {
+        const name = a.patient_name ?? patientName ?? "Paciente";
+        return (
+          <tr key={a.id}>
+            <td>
+              <strong>{name}</strong>
+              <small>{assessmentKindLabels[a.kind]}</small>
+            </td>
+            <td>{formatDate(a.created_at)}</td>
+            <td>
+              <Badge tone={a.status === "completed" ? "positive" : undefined}>
+                {assessmentStatusLabels[a.status]}
+              </Badge>
+            </td>
+            <td>
+              <Button
+                variant="icon"
+                aria-label={`Abrir avaliação de ${name}, ${formatDate(a.created_at)}`}
+                onClick={() => onOpen(a.id)}
+              >
+                <ArrowUpRight size={18} />
+              </Button>
+            </td>
+          </tr>
+        );
+      })}
     </DataTable>
   );
 }

@@ -1,0 +1,68 @@
+# Varredura do OWASP ZAP. Roda por scripts/zap-scan.sh, sempre na stack
+# sintética: o ZAP grava lixo no banco de propósito.
+env:
+  contexts:
+    - name: kinua
+      urls:
+        - ${ZAP_TARGET}
+      includePaths:
+        - ${ZAP_TARGET}/.*
+      excludePaths:
+        # Sair encerraria a sessão usada na varredura.
+        - .*/auth/logout.*
+        # Arquivos do Next e do detector, iguais para todos e sem dados.
+        - .*/_next/static/.*
+        - .*/(wasm|models|brand)/.*
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: Proteção CSRF, como o app envia
+        matchType: req_header
+        matchString: X-Requested-With
+        matchRegex: false
+        replacementString: Biometria
+
+  - type: openapi
+    parameters:
+      apiFile: ${ZAP_REPORT_DIR}/openapi.json
+      targetUrl: ${ZAP_TARGET}/api
+      context: kinua
+
+  - type: spider
+    parameters:
+      context: kinua
+      url: ${ZAP_TARGET}
+      maxDuration: 2
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: activeScan
+    parameters:
+      context: kinua
+      maxRuleDurationInMins: 3
+      maxScanDurationInMins: 20
+      threadPerHost: 4
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: zap.json
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: zap.html
+
+  # Falha com risco alto; risco médio aparece no relatório.
+  - type: exitStatus
+    parameters:
+      errorLevel: High

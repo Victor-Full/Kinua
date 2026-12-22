@@ -8,7 +8,7 @@ Este documento descreve a topologia realmente usada. Não implica validação cl
 
 Projeto Railway: `KINUA`, região `ams`.
 
-1. `frontend` — `infra/frontend.Dockerfile`, Node 22, domínio público HTTPS, healthcheck `/`.
+1. `frontend` — `infra/frontend.Dockerfile`, Node 24, domínio público HTTPS, healthcheck `/`.
 2. `backend` — `infra/backend.Dockerfile`, FastAPI/Uvicorn, pre-deploy `alembic upgrade head`, healthcheck `/health`.
 3. `worker` — mesmo Dockerfile do backend, start `python -m app.jobs`.
 4. `kinua-backup-once` — **PostgreSQL persistente de produção**. O nome é legado. Usa `postgres:17-alpine`, volume `kinua-postgres-data` de 500 MB em `/var/lib/postgresql/data` e start `docker-entrypoint.sh postgres`.

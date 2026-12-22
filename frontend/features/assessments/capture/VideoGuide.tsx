@@ -103,7 +103,6 @@ export default function VideoGuide({
       </div>
       <Button
         fullWidth
-
         disabled={!ready || locked || !plane || !level}
         onClick={onSubmit}
       >

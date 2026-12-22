@@ -108,7 +108,6 @@ export default function ProtocolWorkspace({
       <div className="button-row">
         <Button
           variant="secondary"
-
           disabled={index === 0}
           onClick={() => move(index - 1)}
         >
