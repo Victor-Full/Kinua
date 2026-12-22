@@ -1,6 +1,6 @@
 """Rodízio da fila: uma clínica com muitos vídeos não atrasa as outras."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from sqlalchemy.exc import OperationalError
@@ -17,7 +17,7 @@ def queue(db, monkeypatch):
     def add(clinic, name, minute):
         with db() as session:
             patient = m.Patient(
-                clinic_id=f"clinic-{clinic}", name=name, birth_date="1990-01-01"
+                clinic_id=f"clinic-{clinic}", name=name, birth_date=date(1990, 1, 1)
             )
             session.add(patient)
             session.flush()
@@ -25,7 +25,7 @@ def queue(db, monkeypatch):
                 clinic_id=patient.clinic_id,
                 patient_id=patient.id,
                 created_by=f"user-{clinic}",
-                kind="initial",
+                kind="movement",
                 mode="video",
             )
             session.add(assessment)

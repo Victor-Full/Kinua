@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12220260002`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12220260003`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
@@ -84,6 +84,19 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 - Espera máxima: 20 s na fila, 2 s por um registro em uso e 30 s por consulta. Passou disso, responde 503 e a pessoa tenta de novo.
 - A fila de vídeos usa `FOR UPDATE SKIP LOCKED`: dois processadores não pegam o mesmo vídeo.
 - A fila de vídeos é em rodízio: a próxima é a clínica atendida há mais tempo. Uma clínica com muitos vídeos não atrasa as outras.
+
+## O que o próprio banco recusa
+
+Vale mesmo se o código errar. As regras ficam em `backend/app/sql/` e nos `CHECK` de `models.py`.
+
+- Situação, perfil, plano, modo ou lado fora da lista conhecida, e e-mail com maiúscula.
+- Avaliação com paciente de outra clínica.
+- Mudança em avaliação concluída, ou foto, vídeo e análise nova nela.
+- Mudança em análise, pontos, medidas, revisões, laudos e auditoria já gravados.
+- Exclusão de paciente, avaliação, mídia, análise, laudo ou auditoria. Só a clínica de demonstração pode ser apagada.
+
+O pedido recebe 409. Migração que precise mexer nessas tabelas desliga e religa a regra no mesmo arquivo.
+`guards_v1.sql` não é editado depois de publicado: mudança entra em arquivo novo, com migração.
 
 ## Como mudar o banco
 

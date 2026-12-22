@@ -1,3 +1,4 @@
+from sqlalchemy import text
 from test_api import patient, upload
 
 from app import models as m
@@ -45,6 +46,9 @@ def test_comparison_preserves_values_and_rejects_versions(auth, db, landmarks):
         auth.get("/comparisons", params={"a": a["id"], "b": a["id"]}).status_code == 422
     )
     with db() as session:
+        if session.bind.dialect.name == "postgresql":
+            # O banco recusa mudar uma análise; aqui simulamos uma versão futura.
+            session.execute(text("ALTER TABLE analyses DISABLE TRIGGER immutable"))
         session.get(m.Analysis, b["id"]).biomechanics_version = "future/99"
         session.commit()
     result = auth.get("/comparisons", params={"a": a["id"], "b": b["id"]}).json()

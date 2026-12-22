@@ -3,7 +3,7 @@
 import argparse
 import getpass
 import os
-from datetime import timedelta
+from datetime import date, timedelta
 
 from pydantic import ValidationError
 from sqlalchemy import delete, select
@@ -228,7 +228,7 @@ def seed_demo(factory, email, password, reset=False):
                 patient = m.Patient(
                     clinic_id=clinic.id,
                     name=name,
-                    birth_date=birth,
+                    birth_date=date.fromisoformat(birth),
                     details={
                         "notes": "Registro sintético de demonstração. Não representa pessoa real."
                     },
