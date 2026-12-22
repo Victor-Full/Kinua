@@ -113,7 +113,8 @@ Planos incluem `trial`, `monthly`, `quarterly`, `annual`, `custom`, `lifetime`. 
 - `409`: conflito/estado imutável/concorrência;
 - `413`: payload acima do limite;
 - `422`: validação;
-- `429`: excesso de tentativas de login.
+- `429`: excesso de tentativas de login;
+- `503`: muitos acessos ou registro em uso. Tentar de novo em instantes.
 
 ## Concorrência
 

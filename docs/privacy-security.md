@@ -41,7 +41,7 @@ Fotos/webcam usam MediaPipe no browser. A imagem só é enviada ao backend KINUA
 
 1. segundo fator (MFA) e recuperação de senha;
 2. sessão renovada com o uso;
-3. plano de segurança e desempenho do banco, em aprovação;
+3. etapas restantes do plano de segurança e desempenho do banco;
 4. cópia de segurança de banco e arquivos em outro local;
 5. registros de erro, monitoramento e alertas;
 6. repositório privado na homologação (público de propósito durante o desenvolvimento, só com dados fictícios);

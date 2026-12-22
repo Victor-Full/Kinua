@@ -47,7 +47,11 @@ Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às cl�
 - [x] 5.1 Varredura: tabelas, formas normais, índices, carga, concorrência, SQL injection, isolamento e restauração,
       com 218 mil pacientes e 654 mil avaliações fictícias.
 - [x] 5.2 Documentação reorganizada: histórico em `docs/historico/`, novo `docs/banco-de-dados.md`.
-- [ ] 5.3 Plano de 6 etapas, no doc "KINUA: validação e plano do banco de dados". **Aguarda aprovação do José; não mudar o banco antes.**
+- [x] 5.3 Plano de 7 etapas, no doc "KINUA: validação e plano do banco de dados". Aprovado pelo José em 22/12. Critérios: segurança
+      primeiro, depois otimização e escala, com o menor custo. Decidido: um login pode ter várias clínicas (etapa 4).
+- [x] 5.4 Etapa 1, não travar: fila de conexões (`core/database.py`), espera máxima, senhas erradas contadas de forma atômica
+      (`core/login_limit.py`) e caractere nulo recusado com 422.
+- [ ] Etapas seguintes: 7 (várias cópias), 2 (índices), 3 (proteções), 4 (tabelas), 5 (pontos do vídeo), 6 (backup e exclusão).
 
 **Em paralelo:** o UI/UX trabalha no visual e no manual guiado, com o [`GUIA-VISUAL.md`](GUIA-VISUAL.md).
 
@@ -238,9 +242,6 @@ Regras do cache que não podem ser perdidas:
 
 - **Sessão acaba 8 h depois do login, mesmo em uso.** Quem está digitando perde o texto. Renovar
   com o uso real (não com a consulta automática de `/auth/me`) e avisar antes de encerrar.
-- Texto com o caractere nulo (NUL) derruba 9 rotas com erro 500 em vez de 422 (achado do ZAP).
-  Não expõe dados. Recusar na validação.
-
 - O worker (`app/jobs.py`) descarta o erro real quando um vídeo falha: nada vai para o log.
   Na clínica isso deixaria o suporte sem diagnóstico. Resolver na etapa de logs.
 
@@ -270,7 +271,7 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Aprovação do plano do banco e execução em partes pequenas.
+- Etapas do plano do banco, em partes pequenas.
 - Revisar os PRs do UI/UX.
 - Roteiro nos aparelhos reais. Depois, segurança do backend e operação. Lista completa: [`../roadmap.md`](../roadmap.md).
 

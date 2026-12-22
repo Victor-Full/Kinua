@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, ConfigDict, Field, model_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from . import models as m
 from .core.access import access_state, utc
 from .core.database import get_db
 from .core.security import current_user, hasher, platform_admin
+from .schemas import NoNullCharacter
 from .services.serialization import row
 
 router = APIRouter()
@@ -23,7 +24,7 @@ Plan = Literal["trial", "monthly", "quarterly", "annual", "custom", "lifetime"]
 Status = Literal["trial", "active", "suspended", "expired", "cancelled"]
 
 
-class Input(BaseModel):
+class Input(NoNullCharacter):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     @model_validator(mode="after")
@@ -180,7 +181,7 @@ def clinics(
     q: str = "",
     mode: Literal["all", "production", "demo"] = "all",
     actor: m.User = Depends(platform_admin),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
 
     query = select(m.Clinic).order_by(m.Clinic.name)
@@ -195,7 +196,7 @@ def clinics(
 def create_clinic(
     body: ClinicCreate,
     actor: m.User = Depends(platform_admin),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
 
     data = body.model_dump(exclude_unset=True)
@@ -226,7 +227,7 @@ def update_clinic(
     identifier: str,
     body: ClinicPatch,
     actor: m.User = Depends(platform_admin),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
 
     c = lock_clinic(db, identifier)
@@ -281,7 +282,7 @@ def extend(
     identifier: str,
     body: Extension,
     actor: m.User = Depends(platform_admin),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
 
     c = lock_clinic(db, identifier)
@@ -321,7 +322,7 @@ def users(
     clinic_id: str | None = None,
     status: str | None = None,
     actor: m.User = Depends(managed_actor),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
 
     query = (
@@ -354,7 +355,7 @@ def users(
 def create_user(
     body: UserCreate,
     actor: m.User = Depends(managed_actor),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
 
     if actor.role != "platform_admin" and (
@@ -406,7 +407,7 @@ def update_user(
     identifier: str,
     body: UserPatch,
     actor: m.User = Depends(managed_actor),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
 
     # Serialize platform account changes by locking all global admins in stable order.
@@ -476,7 +477,10 @@ def update_user(
 
 
 @router.get("/platform/dashboard")
-def dashboard(actor: m.User = Depends(platform_admin), db: Session = Depends(get_db)):
+def dashboard(
+    actor: m.User = Depends(platform_admin),
+    db: Session = Depends(get_db, scope="function"),
+):
 
     cs = [clinic_view(c) for c in db.scalars(select(m.Clinic))]
     all_clinics = cs
@@ -524,7 +528,7 @@ def dashboard(actor: m.User = Depends(platform_admin), db: Session = Depends(get
 @router.get("/platform/audit")
 def logs(
     actor: m.User = Depends(platform_admin),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     limit: int = Query(200, ge=1, le=1000),
 ):
 
@@ -543,7 +547,7 @@ def logs(
 def clinic_detail(
     identifier: str,
     actor: m.User = Depends(platform_admin),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
     clinic = db.get(m.Clinic, identifier)
     if not clinic:

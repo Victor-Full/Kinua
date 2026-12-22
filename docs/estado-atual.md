@@ -11,7 +11,7 @@ Ele **não faz diagnóstico** e ainda não tem validação clínica ([`clinical-
 | Parte | Situação |
 |---|---|
 | Frontend | Desenvolvimento concluído. Visual em trabalho com o UI/UX. Falta o roteiro em aparelhos reais |
-| Banco de dados | Varredura feita em 22/12. Plano de melhorias aguardando aprovação; nada mudou ainda |
+| Banco de dados | Plano de 7 etapas aprovado em 22/12 e em execução. Andamento no [`CONTEXTO.md`](frontend/CONTEXTO.md) |
 | Backend | Funciona e tem testes. A etapa de segurança vem depois do banco |
 | Servidor | Escolha pausada. O sistema roda localmente com Docker |
 | Validação clínica e regulatória | Não iniciada |
@@ -43,7 +43,7 @@ Não há clínica usando esta versão. Todos os dados usados no desenvolvimento 
 
 ## O que falta para a entrega
 
-1. Banco: aplicar o plano aprovado.
+1. Banco: concluir as etapas do plano.
 2. Backend: segundo fator, recuperação de senha, renovação de sessão, limites e tratamento de erros.
 3. Operação: registros de erro (inclusive do processador de vídeos), monitoramento e alertas.
 4. Backup de banco **e arquivos** em outro local, com restauração testada.
