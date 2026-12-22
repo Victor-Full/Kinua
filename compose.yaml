@@ -23,6 +23,7 @@ services:
       ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-biometria}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-biometria}
       DB_CONNECTIONS: ${DB_CONNECTIONS:-15}
+      BACKEND_COPIES: ${BACKEND_COPIES:-1}
       STORAGE_DIR: /app/data/media
       STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
       S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
@@ -48,6 +49,8 @@ services:
       context: .
       dockerfile: infra/backend.Dockerfile
     command: [python, -m, app.jobs]
+    deploy:
+      replicas: ${WORKER_COPIES:-1}
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       APP_MODE: ${APP_MODE:-development}

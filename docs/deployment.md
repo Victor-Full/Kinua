@@ -43,6 +43,21 @@ HSTS_MAX_AGE=                # vazio até o certificado ser confiável em todos 
 A lista completa está em `.env.example`. Com HSTS ligado, o navegador recusa certificado inválido sem
 opção de continuar: ligar antes da hora tranca a clínica para fora. Segredos nunca vão para o repositório.
 
+## Aguentar mais gente
+
+Tudo começa com uma cópia, o mais barato. Para crescer, mude o `.env` e rode `docker compose up -d`:
+
+| Variável | O que aumenta | Referência |
+|---|---|---|
+| `BACKEND_COPIES` | Pessoas usando juntas | Uma por núcleo livre, cerca de 140 MB de memória cada |
+| `WORKER_COPIES` | Vídeos analisados ao mesmo tempo | Cerca de um núcleo cada |
+
+- As cópias dividem os pedidos. Se uma cai, as outras continuam e ela volta sozinha.
+- `BACKEND_COPIES` × `DB_CONNECTIONS` precisa ficar abaixo de 85: o PostgreSQL aceita 100 conexões, e os
+  processadores, a migração e o backup também usam. Com 5 cópias, use `DB_CONNECTIONS=15`; com 8, `10`.
+- Mais de um servidor exige `STORAGE_BACKEND=s3` (com disco local, um servidor não vê os arquivos do outro) e um
+  balanceador na frente. Só vale a pena depois de esgotar um servidor maior.
+
 ## Porta de entrada na internet
 
 O front não deve ficar exposto direto. `infra/entrada/` tem um nginx que faz HTTPS, limita pedidos e

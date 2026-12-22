@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`a91809260001`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12220260001`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
@@ -41,6 +41,7 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 | `assessments` | Avaliação: modo, situação, notas e conclusão. Repete `clinic_id` de propósito, para o filtro por clínica |
 | `assessment_media` | Chave, tipo, tamanho, vista e impressão digital (SHA-256) de cada foto ou vídeo |
 | `processing_jobs` | Fila de vídeos: situação, progresso e tentativa (`run_token`) |
+| `video_turns` | Última vez que um vídeo de cada clínica foi processado. Base do rodízio da fila |
 | `reports` | Cópia do que saiu em cada laudo e seu SHA-256 |
 
 ### Resultado da análise
@@ -80,6 +81,7 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
   conexões (`DB_CONNECTIONS`, 15 por cópia) e devolve a conexão antes de enviar a resposta. Um teste cobra.
 - Espera máxima: 20 s na fila, 2 s por um registro em uso e 30 s por consulta. Passou disso, responde 503 e a pessoa tenta de novo.
 - A fila de vídeos usa `FOR UPDATE SKIP LOCKED`: dois processadores não pegam o mesmo vídeo.
+- A fila de vídeos é em rodízio: a próxima é a clínica atendida há mais tempo. Uma clínica com muitos vídeos não atrasa as outras.
 
 ## Como mudar o banco
 

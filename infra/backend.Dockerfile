@@ -9,4 +9,4 @@ USER appuser
 ENV POSE_MODEL_PATH=/app/models/pose_landmarker_lite.task
 RUN python -m app.vision.provider
 EXPOSE 8000
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers ${BACKEND_COPIES:-1} --no-access-log"]

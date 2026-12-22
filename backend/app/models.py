@@ -227,6 +227,14 @@ class ProcessingJob(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class VideoTurn(Base):
+    """Última vez que um vídeo de cada clínica foi processado: base do rodízio."""
+
+    __tablename__ = "video_turns"
+    clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"), primary_key=True)
+    served_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class PoseLandmark(Base):
     __tablename__ = "pose_landmarks"
     __table_args__ = (UniqueConstraint("frame_id", "name"),)
