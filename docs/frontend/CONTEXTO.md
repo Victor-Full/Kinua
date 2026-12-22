@@ -41,14 +41,14 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 **Fase 4 — fechamento (pedido do José em 21/12: daltonismo, usabilidade, testes novos e varredura antes do backend)**
 
-- [x] 4.1 Trabalho não se perde e telas testadas (PR #21):
+- [x] 4.1 Trabalho não se perde e telas testadas (PR #21, na `main`):
   - Cadastro de paciente e observação da revisão entram no aviso de alteração não salva
     (`useUnsavedGuard`). Quem salva ou descarta sai com `useLeaveForm`, que não deixa o
     formulário no histórico.
   - Trocar de tela leva o foco ao conteúdo (`ClinicShell`), menos quando a pessoa digita na busca.
   - `tests/features/`: login, bloqueio, cadastro, revisão, usuários, clínicas e nova avaliação.
   - E2E novos: edição ao mesmo tempo, clínica alheia, rascunho de cadastro e foco.
-- [x] 4.2 Daltonismo e usabilidade (branch `fase-4/daltonismo`):
+- [x] 4.2 Daltonismo e usabilidade (PR #22):
   - Regra: **nenhuma informação só pela cor.** Avisos e selos têm ícone (`shared/ui/feedback.tsx`),
     a opção escolhida tem traço embaixo, o lado oposto do gráfico é tracejado e a região do mapa
     do corpo ganha um anel. `tests/features/color.test.tsx` confere.
