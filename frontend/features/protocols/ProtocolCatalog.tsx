@@ -10,7 +10,7 @@ import { queries } from "@/shared/api/queries";
 import EmptyState from "@/shared/ui/EmptyState";
 import { Button } from "@/shared/ui/Button";
 import { DataTable } from "@/shared/ui/DataTable";
-import { ErrorMessage } from "@/shared/ui/feedback";
+import { ErrorMessage, Loading } from "@/shared/ui/feedback";
 import { SelectField } from "@/shared/ui/Field";
 
 export default function ProtocolCatalog({
@@ -25,13 +25,16 @@ export default function ProtocolCatalog({
   const { data: catalog, error: catalogError } = useApiQuery(
     queries.protocols(),
   );
-  const { data: pending = [], error: pendingError } = useApiQuery(
+  const { data: pending, error: pendingError } = useApiQuery(
     queries.pendingProtocols(),
   );
   const start = useApiMutation((versionId: string) =>
     kinua.startProtocol(choice.selected, versionId),
   );
-  const error = start.error || catalogError || pendingError;
+  const error = start.error || choice.error || catalogError || pendingError;
+  // Espera os pacientes: o filtro por nome empurraria os cartões ao chegar.
+  if (!choice.ready && !choice.error)
+    return <Loading>Carregando pacientes…</Loading>;
   return (
     <>
       <section className="panel">
@@ -89,41 +92,44 @@ export default function ProtocolCatalog({
           </p>
         )}
       </section>
-      <section className="panel">
-        <h2>Protocolos em andamento</h2>
-        {pending.length ? (
-          <DataTable
-            label="Protocolos em andamento"
-            columns={["Paciente", "Protocolo", "Progresso", "Retomar"]}
-          >
-            {pending.map((p) => (
-              <tr key={p.assessment.id}>
-                <td>{p.patient_name}</td>
-                <td>
-                  {p.name} · {p.version}
-                </td>
-                <td>
-                  {p.completed_steps}/{p.total_steps}
-                </td>
-                <td>
-                  <Button
-                    variant="text"
+      {/* Só depois do catálogo: antes, este painel pularia de lugar. */}
+      {pending && (catalog || catalogError) && (
+        <section className="panel">
+          <h2>Protocolos em andamento</h2>
+          {pending.length ? (
+            <DataTable
+              label="Protocolos em andamento"
+              columns={["Paciente", "Protocolo", "Progresso", "Retomar"]}
+            >
+              {pending.map((p) => (
+                <tr key={p.assessment.id}>
+                  <td>{p.patient_name}</td>
+                  <td>
+                    {p.name} · {p.version}
+                  </td>
+                  <td>
+                    {p.completed_steps}/{p.total_steps}
+                  </td>
+                  <td>
+                    <Button
+                      variant="text"
 
-                    onClick={() => onOpen(p.assessment.id)}
-                  >
-                    Continuar
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </DataTable>
-        ) : (
-          <EmptyState
-            title="Nenhum roteiro pendente"
-            description="Os protocolos iniciados poderão ser retomados aqui."
-          />
-        )}
-      </section>
+                      onClick={() => onOpen(p.assessment.id)}
+                    >
+                      Continuar
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </DataTable>
+          ) : (
+            <EmptyState
+              title="Nenhum roteiro pendente"
+              description="Os protocolos iniciados poderão ser retomados aqui."
+            />
+          )}
+        </section>
+      )}
     </>
   );
 }

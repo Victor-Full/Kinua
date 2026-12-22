@@ -26,7 +26,8 @@ async function signIn(
 function violations(context: BrowserContext): string[] {
   const found: string[] = [];
   context.on("console", (message) => {
-    if (/content security policy/i.test(message.text()))
+    // "Ignoring": o Firefox só comenta partes da política que ele não usa.
+    if (/content.security.policy(?!.*ignoring)/i.test(message.text()))
       found.push(message.text());
   });
   return found;

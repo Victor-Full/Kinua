@@ -93,7 +93,14 @@ test("responsive login does not overflow", async ({ page }) => {
   ).toBe(true);
 });
 
-test("camera stream, real skeleton, capture and persist", async ({ page }) => {
+test("camera stream, real skeleton, capture and persist", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== "chromium",
+    "Só o Chrome aceita um vídeo com uma pessoa como câmera.",
+  );
   test.skip(
     !process.env.E2E_CAMERA_FILE || !process.env.E2E_PASSWORD,
     "Requires explicit camera fixture and demo credentials.",
