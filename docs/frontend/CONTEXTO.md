@@ -58,9 +58,19 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - Alto contraste do Windows (`forced-colors`), borda dos campos com 3:1, alvo de 44 px e letra
     de 16 px no toque (abaixo disso o iPhone dá zoom ao tocar no campo).
   - Auditoria, comparação e capturas não mostram mais códigos em inglês (`engines/domain/`).
-- [ ] 4.3 Varredura do código: melhorias e otimização.
-- [ ] 4.4 Testes novos e varredura de segurança (ZAP).
-- [ ] 4.5 Roteiro de aparelhos reais e documentação (README, tutorial, arquitetura do front).
+- [x] 4.3 Varredura do código (PR #23):
+  - CSS: 83 declarações repetidas e classes/variáveis sem uso removidas, sem mudar nenhuma tela.
+  - Fonte em WOFF2: 54 KB em vez de 165 KB.
+  - Botão da avaliação diz o paciente e a data ao leitor de tela, no lugar do código.
+  - Foto e vídeo ainda não enviados seguram a saída da tela e podem ser descartados.
+  - Histórico de ROM só diz "sem medidas" depois que a resposta chega.
+- [x] 4.4 Testes novos e segurança (PR #23):
+  - `tests/features/` cobre todas as telas; `features/` entrou no limite de 90% do CI.
+  - OWASP ZAP conectado como administrador (`security/zap.yaml`, `scripts/zap-scan.sh`), toda
+    segunda e em PR que mexe em API, cabeçalhos ou política. A varredura falha se rodar sem
+    sessão: na primeira tentativa ela só via "não autorizado" e parecia limpa.
+- [x] 4.5 Documentação (PR #23): `ARQUITETURA.md`, `ROTEIRO-APARELHOS.md`, README e tutorial.
+- [ ] Rodar o roteiro nos aparelhos reais (depende do José; precisa de HTTPS).
 
 **Fase 3 — segurança, desempenho, acessibilidade e navegadores**
 
@@ -211,6 +221,11 @@ Regras do cache que não podem ser perdidas:
 
 ## Pendências anotadas para o backend
 
+- **Sessão acaba 8 h depois do login, mesmo em uso.** Quem está digitando perde o texto. Renovar
+  com o uso real (não com a consulta automática de `/auth/me`) e avisar antes de encerrar.
+- Texto com o caractere nulo (`\\0`) derruba 11 rotas com erro 500 em vez de 422 (achado do ZAP).
+  Não expõe dados. Recusar na validação.
+
 - O worker (`app/jobs.py`) descarta o erro real quando um vídeo falha: nada vai para o log.
   Na clínica isso deixaria o suporte sem diagnóstico. Resolver na etapa de logs.
 
@@ -224,7 +239,7 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Fase 4 (acima). Depois, backend.
+- Roteiro nos aparelhos reais. Depois, backend.
 
 ## Como rodar
 
@@ -253,3 +268,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 3.4 | Testes também em Firefox, iPhone, iPad e Android; limites de peso e velocidade no CI (maior tela: 188 KB de JS); 213 testes unitários, 41 cenários E2E no Chrome. Fecha a Fase 3 |
 | 21/12/2026 | Fase 4.1 | Cadastro e revisão não se perdem ao trocar de tela; foco no conteúdo novo; 242 testes unitários (29 novos, os primeiros de tela), 45 cenários E2E |
 | 21/12/2026 | Fase 4.2 | Daltonismo testado nos 4 tipos e nos 2 temas; toque e alto contraste; 257 testes unitários |
+| 22/12/2026 | Fases 4.3 a 4.5 | Varredura do código, 321 testes unitários cobrindo todas as telas, OWASP ZAP sem risco alto ou médio, documentação. Fecha o desenvolvimento do frontend |

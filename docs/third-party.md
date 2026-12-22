@@ -7,7 +7,7 @@ Atualizado em 16/09/2026. Dependências são instaladas a partir de PyPI/npm e p
 | Componente | Versão/linha atual |
 |---|---|
 | Python | 3.12 (`python:3.12-slim`) |
-| Node.js | 22 (`node:22-bookworm-slim`) |
+| Node.js | 24 (`node:24-bookworm-slim`) |
 | PostgreSQL produção/infra | 17 Alpine |
 | FastAPI | 0.141.1 |
 | Starlette | 1.6.0 |
@@ -23,15 +23,15 @@ Atualizado em 16/09/2026. Dependências são instaladas a partir de PyPI/npm e p
 | ReportLab | 5.0.1 |
 | boto3 | 1.43.93 |
 | pypdf | 6.18.1 |
-| Next.js resolvido | 16.3.4 |
-| React resolvido | 19.2.8 |
-| React DOM resolvido | 19.2.8 |
+| Next.js resolvido | 16.5.3 |
+| React resolvido | 19.3.1 |
+| React DOM resolvido | 19.3.1 |
 | TypeScript resolvido | 5.9.3 |
-| Playwright resolvido | 1.63.0 |
-| Vitest | 5.0.0 |
+| Playwright resolvido | 1.66.1 |
+| Vitest | 5.1.2 |
 | Prettier | 3.6.2 |
 | esbuild | 0.28.2 |
-| lucide-react | 0.468.0 |
+| lucide-react | 0.577.0 |
 | MediaPipe Tasks Vision browser | 0.10.32 |
 
 `package.json` usa algumas faixas `^`; para reprodução exata do frontend, o `package-lock.json` é a fonte de resolução. No backend, `requirements.txt` + `constraints.txt` fixam as versões.

@@ -1,7 +1,7 @@
 # KINUA — tutorial para clientes
 
 **Inteligência em movimento humano · Versão 2.3.0**  
-**Atualizado:** 16/09/2026
+**Atualizado:** 22/12/2026
 
 Guia operacional para fisioterapeutas e administradores de clínica. O estado técnico atual está em [`estado-atual.md`](estado-atual.md). Testes de engenharia não substituem capacitação profissional nem validação clínica.
 
@@ -32,6 +32,8 @@ A interface é responsiva e o fluxo foi testado com câmera virtual/fixtures. An
 4. Salve e confira o perfil.
 5. Use **Editar paciente** para correções futuras.
 
+Enquanto houver algo não salvo, o menu fica travado. Salve, ou use **Cancelar** e confirme o descarte.
+
 Se houver conflito de edição, preserve suas anotações, recarregue a versão atual e concilie antes de reenviar.
 
 ## 4. Criar uma avaliação
@@ -51,6 +53,8 @@ O tipo organiza o registro; não representa diagnóstico.
 4. Capture ou use **Enviar foto** (JPEG, PNG ou WebP).
 5. Confirme nivelamento e vista somente quando corretos.
 6. Clique em **Analisar e salvar captura**.
+
+A foto e o vídeo só ficam guardados depois de analisados ou enviados. Até lá o menu fica travado; use **Descartar foto** ou **Descartar vídeo** se não quiser aproveitar.
 
 Os landmarks são estimativas do modelo e não confirmam alteração clínica.
 

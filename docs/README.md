@@ -27,6 +27,9 @@ Esta pasta contém dois tipos de documento e eles não devem ser confundidos:
 - [`clinical-validation-protocol.md`](clinical-validation-protocol.md) — proposta de validação clínica.
 - [`roadmap.md`](roadmap.md) — próximos incrementos priorizados.
 - [`third-party.md`](third-party.md) — dependências, MediaPipe e versões de inferência.
+- [`frontend/CONTEXTO.md`](frontend/CONTEXTO.md) — andamento e decisões do frontend.
+- [`frontend/ARQUITETURA.md`](frontend/ARQUITETURA.md) — camadas do frontend e como criar uma tela.
+- [`frontend/ROTEIRO-APARELHOS.md`](frontend/ROTEIRO-APARELHOS.md) — teste em iPhone, iPad, Android e Windows.
 - [`tutorial-clientes.md`](tutorial-clientes.md) — uso da plataforma por clientes/profissionais.
 
 ## Evidência histórica

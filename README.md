@@ -6,6 +6,8 @@ Plataforma web para apoio à avaliação fisioterapêutica com pacientes, foto/w
 
 ## Produção
 
+> Texto da implantação antiga, no Railway. O KINUA passa a ser entregue na intranet de cada clínica; esta seção será reescrita com o pacote de instalação.
+
 Em 18/09/2026, frontend, backend e worker estavam `SUCCESS` no Railway no SHA `975db156b538eed678144deb3a5d3be7b6883306`. O PostgreSQL persistente foi separado da automação de backup, dois dumps reais foram validados após a mudança e o head Alembic atual é `a91809260001`. O último restore drill completo permanece o de 16/09/2026 e deve ser repetido no head atual.
 
 Isso comprova engenharia/infraestrutura, **não validação clínica ou liberação regulatória**.
@@ -13,12 +15,13 @@ Isso comprova engenharia/infraestrutura, **não validação clínica ou liberaç
 ## Stack
 
 ### Frontend
-- Node 22
-- Next.js 16.3.4 resolvido
-- React/React DOM 19.2.8 resolvidos
+- Node 24 LTS (`frontend/.nvmrc`)
+- Next.js 16.5.3
+- React/React DOM 19.3.1
 - TypeScript 5.9.3
 - `@mediapipe/tasks-vision` 0.10.32
-- Vitest + Playwright
+- TanStack Query e Zod
+- Vitest, Playwright (Chrome, Firefox, Safari, Android) e OWASP ZAP
 
 ### Backend/worker
 - Python 3.12
@@ -48,7 +51,7 @@ Browser / Next.js
              └─ jobs → worker MediaPipe/OpenCV
 ```
 
-Detalhes: [`docs/architecture.md`](docs/architecture.md).
+Detalhes: [`docs/architecture.md`](docs/architecture.md). Frontend: [`docs/frontend/ARQUITETURA.md`](docs/frontend/ARQUITETURA.md) (camadas, como criar uma tela, testes).
 
 ## Funcionalidades atuais
 
@@ -72,7 +75,7 @@ Detalhes: [`docs/architecture.md`](docs/architecture.md).
 
 ## Instalação local
 
-Requisitos: Python 3.12, Node.js 22, npm e opcionalmente PostgreSQL 17+.
+Requisitos: Python 3.12, Node.js 24, npm e opcionalmente PostgreSQL 17+.
 
 ### Backend
 
@@ -131,11 +134,18 @@ npm run build
 
 No SHA de aplicação `975db156...`, a suíte backend contém 219 testes e o workflow normal da `main` concluiu com sucesso. O CI também valida a imagem/scripts de operações PostgreSQL. Números de auditorias antigas devem ser lidos como históricos.
 
+E2E com a stack completa (banco descartável) e varredura de segurança:
+
+```sh
+E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e frontend/scripts/e2e-stack.sh
+E2E_DATABASE_URL=… frontend/scripts/e2e-stack.sh zap
+```
+
 E2E de escrita devem rodar somente contra banco/tenant sintético e isolado. Nunca apontar Playwright/pytest de escrita para pacientes reais.
 
 ## Segurança e privacidade
 
-Produção usa cookies Secure/HttpOnly/SameSite Strict, CORS/origens explícitas, storage privado, tenant scope e proteção anti-indexação. O repositório ainda está público e a `main` sem branch protection; MFA e recuperação self-service de senha também permanecem pendentes.
+Produção usa cookies Secure/HttpOnly/SameSite Strict, CORS/origens explícitas, storage privado, tenant scope e proteção anti-indexação. O repositório está público durante o desenvolvimento e a `main` é protegida: só entra PR com todas as verificações verdes. MFA e recuperação self-service de senha também permanecem pendentes.
 
 Veja [`docs/privacy-security.md`](docs/privacy-security.md).
 
@@ -158,6 +168,9 @@ Veja [`docs/clinical-readiness.md`](docs/clinical-readiness.md) e [`docs/clinica
 Principais documentos vivos:
 
 - [`docs/estado-atual.md`](docs/estado-atual.md)
+- [`docs/frontend/CONTEXTO.md`](docs/frontend/CONTEXTO.md)
+- [`docs/frontend/ARQUITETURA.md`](docs/frontend/ARQUITETURA.md)
+- [`docs/frontend/ROTEIRO-APARELHOS.md`](docs/frontend/ROTEIRO-APARELHOS.md)
 - [`docs/architecture.md`](docs/architecture.md)
 - [`docs/deployment.md`](docs/deployment.md)
 - [`docs/backup-recovery.md`](docs/backup-recovery.md)
