@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useMemo, useState } from "react";
+import { SearchField } from "@/shared/ui/Field";
 
 type PatientSearch = { search: string; setSearch: (value: string) => void };
 
@@ -23,4 +24,22 @@ export function usePatientSearch(): PatientSearch {
   const value = useContext(SearchContext);
   if (!value) throw new Error("PatientSearchProvider ausente");
   return value;
+}
+
+export function PatientSearchField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <SearchField
+      label="Buscar paciente"
+      placeholder="Buscar paciente pelo nome"
+      maxLength={160}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
 }

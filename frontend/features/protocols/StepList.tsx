@@ -22,7 +22,6 @@ export default function StepList({
         <Button
           variant={current === i ? "selected" : "ghost"}
           key={s.id}
-
           aria-current={current === i ? "step" : undefined}
           onClick={() => onSelect(i)}
         >

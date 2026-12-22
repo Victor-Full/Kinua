@@ -2,6 +2,7 @@
 import { labelOf, viewLabels } from "@/engines/domain/labels";
 import { useEffect, useRef } from "react";
 import type { Analysis } from "@/engines/api/types";
+import { mediaUrl } from "@/engines/api/endpoints";
 import { drawSkeleton } from "@/vision/draw";
 
 export default function AnalysisImage({ analysis }: { analysis: Analysis }) {
@@ -18,7 +19,7 @@ export default function AnalysisImage({ analysis }: { analysis: Analysis }) {
   return (
     <div className="result-image">
       <img
-        src={"/api/media/" + analysis.media_id}
+        src={mediaUrl(analysis.media_id)}
         alt={"Captura: " + labelOf(viewLabels, analysis.media.view)}
       />
       <canvas ref={canvas} />

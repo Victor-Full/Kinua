@@ -6,10 +6,9 @@ import { useNavigate } from "@/shared/providers/UnsavedChanges";
 import { routes } from "@/shared/routes";
 import { Button } from "@/shared/ui/Button";
 import { DataTable } from "@/shared/ui/DataTable";
-import { SearchField } from "@/shared/ui/Field";
 import { Loading, LoadError } from "@/shared/ui/feedback";
 import { Pagination } from "@/shared/ui/Pagination";
-import { usePatientSearch } from "./PatientSearch";
+import { PatientSearchField, usePatientSearch } from "./PatientSearch";
 import { patientsDescription } from "./texts";
 import { usePatientPage } from "./usePatientPage";
 
@@ -25,13 +24,7 @@ export default function PatientList() {
       {page && (
         <section className="panel">
           <div className="section-heading">
-            <SearchField
-              label="Buscar paciente"
-              placeholder="Buscar paciente pelo nome"
-              maxLength={160}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <PatientSearchField value={search} onChange={setSearch} />
             <Button onClick={() => navigate(routes.newPatient)}>
               <Plus size={17} />
               Cadastrar paciente

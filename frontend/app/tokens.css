@@ -30,17 +30,8 @@
   --shadow-raised: 0 12px 40px rgb(11 45 91 / 10%);
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-12: 48px;
   --transition: 160ms ease;
   --z-navigation: 30;
-  --z-overlay: 50;
   color-scheme: light;
 }
 [data-theme="dark"] {

@@ -37,12 +37,7 @@ export default function JobCard({
       <ProgressBar value={job.progress} label="Progresso do processamento" />
       <ErrorMessage message={job.error ?? ""} />
       {["failed", "cancelled"].includes(job.state) && (
-        <Button
-          variant="secondary"
-
-          disabled={disabled}
-          onClick={onRetry}
-        >
+        <Button variant="secondary" disabled={disabled} onClick={onRetry}>
           Tentar novamente
         </Button>
       )}
@@ -53,11 +48,7 @@ export default function JobCard({
         </p>
       )}
       {job.state === "succeeded" && (
-        <Button
-          variant="text"
-
-          onClick={onOpen}
-        >
+        <Button variant="text" onClick={onOpen}>
           Abrir resultados
         </Button>
       )}

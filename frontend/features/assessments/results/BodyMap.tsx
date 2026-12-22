@@ -78,7 +78,6 @@ export default function BodyMap({
           <Button
             variant={!selected ? "primary" : "secondary"}
             aria-pressed={!selected}
-
             onClick={() => onSelect("")}
           >
             Todas
@@ -88,7 +87,6 @@ export default function BodyMap({
               variant={selected === r.key ? "primary" : "secondary"}
               aria-pressed={selected === r.key}
               key={r.key}
-
               onClick={() => onSelect(r.key)}
             >
               {r.name}{" "}

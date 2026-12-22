@@ -157,7 +157,6 @@ export default function ROMHistory({
                 <td>
                   <Button
                     variant="text"
-
                     onClick={() => onOpen(r.assessment_id!)}
                   >
                     Abrir ROM

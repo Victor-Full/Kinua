@@ -532,7 +532,6 @@ textarea {
     left: 0;
     right: 0;
     flex-direction: row;
-    justify-content: space-around;
     background: var(--sidebar);
     padding: 7px 3px max(7px, env(safe-area-inset-bottom));
     margin: 0;

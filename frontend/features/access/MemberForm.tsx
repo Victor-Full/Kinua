@@ -91,11 +91,7 @@ export default function MemberForm({
         {member ? "Salvar acesso" : "Cadastrar usuário"}
       </Button>
       {member && (
-        <Button
-          variant="secondary"
-
-          onClick={onCancel}
-        >
+        <Button variant="secondary" onClick={onCancel}>
           Cancelar edição
         </Button>
       )}

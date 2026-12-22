@@ -36,11 +36,7 @@ export default function ClinicTable({
           </td>
           <td>{formatExpiry(c.access_expires_at)}</td>
           <td>
-            <Button
-              variant="secondary"
-
-              onClick={() => onSelect(c)}
-            >
+            <Button variant="secondary" onClick={() => onSelect(c)}>
               Gerenciar clínica
             </Button>
           </td>

@@ -37,7 +37,6 @@ export type Finding = z.infer<typeof schemas.findingSchema>;
 export type ProcessingJob = z.infer<typeof schemas.jobSchema>;
 export type Comparison = z.infer<typeof schemas.comparisonSchema>;
 export type ROMDefinition = z.infer<typeof schemas.romDefinitionSchema>;
-export type ROMRecord = z.infer<typeof schemas.romRecordSchema>;
 export type ROMHistoryRecord = z.infer<typeof schemas.romHistoryRecordSchema>;
 export type ProtocolRun = z.infer<typeof schemas.protocolRunSchema>;
 export type ProtocolStep = z.infer<typeof schemas.protocolStepSchema>;

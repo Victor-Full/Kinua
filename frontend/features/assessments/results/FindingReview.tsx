@@ -83,7 +83,6 @@ export default function FindingReview({
           </Button>
           <Button
             variant="secondary"
-
             disabled={busy || disabled}
             onClick={() => review("professional_rejected")}
           >
@@ -92,7 +91,6 @@ export default function FindingReview({
           </Button>
           <Button
             variant="ghost"
-
             disabled={busy || disabled}
             onClick={() => review("needs_review")}
           >

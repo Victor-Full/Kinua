@@ -36,7 +36,6 @@ export default function InterpretationForm({
         </Button>
         <Button
           variant="secondary"
-
           disabled={form.busy || form.done}
           onClick={() => form.save(true)}
         >

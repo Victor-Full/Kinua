@@ -119,7 +119,6 @@ export default function VideoCapture({
           ) : (
             <Button
               variant="secondary"
-
               disabled={locked || (!!rom && !confirmed)}
               onClick={startRecording}
             >

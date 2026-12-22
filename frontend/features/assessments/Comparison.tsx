@@ -1,7 +1,7 @@
 "use client";
 import { downloadReport } from "@/engines/media/download";
 import { useState } from "react";
-import { kinua } from "@/engines/api/endpoints";
+import { kinua, mediaUrl } from "@/engines/api/endpoints";
 import { formatDateTime } from "@/engines/domain/formatters";
 import type {
   AssessmentSummary,
@@ -63,7 +63,6 @@ export default function Comparison({
         {!opened && (
           <Button
             variant="secondary"
-
             disabled={history.length < 2 || busy}
             onClick={() => {
               setSelecting(true);
@@ -128,10 +127,7 @@ export default function Comparison({
                     {item.analysis.media.mime.startsWith("video/") ? (
                       // Vídeo clínico sem áudio: não há fala a legendar.
                       // eslint-disable-next-line jsx-a11y/media-has-caption
-                      <video
-                        controls
-                        src={"/api/media/" + item.analysis.media_id}
-                      />
+                      <video controls src={mediaUrl(item.analysis.media_id)} />
                     ) : (
                       <AnalysisImage analysis={item.analysis} />
                     )}
