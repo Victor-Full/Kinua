@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { useStoredChoice } from "@/shared/hooks/useStoredChoice";
+import { useContrast } from "@/shared/hooks/useContrast";
 import { useTheme } from "@/shared/hooks/useTheme";
 
 beforeEach(() => localStorage.clear());
@@ -18,6 +19,21 @@ it("alterna, aplica no documento e lembra o tema", () => {
   expect(localStorage.getItem("kinua-theme")).toBe("dark");
   act(() => result.current.toggle());
   expect(result.current.dark).toBe(false);
+});
+
+it("alto contraste vale nos dois temas e é lembrado", () => {
+  const theme = renderHook(() => useTheme());
+  const { result } = renderHook(() => useContrast());
+  expect(document.documentElement.dataset.contrast).toBe("normal");
+  act(() => result.current.toggle());
+  act(() => theme.result.current.toggle());
+  expect(document.documentElement.dataset).toMatchObject({
+    contrast: "high",
+    theme: "dark",
+  });
+  expect(localStorage.getItem("kinua-contrast")).toBe("high");
+  act(() => result.current.toggle());
+  expect(document.documentElement.dataset.contrast).toBe("normal");
 });
 
 it("dois lugares da tela acompanham a mesma escolha", () => {

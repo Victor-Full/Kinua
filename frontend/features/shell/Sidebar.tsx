@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Check,
+  Contrast,
   LogOut,
   Moon,
   PanelLeftClose,
@@ -11,6 +13,7 @@ import {
 } from "lucide-react";
 import type { User } from "@/engines/api/types";
 import KinuaLogo from "@/shared/brand/KinuaLogo";
+import { useContrast } from "@/shared/hooks/useContrast";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { useUnsavedChanges } from "@/shared/providers/UnsavedChanges";
 import { routes } from "@/shared/routes";
@@ -32,6 +35,7 @@ export default function Sidebar({
   const current = currentItem(usePathname());
   const { pending } = useUnsavedChanges();
   const { dark, toggle } = useTheme();
+  const contrast = useContrast();
   const collapseLabel = collapsed ? "Expandir navegação" : "Recolher navegação";
   const themeLabel = dark ? "Tema claro" : "Tema escuro";
   const holdIfPending = (event: React.MouseEvent) => {
@@ -94,6 +98,19 @@ export default function Sidebar({
         >
           {dark ? <Sun size={18} /> : <Moon size={18} />}
           <span className="nav-label">{themeLabel}</span>
+        </Button>
+        <Button
+          className="theme-toggle"
+          aria-label="Alto contraste"
+          aria-pressed={contrast.high}
+          title={`Alto contraste: ${contrast.high ? "ligado" : "desligado"}`}
+          onClick={contrast.toggle}
+        >
+          <Contrast size={18} />
+          <span className="nav-label">Alto contraste</span>
+          {contrast.high && (
+            <Check size={16} className="nav-label" aria-hidden />
+          )}
         </Button>
         <div className="user-block">
           <span className="avatar">{user.name.slice(0, 2).toUpperCase()}</span>

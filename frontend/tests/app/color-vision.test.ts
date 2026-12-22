@@ -45,6 +45,15 @@ const themes = {
   claro: light,
   escuro: { ...light, ...readTheme('[data-theme="dark"]') },
 };
+const highContrast = readTheme('[data-contrast="high"]');
+const highThemes = {
+  "claro com alto contraste": { ...light, ...highContrast },
+  "escuro com alto contraste": {
+    ...themes.escuro,
+    ...highContrast,
+    ...readTheme('[data-contrast="high"][data-theme="dark"]'),
+  },
+};
 
 function color(theme: Record<string, string>, name: string): RGB {
   const value = theme[name];
@@ -85,17 +94,32 @@ const pairs: [string, string, number][] = [
   ["focus", "bg", 3],
 ];
 
+function weakPairs(
+  theme: Record<string, string>,
+  vision: RGB[],
+  required: (minimum: number) => number,
+): string[] {
+  return pairs.flatMap(([front, back, minimum]) => {
+    const [dark, bright] = [front, back]
+      .map((name) => luminance(color(theme, name), vision))
+      .sort((a, b) => a - b);
+    const contrast = (bright + 0.05) / (dark + 0.05);
+    return contrast < required(minimum)
+      ? [`${front} em ${back}: ${contrast.toFixed(2)} < ${required(minimum)}`]
+      : [];
+  });
+}
+
 describe.each(Object.entries(themes))("tema %s", (_, theme) => {
   it.each(Object.entries(visions))("legível com %s", (_name, vision) => {
-    const weak = pairs.flatMap(([front, back, minimum]) => {
-      const [dark, bright] = [front, back]
-        .map((name) => luminance(color(theme, name), vision))
-        .sort((a, b) => a - b);
-      const contrast = (bright + 0.05) / (dark + 0.05);
-      return contrast < minimum
-        ? [`${front} em ${back}: ${contrast.toFixed(2)} < ${minimum}`]
-        : [];
-    });
-    expect(weak).toEqual([]);
+    expect(weakPairs(theme, vision, (minimum) => minimum)).toEqual([]);
+  });
+});
+
+// Nível AAA: 7 para texto. Gráfico e borda sobem de 3 para 4,5.
+describe.each(Object.entries(highThemes))("tema %s", (_, theme) => {
+  it.each(Object.entries(visions))("contraste AAA com %s", (_name, vision) => {
+    const strong = (minimum: number) => (minimum === 3 ? 4.5 : 7);
+    expect(weakPairs(theme, vision, strong)).toEqual([]);
   });
 });
