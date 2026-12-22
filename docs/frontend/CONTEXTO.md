@@ -236,6 +236,9 @@ Regras do cache que não podem ser perdidas:
   respostas são descritas à mão em `schemas.ts`. Declarar no backend e gerar também essa parte.
 
 - `GET /patients` (lista cortada em 500) não é mais usada pelo front; só pelos testes. Remover.
+  Ela também gera alarme falso no ZAP: "Server Side Template Injection" procura o resultado de uma
+  conta (ex.: 77470) na resposta, e um dos 500 códigos `revision` pode conter esses dígitos. Antes de
+  descartar o alerta, confira no `zap.json` se o número está mesmo dentro de um `revision`.
 - A busca de pacientes diferencia acentos ("joao" não acha "João"). Resolver com `unaccent`.
 
 - `/docs` e `/openapi.json` do FastAPI: o front já não deixa passar. Desligar também no backend.
