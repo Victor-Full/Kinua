@@ -48,7 +48,17 @@ async function violations(page: Page): Promise<string[]> {
   );
 }
 
-/** Confere a tela aberta nos dois temas e nos dois tamanhos. */
+/** Nível AAA: 7:1 no texto comum e 4,5:1 no grande. Prometido só no alto contraste. */
+async function weakText(page: Page): Promise<string[]> {
+  const result = await new AxeBuilder({ page })
+    .withRules(["color-contrast-enhanced"])
+    .analyze();
+  return result.violations.flatMap((v) =>
+    v.nodes.map((node) => `${v.id}: ${node.target.join(" ")}`),
+  );
+}
+
+/** Confere a tela aberta nos dois temas, nos dois tamanhos e no alto contraste. */
 async function scan(page: Page, screen: string, found: string[]) {
   for (const theme of ["light", "dark"]) {
     await page.evaluate((value) => {
@@ -59,6 +69,15 @@ async function scan(page: Page, screen: string, found: string[]) {
       for (const problem of await violations(page))
         found.push(`${screen} · ${theme} · ${size.width}px · ${problem}`);
     }
+    await page.setViewportSize(desktop);
+    await page.evaluate(() => {
+      document.documentElement.dataset.contrast = "high";
+    });
+    for (const problem of await weakText(page))
+      found.push(`${screen} · ${theme} · alto contraste · ${problem}`);
+    await page.evaluate(() => {
+      document.documentElement.dataset.contrast = "normal";
+    });
   }
   // Zoom de 400% em uma tela comum: nada pode exigir rolagem lateral.
   await page.setViewportSize({ width: 320, height: 640 });
@@ -70,7 +89,7 @@ async function scan(page: Page, screen: string, found: string[]) {
 }
 
 test("telas da clínica sem violações", async ({ page }) => {
-  test.setTimeout(150000);
+  test.setTimeout(180000);
   // Sem transições: a cor medida é a final.
   await page.emulateMedia({ reducedMotion: "reduce" });
   const found: string[] = [];
@@ -149,6 +168,30 @@ test("telas da plataforma sem violações", async ({ page }) => {
     await scan(page, "/plataforma" + path, found);
   }
   expect(found).toEqual([]);
+});
+
+test("alto contraste liga no menu e continua ligado", async ({ page }) => {
+  await signIn(page);
+  const option = page.getByRole("button", { name: "Alto contraste" });
+  await expect(option).toHaveAttribute("aria-pressed", "false");
+  await option.click();
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-contrast", "high");
+  await page.reload();
+  await expect(option).toHaveAttribute("aria-pressed", "true");
+  await expect(root).toHaveAttribute("data-contrast", "high");
+
+  // Notebook comum, já descontada a barra do navegador: o menu inteiro cabe.
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await expect(option).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Sair" })).toBeInViewport({
+    ratio: 1,
+  });
+
+  // No celular a opção também cabe e funciona.
+  await page.setViewportSize(phone);
+  await option.click();
+  await expect(root).toHaveAttribute("data-contrast", "normal");
 });
 
 test("do login ao cadastro só com o teclado", async ({ page }) => {

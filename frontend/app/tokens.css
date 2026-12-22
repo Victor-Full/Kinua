@@ -52,10 +52,48 @@
   --warning-soft: #3a301c;
   color-scheme: dark;
 }
+/* Alto contraste escolhido no menu: texto com 7:1 (WCAG AAA) e bordas com 4,5:1. */
+[data-contrast="high"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #000000;
+  --muted: #26364d;
+  --line: #56657c;
+  --control-line: #34435a;
+  --accent: #004a44;
+  --accent-hover: #00302c;
+  --accent-soft: #e9f7f4;
+  --sidebar: #000000;
+  --on-sidebar: #ffffff;
+  --sidebar-line: #8fa6c4;
+  --sidebar-active: #1c3a5c;
+  --chart-secondary: #000000;
+  --danger: #7a0c1c;
+  --danger-soft: #fff5f5;
+  --warning: #4f3600;
+  --warning-soft: #fffaf0;
+}
+[data-contrast="high"][data-theme="dark"] {
+  --bg: #000000;
+  --surface: #000000;
+  --ink: #ffffff;
+  --muted: #dbe5f2;
+  --line: #8b9fb9;
+  --control-line: #b8c7da;
+  --accent: #7ff0de;
+  --accent-hover: #c4fbf1;
+  --accent-soft: #00211d;
+  --chart-secondary: #ffffff;
+  --danger: #ffc2c7;
+  --danger-soft: #2a0008;
+  --warning: #ffe2a3;
+  --warning-soft: #2a1e00;
+}
 /* Alto contraste do Windows: os gráficos usam as cores que a pessoa escolheu. */
 @media (forced-colors: active) {
   :root,
-  [data-theme="dark"] {
+  [data-theme="dark"],
+  [data-contrast="high"][data-theme] {
     --accent: LinkText;
     --ink: CanvasText;
     --muted: CanvasText;

@@ -58,6 +58,9 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - Alto contraste do Windows (`forced-colors`), borda dos campos com 3:1, alvo de 44 px e letra
     de 16 px no toque (abaixo disso o iPhone dá zoom ao tocar no campo).
   - Auditoria, comparação e capturas não mostram mais códigos em inglês (`engines/domain/`).
+  - Alto contraste no menu (`useContrast`, `data-contrast` no `<html>`): vale com os dois temas,
+    fica lembrado no aparelho. Cores em `tokens.css`; o E2E exige nível AAA (7:1) em todas as telas.
+  - Notebook de tela baixa: o menu aperta e rola. Antes, "Sair" ficava fora da tela.
 - [x] 4.3 Varredura do código (PR #23):
   - CSS: 83 declarações repetidas e classes/variáveis sem uso removidas, sem mudar nenhuma tela.
   - Fonte em WOFF2: 54 KB em vez de 165 KB.
@@ -283,3 +286,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 4.2 | Daltonismo testado nos 4 tipos e nos 2 temas; toque e alto contraste; 257 testes unitários |
 | 22/12/2026 | Fases 4.3 a 4.5 | Varredura do código, 321 testes unitários cobrindo todas as telas, OWASP ZAP sem risco alto ou médio, documentação. Fecha o desenvolvimento do frontend |
 | 22/12/2026 | Fase 4.6 | Front para a internet: rotas da API por lista, porta de entrada com HTTPS e limites, 16 grupos de ataque de ponta a ponta, CodeQL e Trivy; 322 testes unitários |
+| 22/12/2026 | Fase 4.7 | Opção de alto contraste (AAA) no menu e menu inteiro visível em notebook; 333 testes unitários |

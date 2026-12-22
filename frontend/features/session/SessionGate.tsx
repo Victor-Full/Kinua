@@ -11,6 +11,7 @@ import LoadingScreen from "./LoadingScreen";
 import Login from "./Login";
 import { queries, setSession } from "@/shared/api/queries";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
+import { useContrast } from "@/shared/hooks/useContrast";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { homeFor, routes } from "@/shared/routes";
 
@@ -34,6 +35,7 @@ export default function SessionGate({
   children: React.ReactNode;
 }) {
   useTheme();
+  useContrast();
   const router = useRouter();
   const client = useQueryClient();
   const [blocked, setBlocked] = useState<AccessStatus | null>(null);

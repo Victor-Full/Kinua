@@ -646,6 +646,48 @@ textarea {
   }
 }
 
+/* Notebook com tela baixa: o menu aperta e, se ainda faltar altura, rola. Sem
+   isso, "Sair" fica fora da tela. */
+@media (min-width: 651px) {
+  .sidebar {
+    overflow-y: auto;
+  }
+}
+@media (min-width: 651px) and (max-height: 900px) and (pointer: fine) {
+  .sidebar {
+    padding-block: 16px 12px;
+  }
+  .workspace-label {
+    margin: 26px 12px 6px;
+  }
+  .sidebar-collapse {
+    top: 72px;
+  }
+  .sidebar nav {
+    gap: 2px;
+  }
+  .sidebar nav a {
+    min-height: 36px;
+    padding-block: 6px;
+  }
+  .sidebar-collapsed .sidebar nav {
+    margin-top: 60px;
+  }
+  .sidebar-bottom {
+    padding-top: 8px;
+  }
+  .clinical-note {
+    padding-block: 8px;
+  }
+  .theme-toggle {
+    padding-block: 6px;
+  }
+  .user-block {
+    margin-top: 6px;
+    padding-top: 10px;
+  }
+}
+
 /* Nada depende só da cor: ícone nos avisos, traço na opção escolhida e
    sublinhado nas ações em texto. */
 .notice-icon {
@@ -677,6 +719,44 @@ textarea {
   .progress span {
     forced-color-adjust: none;
     background: Highlight;
+  }
+}
+
+/* Alto contraste escolhido no menu (cores em tokens.css). */
+.theme-toggle[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--brand-teal);
+}
+[data-contrast="high"] {
+  .panel,
+  .badge,
+  .access-badge {
+    border: 2px solid var(--line);
+  }
+  input,
+  select,
+  textarea,
+  .secondary {
+    border-width: 2px;
+    border-color: var(--control-line);
+  }
+  .access-badge,
+  .access-page {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .view-tabs button span {
+    opacity: 1;
+  }
+  button:disabled,
+  .button[aria-disabled="true"] {
+    opacity: 0.7;
+  }
+  .workflow-banner > .movement-art {
+    display: none;
   }
 }
 
