@@ -90,6 +90,7 @@ const checks = {
   },
   "conexão que se arrasta é desligada (slowloris)": async () => {
     const start = Date.now();
+    let connected = false;
     await new Promise((resolve) => {
       const socket = tls.connect(
         {
@@ -98,7 +99,10 @@ const checks = {
           servername: HOST,
           rejectUnauthorized: false,
         },
-        () => socket.write(`GET / HTTP/1.1\r\nHost: ${HOST}\r\n`),
+        () => {
+          connected = true;
+          socket.write(`GET / HTTP/1.1\r\nHost: ${HOST}\r\n`);
+        },
       );
       // Um cabeçalho por segundo, para sempre.
       const drip = setInterval(() => socket.write("X-A: b\r\n"), 1000);
@@ -107,6 +111,7 @@ const checks = {
       socket.on("close", () => resolve(clearInterval(drip)));
       setTimeout(() => socket.destroy(), 20_000).unref();
     });
+    assert.ok(connected, "não conectou");
     assert.ok(Date.now() - start < 15_000, "ficou aberta");
   },
   "equipe carregando telas ao mesmo tempo não é barrada": async () => {
