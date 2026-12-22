@@ -78,7 +78,7 @@ if [ "${E2E_SKIP_BUILD:-0}" != "1" ]; then
   npm run prepare:vision
   BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" npm run build
 fi
-BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" PORT="$FRONTEND_PORT" node scripts/start.mjs \
+BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" PORT="$FRONTEND_PORT" CATALOGO=1 node scripts/start.mjs \
   > "$WORK/logs/frontend.log" 2>&1 &
 PIDS+=($!)
 

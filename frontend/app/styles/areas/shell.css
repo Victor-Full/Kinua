@@ -1,0 +1,503 @@
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  background: var(--sidebar);
+  color: var(--on-sidebar);
+  display: flex;
+  flex-direction: column;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 27px;
+  font-weight: 700;
+  color: var(--brand-white);
+  text-decoration: none;
+  letter-spacing: normal;
+}
+.brand > span:first-child {
+  width: 35px;
+  height: 35px;
+  border: 1px solid var(--sidebar-line);
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--brand-mint);
+}
+.workspace-label {
+  letter-spacing: 1.8px;
+  margin: var(--space-9) var(--space-3) 14px;
+  margin-top: 46px;
+  color: var(--on-sidebar);
+  font-size: var(--text-2);
+}
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.sidebar nav a {
+  text-decoration: none;
+  justify-content: flex-start;
+  background: transparent;
+  padding: var(--space-3) 14px;
+  font-weight: 500;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+}
+.clinical-note {
+  display: flex;
+  gap: 10px;
+  color: var(--on-sidebar);
+  padding: var(--space-5) 10px;
+  border-bottom: 1px solid var(--sidebar-line);
+}
+.clinical-note p {
+  font-size: var(--text-5);
+  margin: 0;
+}
+.clinical-note strong {
+  font-weight: 500;
+  color: var(--line);
+}
+.theme-toggle {
+  background: transparent;
+  padding: 10px var(--space-2);
+  font-weight: 400;
+}
+.user-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--sidebar-line);
+  margin-top: 10px;
+  padding-top: var(--space-5);
+}
+.user-block > div {
+  flex: 1;
+  min-width: 0;
+}
+.user-block strong {
+  display: block;
+  font-size: var(--text-5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-block small {
+  display: block;
+  color: var(--on-sidebar);
+  font-size: var(--text-4);
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-round);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: var(--text-4);
+  font-weight: 700;
+}
+.large {
+  width: 60px;
+  height: 60px;
+  font-size: 23px;
+}
+.main-shell {
+  flex: 1;
+  min-width: 0;
+  margin-left: 248px;
+}
+.topbar {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-8);
+  font-size: var(--text-6);
+  height: 80px;
+}
+.breadcrumb {
+  color: var(--muted);
+  margin-left: 10px;
+}
+.header-date {
+  color: var(--muted);
+  font-size: var(--text-5);
+}
+.content {
+  margin: auto;
+}
+.page-footer {
+  font-size: var(--text-4);
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-5);
+  margin-top: var(--space-8);
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+}
+[data-theme="dark"] .sidebar nav a {
+  color: var(--brand-white) !important;
+}
+
+@media (min-width: 1600px) {
+  .content {
+    padding-top: 45px;
+  }
+}
+@media (max-width: 1150px) {
+  .sidebar {
+    padding: 25px 15px;
+  }
+
+  .topbar {
+    padding: 0 var(--space-6);
+  }
+}
+@media (max-width: 650px) {
+  .sidebar {
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand > span:first-child {
+    width: 29px;
+    height: 29px;
+  }
+  .sidebar .workspace-label,
+  .sidebar-bottom {
+    display: none;
+  }
+  .sidebar nav {
+    gap: 3px;
+  }
+  .sidebar nav a svg {
+    width: 18px;
+  }
+  .app-shell {
+    display: block;
+  }
+
+  .header-date {
+    display: none;
+  }
+  .page-footer {
+    flex-direction: column;
+    font-size: var(--text-3);
+  }
+}
+/* Fundo azul-marinho nos dois temas. */
+.sidebar {
+  --focus: var(--brand-teal);
+  width: 248px;
+  padding: 28px var(--space-5) 22px;
+  z-index: var(--z-navigation);
+}
+.sidebar nav a {
+  color: var(--on-sidebar);
+  border-radius: var(--radius-sm);
+  min-height: 44px;
+}
+.sidebar nav a.active,
+.sidebar nav a:hover:not([aria-disabled="true"]) {
+  background: var(--sidebar-active) !important;
+  color: var(--brand-white);
+}
+.sidebar nav a.active {
+  box-shadow: inset 3px 0 var(--brand-teal);
+}
+.sidebar nav a.active svg {
+  color: var(--brand-teal);
+}
+.sidebar .clinical-note,
+.sidebar .user-block {
+  border-color: var(--sidebar-line);
+}
+.sidebar .clinical-note,
+.sidebar .user-block small,
+.theme-toggle {
+  color: var(--on-sidebar);
+}
+.sidebar .clinical-note strong {
+  color: var(--brand-white);
+}
+.sidebar .icon-button {
+  color: var(--on-sidebar);
+}
+.user-block .avatar {
+  background: var(--sidebar-active);
+  color: var(--brand-mint);
+}
+.sidebar-collapse {
+  position: absolute;
+  top: 100px;
+  right: 22px;
+  background: transparent;
+  color: var(--on-sidebar);
+  padding: 7px;
+}
+.sidebar-collapsed .sidebar {
+  width: 84px;
+  padding-inline: var(--space-4);
+  align-items: center;
+}
+.sidebar-collapsed .main-shell {
+  margin-left: 84px;
+}
+.sidebar-collapsed .workspace-label,
+.sidebar-collapsed .nav-label,
+.sidebar-collapsed .clinical-note,
+.sidebar-collapsed .user-block > div,
+.sidebar-collapsed .user-block > .avatar {
+  display: none;
+}
+.sidebar-collapsed .sidebar-collapse {
+  right: 23px;
+  top: 102px;
+}
+.sidebar-collapsed .sidebar nav {
+  margin-top: 75px;
+}
+.sidebar-collapsed .sidebar nav a {
+  padding: 13px;
+}
+.sidebar-collapsed .sidebar-bottom {
+  width: 100%;
+}
+.sidebar-collapsed .user-block,
+.sidebar-collapsed .theme-toggle {
+  justify-content: center;
+}
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.header-search {
+  width: 230px;
+}
+.header-search input {
+  min-height: 36px;
+  font-size: var(--text-4);
+  background: var(--bg);
+}
+.header-profile {
+  border: 1px solid var(--line);
+  padding: 0;
+  cursor: pointer;
+}
+.content {
+  max-width: 1560px;
+  padding: 36px;
+}
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 100;
+  padding: var(--space-3);
+  background: var(--surface);
+  color: var(--ink);
+  transform: translateY(-160%);
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+[data-theme="dark"] button.sidebar-collapse {
+  color: var(--on-sidebar) !important;
+}
+[data-theme="dark"] button.header-profile {
+  color: var(--brand-mint) !important;
+}
+@media (max-width: 1150px) {
+  .sidebar {
+    width: 210px;
+    padding-inline: 15px;
+  }
+  .main-shell {
+    margin-left: 210px;
+  }
+  .content {
+    padding: 28px var(--space-6);
+  }
+  .header-date {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .header-search {
+    width: 180px;
+  }
+}
+@media (max-width: 650px) {
+  .sidebar,
+  .sidebar-collapsed .sidebar {
+    position: relative;
+    width: 100%;
+    padding: 15px var(--space-5);
+    min-height: 77px;
+    flex-direction: row;
+  }
+  .sidebar-collapse {
+    display: none;
+  }
+  .sidebar nav,
+  .sidebar-collapsed .sidebar nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    background: var(--sidebar);
+    padding: 7px 3px max(7px, env(safe-area-inset-bottom));
+    margin: 0;
+    border-top: 1px solid var(--sidebar-line);
+    z-index: var(--z-navigation);
+  }
+  .sidebar nav a,
+  .sidebar-collapsed .sidebar nav a {
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-1);
+    min-width: 45px;
+    font-size: var(--text-1);
+    min-height: 50px;
+  }
+  .sidebar nav .nav-label,
+  .sidebar-collapsed .sidebar nav .nav-label {
+    display: inline;
+  }
+  .sidebar nav a.active {
+    box-shadow: inset 0 2px var(--brand-teal);
+  }
+  .sidebar-bottom,
+  .sidebar-collapsed .sidebar-bottom {
+    display: flex;
+    align-items: center;
+    width: auto;
+    margin: 0;
+    gap: var(--space-2);
+  }
+  .sidebar-bottom .clinical-note,
+  .sidebar-bottom .user-block > div,
+  .sidebar-bottom .user-block > .avatar,
+  .sidebar-bottom .theme-toggle .nav-label {
+    display: none;
+  }
+  .sidebar-bottom .user-block {
+    padding: 0;
+    border: none;
+  }
+  .sidebar-bottom .theme-toggle {
+    padding: var(--space-2);
+  }
+  .main-shell,
+  .sidebar-collapsed .main-shell {
+    margin-left: 0;
+  }
+  .content {
+    padding: 25px var(--space-4) 100px;
+  }
+  .topbar {
+    height: auto;
+    min-height: 60px;
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2);
+  }
+  .topbar > span {
+    font-size: var(--text-3);
+  }
+  .breadcrumb {
+    margin-left: 3px;
+  }
+  .header-tools {
+    gap: var(--space-2);
+  }
+  .header-search {
+    width: 155px;
+  }
+  .header-profile {
+    display: none;
+  }
+}
+
+/* Notebook com tela baixa: o menu aperta e, se ainda faltar altura, rola. Sem
+   isso, "Sair" fica fora da tela. */
+@media (min-width: 651px) {
+  .sidebar {
+    overflow-y: auto;
+  }
+}
+@media (min-width: 651px) and (max-height: 900px) and (pointer: fine) {
+  .sidebar {
+    padding-block: var(--space-4) var(--space-3);
+  }
+  .workspace-label {
+    margin: 26px var(--space-3) 6px;
+  }
+  .sidebar-collapse {
+    top: 72px;
+  }
+  .sidebar nav {
+    gap: 2px;
+  }
+  .sidebar nav a {
+    min-height: 36px;
+    padding-block: 6px;
+  }
+  .sidebar-collapsed .sidebar nav {
+    margin-top: 60px;
+  }
+  .sidebar-bottom {
+    padding-top: var(--space-2);
+  }
+  .clinical-note {
+    padding-block: var(--space-2);
+  }
+  .theme-toggle {
+    padding-block: 6px;
+  }
+  .user-block {
+    margin-top: 6px;
+    padding-top: 10px;
+  }
+}
+
+/* Alto contraste escolhido no menu (cores em tokens.css). */
+.theme-toggle[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--brand-teal);
+}
+@media (max-width: 650px) {
+  .sidebar nav,
+  .sidebar-collapsed .sidebar nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+  .sidebar nav a,
+  .sidebar-collapsed .sidebar nav a {
+    flex: 1 0 76px;
+  }
+}
+
+@media (min-width: 901px) {
+  .sidebar {
+    overflow-y: auto;
+  }
+  .sidebar-bottom {
+    flex-shrink: 0;
+  }
+}

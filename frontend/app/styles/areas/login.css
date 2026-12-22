@@ -1,0 +1,170 @@
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--surface);
+}
+.login-intro {
+  color: var(--brand-white);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100vh;
+  --focus: var(--brand-teal);
+}
+.login-intro .login-slogan {
+  margin: 22px 0;
+  color: var(--brand-white);
+  max-width: 550px;
+  font-size: clamp(36px, 3.7vw, 58px);
+  line-height: 1.2;
+  letter-spacing: -2px;
+  font-weight: 500;
+}
+.login-lines {
+  display: flex;
+  gap: 25px;
+  border-top: 1px solid var(--sidebar-line);
+  padding-top: 25px;
+  margin-top: var(--space-8);
+  border-color: var(--sidebar-line);
+  color: var(--brand-mint);
+  font-size: var(--text-4);
+}
+.login-form {
+  display: grid;
+  place-items: center;
+  padding: 50px;
+  position: relative;
+}
+.login-form > div {
+  max-width: 390px;
+  width: 100%;
+}
+.login-form h1 {
+  letter-spacing: -0.7px;
+  margin-bottom: var(--space-3);
+  font-size: 30px;
+  line-height: inherit;
+  font-weight: 650;
+}
+.login-form form {
+  margin-top: var(--space-7);
+}
+.login-form input {
+  height: 48px;
+}
+.login-form button {
+  margin-top: 10px;
+  height: 48px;
+}
+.login-help {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: var(--text-4);
+  color: var(--muted);
+  margin-top: 25px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+@media (max-width: 900px) {
+  .login-intro {
+    padding: 35px;
+  }
+  .login-form {
+    padding: 30px;
+  }
+}
+@media (max-width: 650px) {
+  .login-page {
+    display: block;
+  }
+  .login-intro > div:nth-child(2),
+  .login-intro > p {
+    display: none;
+  }
+}
+.login-intro {
+  background: var(--brand-navy);
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-9) 56px;
+}
+.login-intro > .kinua-logo,
+.login-intro > p,
+.login-message {
+  position: relative;
+  z-index: 1;
+}
+.login-art {
+  position: absolute;
+  right: -130px;
+  top: 12%;
+  width: 680px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.login-intro .eyebrow {
+  color: var(--brand-mint);
+  font-size: var(--text-1);
+}
+.login-intro p {
+  color: var(--on-sidebar);
+  line-height: 1.9;
+}
+.login-intro .small {
+  font-size: var(--text-3);
+}
+.login-message {
+  padding-block: 64px;
+}
+.login-form .eyebrow {
+  display: inline-block;
+  margin-bottom: 22px;
+}
+.login-form button.full {
+  width: 100%;
+  justify-content: space-between;
+}
+@media (max-width: 800px) {
+  .login-intro {
+    padding: var(--space-7);
+  }
+  .login-intro .login-slogan {
+    font-size: 38px;
+  }
+  .login-art {
+    right: -230px;
+  }
+  .login-intro .eyebrow {
+    line-height: 1.8;
+  }
+  .login-lines {
+    gap: var(--space-3);
+  }
+}
+@media (max-width: 650px) {
+  .login-intro {
+    min-height: 0;
+    padding: 22px 28px;
+  }
+  .login-intro > .kinua-logo {
+    width: 155px !important;
+  }
+  .login-intro .kinua-tagline,
+  .login-message,
+  .login-art {
+    display: none;
+  }
+  .login-form {
+    min-height: calc(100svh - 101px);
+    padding: var(--space-7) 26px;
+  }
+  .login-form h1 {
+    font-size: 27px;
+  }
+  .login-form .eyebrow {
+    margin-bottom: 18px;
+  }
+}

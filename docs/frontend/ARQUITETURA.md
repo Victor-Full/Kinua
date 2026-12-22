@@ -61,6 +61,7 @@ vision/     detector corporal. CONGELADO: não alterar
 | Telas | `tests/features` (`setup.tsx` monta com os provedores; `fixtures.ts` tem os dados) | `npm test` |
 | Fluxo completo com servidor real | `e2e/` | `scripts/e2e-stack.sh` |
 | Acessibilidade | `e2e/a11y.spec.ts`: tela nova entra na lista | idem |
+| Regras de estilo e catálogo | `tests/app/styles.test.ts`, `tests/features/catalog.test.tsx` | `npm test` |
 | Cores para daltônicos | `tests/app/color-vision.test.ts` | `npm test` |
 | Ataques conhecidos (OWASP ZAP) | `security/zap.yaml` | `scripts/e2e-stack.sh zap` |
 
@@ -70,9 +71,12 @@ ESLint, violação de acessibilidade, tela com mais de 250 KB de JavaScript ou c
 
 ## Decisões que não valem ser refeitas
 
-- **CSS continua em arquivos únicos** (`tokens.css`, `globals.css`, `brand.css`, `protocols.css`).
-  Migrar para CSS Modules mudaria todas as telas sem ganho para a clínica. Cor nova entra em
-  `tokens.css`.
+- **CSS comum, dividido por área** (`app/styles/`), ligado em `globals.css`. Migrar para CSS Modules
+  mudaria todas as telas sem ganho para a clínica. Cor, letra, espaço e canto ficam em `tokens.css`.
+  A ordem dos `@import` importa: peças comuns, áreas, acessibilidade por último. Ver
+  [GUIA-VISUAL.md](GUIA-VISUAL.md).
+- **Catálogo próprio em `/catalogo`, sem Storybook.** Uma página do próprio app mostra as peças reais,
+  sem dependência nova. Só abre em desenvolvimento ou com `CATALOGO=1`.
 - **Sem comparação de imagens no CI.** O resultado muda com a fonte e a placa de vídeo da máquina
   e gera alarme falso. A comparação é feita à mão quando o CSS muda.
 - **Páginas montadas a cada pedido.** É o que permite o nonce da política de conteúdo.

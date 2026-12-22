@@ -4,7 +4,10 @@ const backend = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // `npm run dev` não deixa arquivos novos na pasta.
+  agentRules: false,
   experimental: {
+    agentUpgrade: false,
     proxyClientMaxBodySize: "101mb",
     proxyTimeout: 120000,
     // As páginas não levam dados do servidor (eles vêm da API), então a

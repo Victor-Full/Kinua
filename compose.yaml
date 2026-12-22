@@ -73,6 +73,7 @@ services:
       dockerfile: infra/frontend.Dockerfile
     environment:
       HSTS_MAX_AGE: ${HSTS_MAX_AGE:-}
+      CATALOGO: ${CATALOGO:-}
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

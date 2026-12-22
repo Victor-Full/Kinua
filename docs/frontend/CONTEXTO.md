@@ -287,3 +287,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 22/12/2026 | Fases 4.3 a 4.5 | Varredura do código, 321 testes unitários cobrindo todas as telas, OWASP ZAP sem risco alto ou médio, documentação. Fecha o desenvolvimento do frontend |
 | 22/12/2026 | Fase 4.6 | Front para a internet: rotas da API por lista, porta de entrada com HTTPS e limites, 16 grupos de ataque de ponta a ponta, CodeQL e Trivy; 322 testes unitários |
 | 22/12/2026 | Fase 4.7 | Opção de alto contraste (AAA) no menu e menu inteiro visível em notebook; 333 testes unitários |
+| 22/12/2026 | Fase 4.8 | Preparação para o UI/UX: estilos por área, variáveis de letra, espaço e canto, catálogo em `/catalogo` e modo ao vivo; aparência idêntica em 42 telas (estilo calculado de cada elemento); 339 testes unitários, 64 cenários E2E |

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import "./globals.css";
-import "./brand.css";
-import "./protocols.css";
 import AppProviders from "@/shared/providers/AppProviders";
 import localFont from "next/font/local";
 const manrope = localFont({

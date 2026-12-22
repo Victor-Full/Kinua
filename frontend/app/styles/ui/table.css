@@ -1,0 +1,47 @@
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  /* Aqui a quebra não pode encolher a coluna: tabela larga rola de lado. */
+  overflow-wrap: break-word;
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-6);
+}
+th {
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-3) var(--space-3);
+  background: var(--bg);
+  font-size: var(--text-3);
+}
+td {
+  max-width: 42ch;
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-4) var(--space-3);
+}
+td strong {
+  font-size: var(--text-6);
+  font-weight: 600;
+}
+td small {
+  display: block;
+  color: var(--muted);
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+tbody tr:hover {
+  background: var(--accent-soft);
+}

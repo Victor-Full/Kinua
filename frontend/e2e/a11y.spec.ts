@@ -170,6 +170,17 @@ test("telas da plataforma sem violações", async ({ page }) => {
   expect(found).toEqual([]);
 });
 
+test("catálogo visual sem violações e sem login", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/catalogo");
+  await expect(
+    page.getByRole("heading", { name: "Catálogo visual" }),
+  ).toBeVisible();
+  const found: string[] = [];
+  await scan(page, "catálogo", found);
+  expect(found).toEqual([]);
+});
+
 test("alto contraste liga no menu e continua ligado", async ({ page }) => {
   await signIn(page);
   const option = page.getByRole("button", { name: "Alto contraste" });

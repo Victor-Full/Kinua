@@ -1,0 +1,132 @@
+input,
+select,
+textarea {
+  font: inherit;
+  width: 100%;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 10px var(--space-3);
+  font-size: var(--text-6);
+  min-height: 42px;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: var(--text-6);
+  font-weight: 500;
+  margin-bottom: 18px;
+}
+textarea {
+  min-height: 95px;
+  resize: vertical;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 22px;
+}
+.span2 {
+  grid-column: span 2;
+}
+.form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-5);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-5);
+}
+.form-footer span {
+  font-size: var(--text-5);
+}
+.form-panel h1,
+.form-panel h2 {
+  margin-bottom: 22px;
+}
+.search {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+  max-width: 400px;
+  width: 100%;
+}
+.search svg {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+}
+.search input {
+  padding-left: var(--space-8);
+}
+.upload {
+  margin: 0;
+}
+.upload input {
+  width: 1px;
+  height: 1px;
+  position: absolute;
+  opacity: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.upload:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.checkbox {
+  flex-direction: row;
+  align-items: flex-start;
+  font-size: var(--text-5);
+  font-weight: 400;
+  line-height: 1.5;
+}
+.checkbox input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+  margin: 2px 3px 0 0;
+  accent-color: var(--accent);
+}
+@media (max-width: 650px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .span2 {
+    grid-column: auto;
+  }
+  .form-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.upload {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  position: relative;
+  gap: var(--space-2);
+  cursor: pointer;
+  padding: 11px var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+/* Fora da vista, mas alcançável pelo teclado. */
+.upload input {
+  padding: 0;
+  border: 0;
+}
+input,
+select,
+textarea {
+  border-radius: var(--radius-sm);
+  border-color: var(--control-line);
+}
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  border-color: var(--control-line);
+}
