@@ -17,3 +17,5 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 coverage/
+
+certs/

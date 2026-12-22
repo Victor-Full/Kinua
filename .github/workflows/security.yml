@@ -1,5 +1,6 @@
 name: Varredura de segurança
-# Semanal, porque o ZAP ganha regras novas; e quando muda algo que ela confere.
+# Semanal, porque falha nova aparece sem o código mudar; e quando muda algo que
+# ela confere.
 on:
   schedule:
     - cron: '0 6 * * 1'
@@ -10,6 +11,9 @@ on:
       - 'frontend/engines/security/**'
       - 'frontend/next.config.mjs'
       - 'frontend/proxy.ts'
+      - 'frontend/package-lock.json'
+      - 'infra/**'
+      - 'compose.yaml'
       - 'frontend/security/**'
       - 'frontend/scripts/zap-*'
       - '.github/workflows/security.yml'
@@ -58,3 +62,56 @@ jobs:
             frontend/test-results/zap/zap.html
             frontend/test-results/zap/zap.json
           retention-days: 30
+
+  codigo:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4
+
+  imagem:
+    # Dependências e sistema da imagem que vai para a clínica. O Trivy 0.69.3
+    # vai pela impressão digital: versões seguintes já foram adulteradas.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+      - run: npm audit --audit-level=high
+        working-directory: frontend
+      - run: docker build -f infra/frontend.Dockerfile -t kinua-frontend:scan .
+      - name: Falha alta ou crítica que já tem correção
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          ghcr.io/aquasecurity/trivy@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c image --severity HIGH,CRITICAL
+          --ignore-unfixed --exit-code 1 --table-mode detailed kinua-frontend:scan
+
+  entrada:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+      - name: Certificado de teste e nginx do compose
+        run: |
+          mkdir certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=kinua.teste \
+            -keyout certs/privkey.pem -out certs/fullchain.pem
+          chmod 644 certs/privkey.pem
+          docker run -d --name entrada --network host \
+            -e KINUA_HOST=kinua.teste -e KINUA_FRONTEND=http://127.0.0.1:3999 \
+            -v "$PWD/infra/entrada/kinua.conf.template:/etc/nginx/templates/default.conf.template:ro" \
+            -v "$PWD/certs:/etc/nginx/certs:ro" \
+            "$(grep -o 'nginxinc/[^ ]*' compose.yaml)"
+          sleep 3
+          docker logs entrada
+      - run: node infra/entrada/testar.mjs 8080 8443 certs/fullchain.pem

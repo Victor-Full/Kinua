@@ -1,0 +1,107 @@
+# Porta de entrada do KINUA: o único serviço exposto na rede.
+# HTTPS, limite de pedidos por endereço de origem e de tamanho de envio.
+# Variáveis: KINUA_HOST (nome do site) e KINUA_FRONTEND (endereço interno).
+
+# Uma clínica inteira costuma sair por um endereço só: os limites cabem uma
+# equipe trabalhando, não um robô.
+limit_req_zone  $binary_remote_addr zone=login:10m rate=10r/m;
+limit_req_zone  $binary_remote_addr zone=geral:10m rate=30r/s;
+limit_conn_zone $binary_remote_addr zone=conexoes:10m;
+limit_req_status 429;
+limit_conn_status 429;
+
+# Sem os parâmetros do endereço: eles podem identificar um paciente. Cada
+# server repete o access_log para trocar o padrão da imagem, que grava tudo.
+log_format entrada '$time_iso8601 $remote_addr $request_method $uri '
+                   '$status $body_bytes_sent $request_time';
+server_tokens off;
+
+# Quem segura a conexão aberta sem enviar nada é desligado.
+client_header_timeout 10s;
+client_body_timeout   30s;
+send_timeout          30s;
+large_client_header_buffers 4 8k;
+
+# Robô procurando pelo número do servidor, e não pelo nome: sem resposta.
+server {
+    access_log /dev/stdout entrada;
+    listen 8080 default_server;
+    listen 8443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+    return 444;
+}
+
+server {
+    access_log /dev/stdout entrada;
+    listen 8080;
+    server_name ${KINUA_HOST};
+    return 301 https://$host$request_uri;
+}
+
+server {
+    access_log /dev/stdout entrada;
+    listen 8443 ssl;
+    http2 on;
+    server_name ${KINUA_HOST};
+    keepalive_timeout 30s;
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:tls:10m;
+    ssl_session_tickets off;
+
+    if ($request_method !~ ^(GET|HEAD|POST|PATCH)$) {
+        return 405;
+    }
+
+    limit_conn conexoes 60;
+    limit_req  zone=geral burst=200 nodelay;
+    client_max_body_size 1m;
+
+    error_page 413 = @grande;
+    error_page 429 = @devagar;
+    error_page 502 504 = @fora;
+
+    proxy_http_version 1.1;
+    proxy_set_header   Host              $host;
+    # Substitui o que o visitante mandar: ele não escolhe o próprio endereço.
+    proxy_set_header   X-Forwarded-For   $remote_addr;
+    proxy_set_header   X-Forwarded-Proto https;
+    proxy_set_header   Connection        "";
+    proxy_read_timeout 130s;
+
+    location / {
+        proxy_pass ${KINUA_FRONTEND};
+    }
+    location = /api/auth/login {
+        limit_req zone=login burst=10 nodelay;
+        client_max_body_size 8k;
+        proxy_pass ${KINUA_FRONTEND};
+    }
+    # Mesmos limites do backend: 20 MB por foto e 100 MB por vídeo, mais 1 MB.
+    location ~ ^/api/assessments/[^/]+/media$ {
+        client_max_body_size 21m;
+        proxy_pass ${KINUA_FRONTEND};
+    }
+    location ~ ^/api/assessments/[^/]+/videos$ {
+        client_max_body_size 101m;
+        proxy_pass ${KINUA_FRONTEND};
+    }
+
+    # No formato que o app já sabe mostrar.
+    location @devagar {
+        default_type application/json;
+        add_header Retry-After 60 always;
+        return 429 '{"detail":"Muitas tentativas. Aguarde um minuto e tente de novo."}';
+    }
+    location @grande {
+        default_type application/json;
+        return 413 '{"detail":"O arquivo passa do tamanho permitido."}';
+    }
+    location @fora {
+        default_type application/json;
+        return 503 '{"detail":"O sistema está reiniciando. Tente de novo em instantes."}';
+    }
+}

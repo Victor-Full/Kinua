@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { apiRoutes } from "@/engines/security/api-routes.mjs";
 import { pagePolicy, transportSecurity } from "@/engines/security/csp";
 
 const directive = (policy: string, name: string) =>
@@ -33,4 +35,14 @@ it.each([
   ["sim", null],
 ])("HSTS %s", (value, expected) => {
   expect(transportSecurity(value)).toBe(expected);
+});
+
+it("libera exatamente as rotas da API que o app usa", () => {
+  const code = ["api/endpoints.ts", "media/download.ts"]
+    .map((file) => readFileSync("engines/" + file, "utf8"))
+    .join();
+  const used = [...code.matchAll(/["`]\/([a-z-]+)(?=[/?"`])/g)]
+    .map((match) => match[1])
+    .filter((route) => route !== "api");
+  expect([...new Set(used)].sort()).toEqual(apiRoutes);
 });

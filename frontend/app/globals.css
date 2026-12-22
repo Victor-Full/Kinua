@@ -9,6 +9,8 @@ body {
   color: var(--ink);
   font-size: 16px;
   line-height: 1.55;
+  /* Texto digitado sem espaços quebra em vez de alargar a página. */
+  overflow-wrap: anywhere;
 }
 button,
 input,
@@ -308,6 +310,8 @@ small,
   overflow-x: auto;
 }
 table {
+  /* Aqui a quebra não pode encolher a coluna: tabela larga rola de lado. */
+  overflow-wrap: break-word;
   width: 100%;
   border-collapse: collapse;
   text-align: left;
@@ -321,6 +325,7 @@ th {
   padding: 12px 12px;
 }
 td {
+  max-width: 42ch;
   border-bottom: 1px solid var(--line);
   padding: 16px 12px;
 }
@@ -1319,6 +1324,7 @@ textarea {
   min-height: 100vh;
 }
 .platform-header {
+  overflow-wrap: break-word;
   display: flex;
   align-items: center;
   gap: 32px;
