@@ -1,0 +1,232 @@
+.capture-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 22px;
+}
+.capture-main {
+  padding: 0;
+  overflow: hidden;
+}
+.capture-toolbar {
+  padding: 18px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.capture-toolbar .eyebrow {
+  margin: 0;
+}
+.view-tabs {
+  display: flex;
+  padding: 0 var(--space-4) var(--space-4);
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.view-tabs button {
+  font-size: var(--text-4);
+  padding: var(--space-2) 10px;
+}
+.view-tabs button span {
+  font-size: var(--text-3);
+  opacity: 0.65;
+}
+.camera-stage {
+  position: relative;
+  aspect-ratio: 4/3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  --focus: var(--brand-teal);
+}
+.camera-stage video,
+.camera-stage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.camera-stage video {
+  position: absolute;
+  inset: 0;
+}
+.skeleton {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.camera-empty {
+  text-align: center;
+  color: var(--on-sidebar);
+  padding: var(--space-6);
+  font-size: var(--text-6);
+}
+.camera-empty h2 {
+  letter-spacing: normal;
+  color: var(--brand-white);
+  font-size: 21px;
+  margin: var(--space-6) 0 var(--space-3);
+}
+.scan-icon {
+  display: grid;
+  place-items: center;
+  margin: auto;
+  border: 1px solid var(--sidebar-line);
+  border-radius: 22px;
+  width: 90px;
+  height: 90px;
+  color: var(--brand-mint);
+}
+.camera-empty > span {
+  display: block;
+  font-size: var(--text-4);
+  margin-top: 18px;
+  max-width: 350px;
+}
+.stage-label {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  right: 15px;
+  text-align: center;
+  background: var(--sidebar);
+  color: var(--brand-white);
+  border-radius: var(--radius-xs);
+  padding: 9px;
+  font-size: var(--text-4);
+}
+.capture-controls {
+  padding: var(--space-4);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.fps-label {
+  margin: 0;
+  font-size: var(--text-3);
+  gap: 3px;
+}
+.fps-label select {
+  min-height: 30px;
+  padding: var(--space-1);
+  font-size: var(--text-4);
+}
+.capture-main > .error {
+  margin: var(--space-4);
+}
+.capture-guide h2 {
+  font-size: var(--text-8);
+  letter-spacing: normal;
+  margin-bottom: var(--space-3);
+  margin-top: var(--space-5);
+}
+.check-list {
+  padding-left: var(--space-5);
+  color: var(--muted);
+  font-size: var(--text-6);
+}
+.check-list li {
+  padding-left: 5px;
+  margin-bottom: 15px;
+}
+.capture-guide {
+  align-self: start;
+  padding: 22px;
+}
+@media (max-width: 1150px) {
+  .capture-layout {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+  .capture-guide {
+    padding: 18px;
+  }
+}
+@media (max-width: 900px) {
+  .capture-layout {
+    grid-template-columns: 1fr;
+  }
+  .capture-guide {
+    display: block;
+  }
+  .camera-stage {
+    aspect-ratio: 4/3;
+  }
+}
+@media (max-width: 650px) {
+  .capture-main {
+    padding: 0;
+  }
+  .capture-controls {
+    padding: var(--space-3);
+  }
+  .camera-empty {
+    padding: var(--space-4);
+  }
+  .camera-empty h2 {
+    font-size: 18px;
+  }
+  .camera-empty p {
+    font-size: var(--text-4);
+  }
+  .camera-empty > span {
+    display: none;
+  }
+  .scan-icon {
+    width: 60px;
+    height: 60px;
+  }
+  .capture-guide {
+    padding: var(--space-5);
+  }
+  .view-tabs button {
+    padding: 6px;
+    font-size: var(--text-3);
+  }
+}
+.video-stage {
+  position: relative;
+  min-height: 240px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+  display: grid;
+  place-items: center;
+}
+.video-stage video {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+}
+.video-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.video-placeholder {
+  position: absolute;
+  color: var(--on-sidebar);
+  text-align: center;
+  pointer-events: none;
+}
+.capture-guide > label {
+  margin: var(--space-5) 0;
+}
+.job-card {
+  border: 1px solid var(--line);
+  padding: var(--space-4);
+  border-radius: 10px;
+  margin-top: 18px;
+}
+.camera-stage,
+.video-stage {
+  background: var(--brand-navy);
+}

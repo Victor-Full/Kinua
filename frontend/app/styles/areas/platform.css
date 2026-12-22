@@ -1,0 +1,111 @@
+/* Commercial administration reuses the clinical design tokens. */
+.platform-shell {
+  max-width: 1440px;
+  margin: auto;
+  padding: var(--space-7);
+  min-height: 100vh;
+}
+.platform-header {
+  overflow-wrap: break-word;
+  display: flex;
+  align-items: center;
+  gap: var(--space-7);
+  margin-bottom: var(--space-6);
+}
+.platform-header > div {
+  flex: 1;
+}
+.platform-header h1 {
+  margin: var(--space-1) 0;
+}
+.platform-tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: var(--space-5) 0;
+}
+.platform-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.platform-metrics strong {
+  display: block;
+  font-size: var(--text-14);
+  color: var(--ink);
+  margin-top: var(--space-3);
+}
+.platform-shell .panel {
+  margin-bottom: var(--space-5);
+}
+.access-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background: var(--access-page);
+}
+.access-page .panel {
+  max-width: 640px;
+  padding: 44px;
+}
+.access-page .eyebrow {
+  display: block;
+  margin-top: var(--space-7);
+}
+.platform-shell code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .platform-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .platform-shell {
+    padding: var(--space-4);
+  }
+  .platform-header {
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+  .platform-header h1 {
+    font-size: 26px;
+  }
+  .platform-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+.demo-banner {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  background: var(--brand-navy);
+  color: var(--brand-white);
+  border-bottom: 3px solid var(--brand-teal);
+  text-align: center;
+  padding: var(--space-3) 18px;
+  font-size: var(--text-4);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.demo-shell {
+  padding-top: var(--space-9);
+}
+.demo-shell aside {
+  top: 48px;
+  height: calc(100vh - 48px);
+}
+@media (max-width: 600px) {
+  .demo-banner {
+    font-size: var(--text-2);
+  }
+  .demo-shell {
+    padding-top: 58px;
+  }
+  .demo-shell aside {
+    top: 58px;
+  }
+}

@@ -1,0 +1,63 @@
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+.page-heading,
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+.page-heading p {
+  color: var(--muted);
+  font-size: var(--text-6);
+  margin: 0;
+}
+.section-heading h2 {
+  margin: 0;
+}
+/* Título da tela dentro de um painel, sem cabeçalho acima. */
+.section-heading h1 {
+  font-size: var(--text-9);
+  letter-spacing: -0.4px;
+  line-height: inherit;
+}
+.divider {
+  border-top: 1px solid var(--line);
+  margin: var(--space-6) 0;
+}
+@media (max-width: 900px) {
+  .page-heading {
+    align-items: flex-start;
+  }
+  .page-heading h1 {
+    font-size: var(--text-12);
+  }
+}
+@media (max-width: 650px) {
+  .page-heading {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .section-heading {
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+}
+.page-heading {
+  margin-bottom: 30px;
+}
+.page-heading h1 {
+  font-size: var(--text-13);
+  font-weight: 650;
+  letter-spacing: -1.1px;
+}

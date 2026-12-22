@@ -1,0 +1,15 @@
+.confirm-dialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: 28px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
+}
+.confirm-dialog::backdrop {
+  background: rgb(11 45 91 / 45%);
+}
+.confirm-dialog .button-row {
+  justify-content: flex-end;
+}

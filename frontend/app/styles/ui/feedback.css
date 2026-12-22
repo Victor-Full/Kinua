@@ -1,0 +1,135 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 5px;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-4);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge.positive,
+.badge.live {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.empty {
+  padding: 45px var(--space-5);
+  text-align: center;
+  color: var(--muted);
+}
+.empty > svg {
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.empty h3 {
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.empty p {
+  font-size: var(--text-6);
+}
+.error {
+  border: 1px solid var(--brand-coral);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-6);
+  margin: var(--space-4) 0;
+  overflow-wrap: anywhere;
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--brand-coral);
+}
+.warning {
+  border-radius: var(--radius-xs);
+  padding: 10px var(--space-3);
+  font-size: var(--text-5);
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.success {
+  color: var(--accent);
+  margin-top: var(--space-3);
+}
+.info-box {
+  background: var(--accent-soft);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  margin: var(--space-5) 0;
+  font-size: var(--text-5);
+  color: var(--accent);
+}
+.info-box p {
+  margin: 5px 0 0;
+}
+.progress {
+  height: 5px;
+  background: var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 15px 0 10px;
+}
+.progress span {
+  height: 100%;
+  display: block;
+  background: var(--accent);
+}
+.access-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--access-ok-soft);
+  color: var(--access-ok);
+  font-size: var(--text-3);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.access-badge.blocked {
+  background: var(--access-blocked-soft);
+  color: var(--access-blocked);
+}
+.empty-emblem {
+  display: inline-grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-round);
+  margin-bottom: 18px;
+}
+.empty h3 {
+  font-size: var(--text-7);
+}
+.empty p {
+  max-width: 340px;
+  margin-inline: auto;
+}
+.badge {
+  background: var(--bg);
+  color: var(--muted);
+}
+.badge.positive {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+[data-theme="dark"] .badge {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+/* Nada depende só da cor: ícone nos avisos, traço na opção escolhida e
+   sublinhado nas ações em texto. */
+.notice-icon {
+  vertical-align: -3px;
+  margin-right: 7px;
+}
+.access-badge svg {
+  vertical-align: -2px;
+  margin-right: var(--space-1);
+}
+@media (max-width: 650px) {
+  .panel.empty {
+    padding: 18px;
+  }
+}

@@ -1,0 +1,10 @@
+# Para mexer no visual vendo a mudança na hora. Banco, backend e análise no Docker;
+# o front roda fora dele. Guia: docs/frontend/GUIA-VISUAL.md
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d db backend worker
+#   cd frontend && npm run dev:telas
+services:
+  backend:
+    environment:
+      ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001
+    ports:
+      - '127.0.0.1:8000:8000'

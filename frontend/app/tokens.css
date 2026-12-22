@@ -28,8 +28,44 @@
   --warning-soft: #fff6df;
   --shadow: 0 4px 24px rgb(11 45 91 / 4%);
   --shadow-raised: 0 12px 40px rgb(11 45 91 / 10%);
+  /* Selo e tela de acesso: iguais nos dois temas. */
+  --access-ok: #0b5f56;
+  --access-ok-soft: #dff6ef;
+  --access-blocked: #8d3030;
+  --access-blocked-soft: #fff0ef;
+  --access-page: #eef6f7;
+  /* Letras, da menor para a maior. */
+  --text-1: 9px;
+  --text-2: 10px;
+  --text-3: 11px;
+  --text-4: 12px;
+  --text-5: 13px;
+  --text-6: 14px;
+  --text-7: 16px;
+  --text-8: 17px;
+  --text-9: 20px;
+  --text-10: 22px;
+  --text-11: 25px;
+  --text-12: 28px;
+  --text-13: 32px;
+  --text-14: 36px;
+  --text-15: 40px;
+  /* Espaços: distância dentro e entre as peças. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  /* Cantos. */
+  --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
+  --radius-pill: 20px;
+  --radius-round: 50%;
   --transition: 160ms ease;
   --z-navigation: 30;
   color-scheme: light;

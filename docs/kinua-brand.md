@@ -20,8 +20,7 @@ O turquesa original permanece no símbolo e nas ilustrações. Botões com texto
 ## Organização
 
 - `frontend/app/tokens.css`: paleta, cores semânticas, espaçamento, raios, sombras e transições.
-- `frontend/app/globals.css`: estrutura dos fluxos existentes, com cores referenciadas por token.
-- `frontend/app/brand.css`: linguagem visual KINUA, responsividade e apresentação da marca.
+- `frontend/app/styles/`: um arquivo por peça (`ui/`) e por área (`areas/`), ligados em `globals.css`. Ver `docs/frontend/GUIA-VISUAL.md`.
 - `frontend/shared/brand/KinuaLogo.tsx`: variantes `horizontal`, `compact`, `symbol`; propriedades `size`, `showTagline`, `theme`.
 - `frontend/shared/brand/geometry.json`: curvas originais e letras convertidas em contornos, sem dependência de fontes externas para o logotipo.
 - `frontend/shared/brand/MovementArt.tsx`: ilustração SVG decorativa. Não representa dados nem achados.
