@@ -90,10 +90,10 @@ describe("roteiro", () => {
     click("Próxima etapa");
     await screen.findByText("Outra pessoa salvou.");
     expect(screen.getByRole("heading", { name: "Etapa um" })).toBeTruthy();
-    expect(screen.getByText("pendente")).toBeTruthy();
+    await screen.findByText("pendente");
     click("Tentar salvar novamente");
     await screen.findByText("Alterações salvas");
-    expect(screen.getByText("salvo")).toBeTruthy();
+    await screen.findByText("salvo");
   });
 
   it("etapa indisponível não pode ser concluída; opcional pode ser ignorada", () => {

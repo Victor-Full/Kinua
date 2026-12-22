@@ -156,7 +156,7 @@ describe("foto", () => {
     click("Analisar e salvar captura");
     await screen.findByText(/Não foi possível detectar um corpo/);
     expect(analyze).not.toHaveBeenCalled();
-    expect(screen.getByText("pendente")).toBeTruthy();
+    await screen.findByText("pendente");
   });
 
   it("foto ainda não analisada segura a saída até ser descartada", async () => {
@@ -284,7 +284,7 @@ describe("vídeo", () => {
     confirm();
     click("Processar vídeo");
     await screen.findByText("Vídeo incompatível.");
-    expect(screen.getByText("pendente")).toBeTruthy();
+    await screen.findByText("pendente");
     expect(button("Processar vídeo").disabled).toBe(false);
     click("Descartar vídeo");
     await screen.findByText("salvo");
@@ -295,10 +295,10 @@ describe("vídeo", () => {
     open();
     click("Gravar movimento");
     await screen.findByText(/Gravando/);
-    expect(screen.getByText("pendente")).toBeTruthy();
+    await screen.findByText("pendente");
     click("Parar gravação");
     await screen.findByText("Descartar vídeo");
-    expect(screen.getByText("pendente")).toBeTruthy();
+    await screen.findByText("pendente");
   });
 
   it("processamento que falhou pode ser repetido; o da fila, cancelado", async () => {
