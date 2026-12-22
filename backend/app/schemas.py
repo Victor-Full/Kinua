@@ -4,7 +4,21 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class StrictModel(BaseModel):
+class NoNullCharacter(BaseModel):
+    """O PostgreSQL não guarda o caractere nulo: recusar aqui evita erro 500."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def refuse_null_character(cls, data):
+        if isinstance(data, dict):
+            for value in data.values():
+                items = value if isinstance(value, list) else [value]
+                if any(isinstance(item, str) and "\x00" in item for item in items):
+                    raise ValueError("Texto com caractere inválido.")
+        return data
+
+
+class StrictModel(NoNullCharacter):
     model_config = ConfigDict(
         extra="forbid", str_strip_whitespace=True, allow_inf_nan=False
     )

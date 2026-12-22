@@ -36,7 +36,9 @@ def utc(value: datetime) -> datetime:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
-def current_user(request: Request, db: DBSession = Depends(get_db)) -> User:
+def current_user(
+    request: Request, db: DBSession = Depends(get_db, scope="function")
+) -> User:
 
     token = request.cookies.get("biometria_session", "")
 

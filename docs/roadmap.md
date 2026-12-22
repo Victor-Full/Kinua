@@ -5,12 +5,11 @@ A situação de cada parte está em [`estado-atual.md`](estado-atual.md).
 
 ## Até a entrega
 
-1. **Banco de dados:** aplicar o plano depois de aprovado, em partes pequenas e testadas.
+1. **Banco de dados:** plano aprovado em 22/12, em execução, em partes pequenas e testadas.
 2. **Backend, segurança:**
    - segundo fator para administradores;
    - recuperação de senha com link de uso único;
    - sessão renovada com o uso e aviso antes de encerrar;
-   - recusa de entrada inválida sem erro 500;
    - formato das respostas declarado nas rotas.
 3. **Operação:** registro de erros do backend e do processador de vídeos, monitoramento, alertas e roteiro de incidentes.
 4. **Backup:** banco e arquivos em outro local, metas de perda e de tempo de volta, teste de restauração periódico.

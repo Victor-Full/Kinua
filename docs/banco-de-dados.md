@@ -76,7 +76,10 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 - Consulta sempre pelo SQLAlchemy, com parâmetros. Nunca montar SQL juntando texto digitado.
 - Laudo, roteiro e análise já emitidos não são recalculados nem reescritos.
 - Duas pessoas editando: paciente usa `expected_revision`; etapa usa `revision`. Quem chega depois recebe 409.
-- A fila usa `FOR UPDATE SKIP LOCKED`: dois processadores não pegam o mesmo vídeo.
+- Rota que usa o banco recebe a sessão com `Depends(get_db, scope="function")`. Isso põe o pedido na fila de
+  conexões (`DB_CONNECTIONS`, 15 por cópia) e devolve a conexão antes de enviar a resposta. Um teste cobra.
+- Espera máxima: 20 s na fila, 2 s por um registro em uso e 30 s por consulta. Passou disso, responde 503 e a pessoa tenta de novo.
+- A fila de vídeos usa `FOR UPDATE SKIP LOCKED`: dois processadores não pegam o mesmo vídeo.
 
 ## Como mudar o banco
 

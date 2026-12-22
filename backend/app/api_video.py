@@ -26,7 +26,7 @@ def upload_video(
     file: UploadFile = File(...),
     view: str = Form(...),
     user: m.User = Depends(current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user)
     if assessment.status == "completed" or assessment.mode != "video":
@@ -108,7 +108,7 @@ def enqueue(
     assessment_id: str,
     body: VideoJobInput,
     user: m.User = Depends(current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user, lock=True)
     if assessment.status == "completed":
@@ -155,7 +155,7 @@ def enqueue(
 def jobs(
     assessment_id: str,
     user: m.User = Depends(current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
     assessment_for(db, assessment_id, user)
     return [
@@ -170,7 +170,9 @@ def jobs(
 
 @router.post("/jobs/{job_id}/cancel")
 def cancel(
-    job_id: str, user: m.User = Depends(current_user), db: Session = Depends(get_db)
+    job_id: str,
+    user: m.User = Depends(current_user),
+    db: Session = Depends(get_db, scope="function"),
 ):
     job = db.get(m.ProcessingJob, job_id)
     if not job:

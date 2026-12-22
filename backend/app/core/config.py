@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     allow_demo_seed: bool = False
     environment: Literal["development", "production"] = "development"
     database_url: str = "sqlite:///./data/app.db"
+    # Conexões por cópia do backend. A soma das cópias precisa caber no max_connections.
+    db_connections: int = Field(default=15, ge=2, le=100)
+    db_wait_seconds: float = Field(default=20, gt=0, le=120)
+    db_lock_timeout_ms: int = Field(default=2000, ge=100)
+    db_statement_timeout_ms: int = Field(default=30000, ge=1000)
     storage_backend: Literal["local", "s3"] = "local"
     s3_endpoint_url: str | None = None
     s3_region: str = "us-east-1"

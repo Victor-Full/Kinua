@@ -170,7 +170,10 @@ def make_rom(db, user, patient_id, movement, side):
 
 
 @router.get("/protocols")
-def catalog(user: m.User = Depends(current_user), db: Session = Depends(get_db)):
+def catalog(
+    user: m.User = Depends(current_user),
+    db: Session = Depends(get_db, scope="function"),
+):
     return {
         "categories": [
             row(c)
@@ -191,7 +194,7 @@ def catalog(user: m.User = Depends(current_user), db: Session = Depends(get_db))
 def start(
     body: StartProtocol,
     user: m.User = Depends(current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
     patient_for(db, body.patient_id, user)
     version = db.get(m.ProtocolVersion, body.version_id)
@@ -227,7 +230,7 @@ def start(
 def get_protocol(
     assessment_id: str,
     user: m.User = Depends(current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
     assessment_for(db, assessment_id, user)
     run = get_run(db, assessment_id)
@@ -242,7 +245,7 @@ def update_step(
     key: str,
     body: StepUpdate,
     user: m.User = Depends(current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
     parent, run, step, config = mutable_step(db, assessment_id, key, user)
     if step.revision != body.revision:
@@ -323,7 +326,7 @@ def capture_step(
     key: str,
     body: CaptureStart,
     user: m.User = Depends(current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
     parent, run, step, config = mutable_step(db, assessment_id, key, user)
     if step.child_assessment_id:
@@ -365,7 +368,7 @@ def complete(
     assessment_id: str,
     body: ProtocolComplete,
     user: m.User = Depends(current_user),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ):
     parent, run, _, _ = mutable_step(db, assessment_id, "review", user)
     for step in protocol_result(db, run)["steps"]:
@@ -394,7 +397,9 @@ def movements(user: m.User = Depends(current_user)):
 
 @router.post("/rom/assessments", status_code=201)
 def start_rom(
-    body: ROMStart, user: m.User = Depends(current_user), db: Session = Depends(get_db)
+    body: ROMStart,
+    user: m.User = Depends(current_user),
+    db: Session = Depends(get_db, scope="function"),
 ):
     patient_for(db, body.patient_id, user)
     child = make_rom(db, user, body.patient_id, body.movement, body.side)
@@ -404,7 +409,9 @@ def start_rom(
 
 @router.get("/patients/{patient_id}/rom")
 def rom_history(
-    patient_id: str, user: m.User = Depends(current_user), db: Session = Depends(get_db)
+    patient_id: str,
+    user: m.User = Depends(current_user),
+    db: Session = Depends(get_db, scope="function"),
 ):
     patient_for(db, patient_id, user)
     records = db.execute(
@@ -446,7 +453,10 @@ def rom_history(
 
 
 @router.get("/protocols/pending")
-def pending(user: m.User = Depends(current_user), db: Session = Depends(get_db)):
+def pending(
+    user: m.User = Depends(current_user),
+    db: Session = Depends(get_db, scope="function"),
+):
     return [
         {
             "assessment": row(a),

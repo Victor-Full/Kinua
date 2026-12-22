@@ -17,7 +17,7 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import delete, func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 from sqlalchemy.orm import Session as DBSession
 from starlette.background import BackgroundTask
 
@@ -31,6 +31,11 @@ from .core.access import enforce_access
 from .core.body_limit import BodyLimitMiddleware
 from .core.config import settings
 from .core.database import get_db
+from .core.login_limit import (
+    LOGIN_ATTEMPTS,
+    count_login_attempt,
+    forget_login_attempts,
+)
 from .core.security import (
     DUMMY_HASH,
     admin,
@@ -58,7 +63,7 @@ def comparison(
     a: str,
     b: str,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     return compare(db, user, a, b)
 
@@ -115,6 +120,20 @@ async def protect(request: Request, call_next):
     return response
 
 
+@app.exception_handler(OperationalError)
+async def database_busy(request, exc):
+    return JSONResponse(
+        {"detail": "O registro está em uso ou o banco está ocupado. Tente novamente."},
+        status_code=503,
+        headers={"Retry-After": "5"},
+    )
+
+
+@app.exception_handler(DataError)
+async def invalid_data(request, exc):
+    return JSONResponse({"detail": "Dado inválido na solicitação."}, status_code=422)
+
+
 @app.exception_handler(IntegrityError)
 async def conflict(request, exc):
     return JSONResponse(
@@ -129,13 +148,13 @@ def health_live():
 
 
 @app.get("/health/ready")
-def health_ready(db: DBSession = Depends(get_db)):
+def health_ready(db: DBSession = Depends(get_db, scope="function")):
     db.execute(select(1))
     return {"status": "ok", "service": "biometria", "version": app.version}
 
 
 @app.get("/health")
-def health(db: DBSession = Depends(get_db)):
+def health(db: DBSession = Depends(get_db, scope="function")):
     return health_ready(db)
 
 
@@ -150,29 +169,25 @@ def version():
 
 
 @app.post("/auth/login")
-def login(body: s.Login, response: Response, db: DBSession = Depends(get_db)):
+def login(
+    body: s.Login, response: Response, db: DBSession = Depends(get_db, scope="function")
+):
     email = body.email.lower()
     key = digest(email)
-    attempt = db.get(m.LoginAttempt, key)
-    if attempt and utc(attempt.window_start) < m.now() - timedelta(minutes=15):
-        db.delete(attempt)
-        db.flush()
-        attempt = None
-    if attempt and attempt.count >= 5:
+    # Conta antes de conferir a senha: tentativas simultâneas não passam do limite.
+    if count_login_attempt(db, key) > LOGIN_ATTEMPTS:
         raise HTTPException(429, "Muitas tentativas. Aguarde 15 minutos.")
-    user = db.scalar(select(m.User).where(m.User.email == email))
-    valid = verify_password(user.password_hash if user else DUMMY_HASH, body.password)
-    if not valid or not user:
-        if not attempt:
-            attempt = m.LoginAttempt(key=key, count=0)
-            db.add(attempt)
-        attempt.count += 1
-        db.commit()
+    found = db.execute(
+        select(m.User.id, m.User.password_hash).where(m.User.email == email)
+    ).first()
+    db.rollback()  # libera a conexão durante a conferência da senha, que é lenta
+    valid = verify_password(found.password_hash if found else DUMMY_HASH, body.password)
+    user = db.get(m.User, found.id) if valid and found else None
+    if not user:
         raise HTTPException(401, "E-mail ou senha inválidos.")
+    forget_login_attempts(db, key)
     enforce_access(user, db.get(m.Clinic, user.clinic_id))
     user.last_login_at = m.now()
-    if attempt:
-        db.delete(attempt)
     token = secrets.token_urlsafe(48)
     db.add(
         m.Session(
@@ -196,7 +211,10 @@ def login(body: s.Login, response: Response, db: DBSession = Depends(get_db)):
 
 
 @app.get("/auth/me")
-def me(user: m.User = Depends(current_user), db: DBSession = Depends(get_db)):
+def me(
+    user: m.User = Depends(current_user),
+    db: DBSession = Depends(get_db, scope="function"),
+):
     return {
         "id": user.id,
         "name": user.name,
@@ -212,7 +230,7 @@ def logout(
     request: Request,
     response: Response,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     db.execute(
         delete(m.Session).where(
@@ -226,7 +244,10 @@ def logout(
 
 
 @app.get("/dashboard")
-def dashboard(user: m.User = Depends(current_user), db: DBSession = Depends(get_db)):
+def dashboard(
+    user: m.User = Depends(current_user),
+    db: DBSession = Depends(get_db, scope="function"),
+):
     scope = m.Assessment.clinic_id == user.clinic_id
     recent = db.execute(
         select(m.Assessment, m.Patient.name)
@@ -260,7 +281,9 @@ def dashboard(user: m.User = Depends(current_user), db: DBSession = Depends(get_
 
 @app.get("/patients")
 def patients(
-    q: str = "", user: m.User = Depends(current_user), db: DBSession = Depends(get_db)
+    q: str = "",
+    user: m.User = Depends(current_user),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     stmt = select(m.Patient).where(m.Patient.clinic_id == user.clinic_id)
     if q:
@@ -276,7 +299,7 @@ def patients(
 def search_patients(
     body: s.PatientSearch,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     where = [m.Patient.clinic_id == user.clinic_id]
     if body.q:
@@ -298,7 +321,7 @@ def search_patients(
 def get_patient(
     patient_id: str,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     return row(patient_for(db, patient_id, user))
 
@@ -307,7 +330,7 @@ def get_patient(
 def create_patient(
     body: s.PatientInput,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     data = body.model_dump(mode="json")
     patient = m.Patient(
@@ -328,7 +351,7 @@ def update_patient(
     patient_id: str,
     body: s.PatientUpdate,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     patient = patient_for(db, patient_id, user, lock=True)
     if (
@@ -350,7 +373,7 @@ def update_patient(
 def history(
     patient_id: str,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     patient_for(db, patient_id, user)
     return [
@@ -370,7 +393,7 @@ def history(
 def create_assessment(
     body: s.AssessmentInput,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     patient_for(db, body.patient_id, user)
     assessment = m.Assessment(
@@ -387,7 +410,7 @@ def create_assessment(
 def get_assessment(
     assessment_id: str,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     return assessment_result(db, assessment_for(db, assessment_id, user))
 
@@ -396,7 +419,7 @@ def get_assessment(
 def get_analysis_series(
     analysis_id: str,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     analysis = db.get(m.Analysis, analysis_id)
     if not analysis:
@@ -410,7 +433,7 @@ def update_assessment(
     assessment_id: str,
     body: s.AssessmentUpdate,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user, lock=True)
     if assessment.status == "completed":
@@ -477,7 +500,7 @@ async def upload(
     file: UploadFile = File(...),
     view: Literal["anterior", "posterior", "lateral_right", "lateral_left"] = Form(...),
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user)
     if assessment.status == "completed":
@@ -528,7 +551,9 @@ async def upload(
 
 @app.get("/media/{media_id}")
 def media_file(
-    media_id: str, user: m.User = Depends(current_user), db: DBSession = Depends(get_db)
+    media_id: str,
+    user: m.User = Depends(current_user),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     media = db.get(m.AssessmentMedia, media_id)
     if not media:
@@ -555,7 +580,7 @@ def process(
     assessment_id: str,
     body: s.AnalyzeInput,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     analyze(db, assessment_id, body, user)
     return assessment_result(db, assessment_for(db, assessment_id, user))
@@ -566,7 +591,7 @@ def review(
     finding_id: str,
     body: s.ReviewInput,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     finding = db.get(m.AttentionFinding, finding_id)
     if not finding:
@@ -615,7 +640,7 @@ def report(
     compare_to: str | None = None,
     analysis_id: str | None = None,
     user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db),
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user)
     patient = patient_for(db, assessment.patient_id, user)
@@ -678,7 +703,9 @@ def rules(user: m.User = Depends(current_user)):
 
 
 @app.get("/admin/audit")
-def audit_log(user: m.User = Depends(admin), db: DBSession = Depends(get_db)):
+def audit_log(
+    user: m.User = Depends(admin), db: DBSession = Depends(get_db, scope="function")
+):
     return [
         row(item)
         for item in db.scalars(
