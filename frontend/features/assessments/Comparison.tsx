@@ -13,7 +13,13 @@ import { queries } from "@/shared/api/queries";
 import AnalysisImage from "./results/AnalysisImage";
 import { Button } from "@/shared/ui/Button";
 import { DataTable } from "@/shared/ui/DataTable";
-import { ErrorMessage } from "@/shared/ui/feedback";
+import { ErrorMessage, Warning } from "@/shared/ui/feedback";
+import {
+  assessmentStatusLabels,
+  labelOf,
+  movementLabels,
+  viewLabels,
+} from "@/engines/domain/labels";
 import { SelectField } from "@/shared/ui/Field";
 export default function Comparison({
   history,
@@ -88,8 +94,10 @@ export default function Comparison({
                 {options.map(({ analysis, assessment }) => (
                   <option key={analysis.id} value={analysis.id}>
                     {formatDateTime(assessment.created_at)} ·{" "}
-                    {analysis.media.view} · {assessment.protocol} ·{" "}
-                    {assessment.status} · {analysis.id.slice(0, 6)}
+                    {labelOf(viewLabels, analysis.media.view)} ·{" "}
+                    {labelOf(movementLabels, assessment.protocol)} ·{" "}
+                    {assessmentStatusLabels[assessment.status]} ·{" "}
+                    {analysis.id.slice(0, 6)}
                   </option>
                 ))}
               </SelectField>
@@ -114,7 +122,8 @@ export default function Comparison({
                 return (
                   <div key={i}>
                     <h3>
-                      Avaliação {i ? "B" : "A"} · {item.assessment.status}
+                      Avaliação {i ? "B" : "A"} ·{" "}
+                      {assessmentStatusLabels[item.assessment.status]}
                     </h3>
                     {item.analysis.media.mime.startsWith("video/") ? (
                       // Vídeo clínico sem áudio: não há fala a legendar.
@@ -156,10 +165,10 @@ export default function Comparison({
             </DataTable>
           </>
         ) : (
-          <p className="warning">
+          <Warning>
             Comparação indisponível: diferenças em {result.reasons.join(", ")}.
             Selecione capturas compatíveis.
-          </p>
+          </Warning>
         ))}
     </section>
   );

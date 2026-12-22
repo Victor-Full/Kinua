@@ -1,4 +1,5 @@
 "use client";
+import { labelOf, viewLabels } from "@/engines/domain/labels";
 import { useEffect, useRef } from "react";
 import type { Analysis } from "@/engines/api/types";
 import { drawSkeleton } from "@/vision/draw";
@@ -18,7 +19,7 @@ export default function AnalysisImage({ analysis }: { analysis: Analysis }) {
     <div className="result-image">
       <img
         src={"/api/media/" + analysis.media_id}
-        alt={"Captura " + analysis.media.view}
+        alt={"Captura: " + labelOf(viewLabels, analysis.media.view)}
       />
       <canvas ref={canvas} />
     </div>

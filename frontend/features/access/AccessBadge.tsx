@@ -1,5 +1,7 @@
+import { Ban, Check } from "lucide-react";
 import type { Access } from "@/engines/api/types";
 import { accessLabel } from "@/engines/domain/access";
+import { classNames } from "@/shared/ui/classNames";
 
 export default function AccessBadge({
   access,
@@ -10,8 +12,10 @@ export default function AccessBadge({
   trial?: boolean;
   unlimited?: boolean;
 }) {
+  const Icon = access.allowed ? Check : Ban;
   return (
-    <span className={"access-badge " + (!access.allowed ? "blocked" : "")}>
+    <span className={classNames("access-badge", !access.allowed && "blocked")}>
+      <Icon size={12} aria-hidden />
       {accessLabel(access, { trial, unlimited })}
     </span>
   );

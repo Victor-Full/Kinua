@@ -41,14 +41,23 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 **Fase 4 — fechamento (pedido do José em 21/12: daltonismo, usabilidade, testes novos e varredura antes do backend)**
 
-- [x] 4.1 Trabalho não se perde e telas testadas (branch `fase-4/fechamento`):
+- [x] 4.1 Trabalho não se perde e telas testadas (PR #21):
   - Cadastro de paciente e observação da revisão entram no aviso de alteração não salva
     (`useUnsavedGuard`). Quem salva ou descarta sai com `useLeaveForm`, que não deixa o
     formulário no histórico.
   - Trocar de tela leva o foco ao conteúdo (`ClinicShell`), menos quando a pessoa digita na busca.
   - `tests/features/`: login, bloqueio, cadastro, revisão, usuários, clínicas e nova avaliação.
   - E2E novos: edição ao mesmo tempo, clínica alheia, rascunho de cadastro e foco.
-- [ ] 4.2 Daltonismo e usabilidade.
+- [x] 4.2 Daltonismo e usabilidade (branch `fase-4/daltonismo`):
+  - Regra: **nenhuma informação só pela cor.** Avisos e selos têm ícone (`shared/ui/feedback.tsx`),
+    a opção escolhida tem traço embaixo, o lado oposto do gráfico é tracejado e a região do mapa
+    do corpo ganha um anel. `tests/features/color.test.tsx` confere.
+  - `tests/app/color-vision.test.ts` simula protanopia, deuteranopia, tritanopia e acromatopsia
+    sobre `tokens.css`, nos dois temas. Cor nova em texto, borda ou gráfico entra na lista `pairs`.
+  - O esqueleto sobre a foto fica em `vision/` e não mudou.
+  - Alto contraste do Windows (`forced-colors`), borda dos campos com 3:1, alvo de 44 px e letra
+    de 16 px no toque (abaixo disso o iPhone dá zoom ao tocar no campo).
+  - Auditoria, comparação e capturas não mostram mais códigos em inglês (`engines/domain/`).
 - [ ] 4.3 Varredura do código: melhorias e otimização.
 - [ ] 4.4 Testes novos e varredura de segurança (ZAP).
 - [ ] 4.5 Roteiro de aparelhos reais e documentação (README, tutorial, arquitetura do front).
@@ -243,3 +252,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 3.3 | Zero violações do axe em 20 telas × 2 temas × 2 tamanhos; abas do tema escuro corrigidas; uso por teclado testado; 212 testes unitários, 35 cenários E2E; aparência conferida em 88 imagens |
 | 21/12/2026 | Fase 3.4 | Testes também em Firefox, iPhone, iPad e Android; limites de peso e velocidade no CI (maior tela: 188 KB de JS); 213 testes unitários, 41 cenários E2E no Chrome. Fecha a Fase 3 |
 | 21/12/2026 | Fase 4.1 | Cadastro e revisão não se perdem ao trocar de tela; foco no conteúdo novo; 242 testes unitários (29 novos, os primeiros de tela), 45 cenários E2E |
+| 21/12/2026 | Fase 4.2 | Daltonismo testado nos 4 tipos e nos 2 temas; toque e alto contraste; 257 testes unitários |

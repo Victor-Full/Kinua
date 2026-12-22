@@ -1,6 +1,15 @@
 import type { ReactNode } from "react";
+import {
+  Check,
+  CircleAlert,
+  CircleCheck,
+  Radio,
+  TriangleAlert,
+} from "lucide-react";
 import { Button } from "./Button";
 import { classNames } from "./classNames";
+
+// Cada aviso tem ícone próprio: a cor sozinha não chega a quem é daltônico.
 
 /** Aviso de erro, lido na hora por leitores de tela. Sem mensagem, não aparece. */
 export function ErrorMessage({
@@ -13,8 +22,28 @@ export function ErrorMessage({
   if (!message) return null;
   return (
     <p className="error" role="alert">
+      <CircleAlert className="notice-icon" size={16} aria-hidden />
       {message}
       {action && <> {action}</>}
+    </p>
+  );
+}
+
+export function Warning({ children }: { children: ReactNode }) {
+  return (
+    <p className="warning">
+      <TriangleAlert className="notice-icon" size={16} aria-hidden />
+      {children}
+    </p>
+  );
+}
+
+/** Confirmação de que algo foi salvo. Fica sempre na tela para ser anunciada. */
+export function SuccessMessage({ message }: { message: string }) {
+  return (
+    <p role="status" className="success">
+      {message && <CircleCheck className="notice-icon" size={16} aria-hidden />}
+      {message}
     </p>
   );
 }
@@ -47,6 +76,8 @@ export function Loading({ children }: { children: ReactNode }) {
   );
 }
 
+const badgeIcons = { positive: Check, live: Radio };
+
 export function Badge({
   tone,
   children,
@@ -54,7 +85,13 @@ export function Badge({
   tone?: "positive" | "live";
   children: ReactNode;
 }) {
-  return <span className={classNames("badge", tone)}>{children}</span>;
+  const Icon = tone && badgeIcons[tone];
+  return (
+    <span className={classNames("badge", tone)}>
+      {Icon && <Icon size={13} aria-hidden />}
+      {children}
+    </span>
+  );
 }
 
 /** `value` vai de 0 a 1. */

@@ -31,13 +31,14 @@ export default function Capture({
             <Button
               key={key}
               variant={capture.view === key ? "selected" : "ghost"}
+              aria-pressed={capture.view === key}
               disabled={capture.busy}
               onClick={() => capture.selectView(key)}
             >
               <span>{i + 1}</span>
               {label}
               {assessment.analyses.some((a) => a.media.view === key) && (
-                <Check size={14} />
+                <Check size={14} role="img" aria-label="capturada" />
               )}
             </Button>
           ))}

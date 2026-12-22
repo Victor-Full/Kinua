@@ -6,6 +6,7 @@ const LEFT = 40;
 const PLOT = 820;
 const BOTTOM = 180;
 const HEIGHT = 140;
+const OPPOSITE_DASH = "9 6";
 
 /** Medida ao longo do tempo. Clicar leva ao quadro mais próximo. */
 export default function MotionChart({
@@ -58,7 +59,9 @@ export default function MotionChart({
         d={linePath(secondary, x, y)}
         stroke="var(--chart-secondary)"
         fill="none"
-        strokeWidth="2"
+        strokeWidth="2.5"
+        // Tracejado: distingue o lado sem depender da cor.
+        strokeDasharray={OPPOSITE_DASH}
       />
       <line
         x1={x(selected)}
@@ -66,7 +69,6 @@ export default function MotionChart({
         y1="30"
         y2="185"
         stroke="var(--muted)"
-        strokeDasharray="4 4"
       />
       <text x="40" y="211">
         0 s
@@ -74,6 +76,23 @@ export default function MotionChart({
       <text x="810" y="211">
         {(lastTime / 1000).toFixed(1)} s
       </text>
+    </svg>
+  );
+}
+
+/** Amostra do traço de cada linha, para a legenda. */
+export function LineSample({ opposite = false }: { opposite?: boolean }) {
+  return (
+    <svg width="28" height="8" aria-hidden>
+      <line
+        x1="0"
+        x2="28"
+        y1="4"
+        y2="4"
+        stroke={opposite ? "var(--chart-secondary)" : "var(--accent)"}
+        strokeWidth="3"
+        strokeDasharray={opposite ? OPPOSITE_DASH : undefined}
+      />
     </svg>
   );
 }

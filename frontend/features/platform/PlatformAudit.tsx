@@ -1,4 +1,5 @@
 "use client";
+import { auditLabel } from "@/engines/domain/audit";
 import { formatDateTime } from "@/engines/domain/formatters";
 import { queries } from "@/shared/api/queries";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
@@ -23,7 +24,7 @@ export default function PlatformAudit() {
           {logs.map((a) => (
             <tr key={a.id}>
               <td>{formatDateTime(a.created_at)}</td>
-              <td>{a.action}</td>
+              <td>{auditLabel(a.action)}</td>
               <td>
                 {a.actor_id}
                 <br />

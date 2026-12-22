@@ -3,6 +3,7 @@ import { useState } from "react";
 import { FileDown, Info } from "lucide-react";
 import { kinua } from "@/engines/api/endpoints";
 import type { Analysis, Assessment } from "@/engines/api/types";
+import { labelOf, viewLabels } from "@/engines/domain/labels";
 import { formatTime } from "@/engines/domain/formatters";
 import ROMSummary from "@/features/rom/ROMSummary";
 import { queries } from "@/shared/api/queries";
@@ -16,11 +17,6 @@ import MeasurementPanel from "./MeasurementPanel";
 import MotionTimeline from "./MotionTimeline";
 import QualityPanel from "./QualityPanel";
 import { useInterpretation } from "./useInterpretation";
-
-const viewName = (view: string) =>
-  view
-    .replace("lateral_right", "Lateral direita")
-    .replace("lateral_left", "Lateral esquerda");
 
 /** Vídeos longos chegam sem os quadros, que são buscados à parte. */
 function useFullAnalysis(source: Analysis | undefined) {
@@ -86,7 +82,8 @@ export default function Results({
         >
           {analyses.map((a, i) => (
             <option key={a.id} value={i}>
-              {i + 1} · {viewName(a.media.view)} · {formatTime(a.created_at)}
+              {i + 1} · {labelOf(viewLabels, a.media.view)} ·{" "}
+              {formatTime(a.created_at)}
             </option>
           ))}
         </SelectField>

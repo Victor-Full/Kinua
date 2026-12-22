@@ -1,5 +1,5 @@
 import { Button } from "@/shared/ui/Button";
-import { ErrorMessage } from "@/shared/ui/feedback";
+import { ErrorMessage, SuccessMessage } from "@/shared/ui/feedback";
 import { TextAreaField } from "@/shared/ui/Field";
 import type { Interpretation } from "./useInterpretation";
 
@@ -43,9 +43,7 @@ export default function InterpretationForm({
           Concluir avaliação
         </Button>
       </div>
-      <p role="status" className="success">
-        {form.message}
-      </p>
+      <SuccessMessage message={form.message} />
       <ErrorMessage message={form.error || loadError} />
     </section>
   );
