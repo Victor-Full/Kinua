@@ -107,7 +107,7 @@ docker compose --profile entrada up -d
   frente, como o Cloudflare. Com ele, liberar 80/443 só para os endereços do Cloudflare e configurar
   `set_real_ip_from`/`real_ip_header`, senão o limite conta todos os visitantes como um só.
 
-Teste: `node infra/entrada/testar.mjs <porta http> <porta https>` (roda no CI em `security.yml`).
+Teste: `node infra/entrada/testar.mjs <porta http> <porta https> <fullchain.pem>` (roda no CI em `security.yml`).
 
 ## Deploy da aplicação
 

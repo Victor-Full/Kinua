@@ -1,12 +1,14 @@
 // Confere a porta de entrada contra um servidor de mentira que devolve o que
-// recebeu. Uso: node infra/entrada/testar.mjs <porta http> <porta https>
+// recebeu. Uso: node infra/entrada/testar.mjs <porta http> <porta https> <fullchain.pem>
 // O nginx precisa apontar para http://127.0.0.1:3999 e atender "kinua.teste".
 import assert from "node:assert/strict";
 import http from "node:http";
+import { readFileSync } from "node:fs";
 import https from "node:https";
 import tls from "node:tls";
 
-const [HTTP, HTTPS] = process.argv.slice(2).map(Number);
+const [HTTP, HTTPS] = process.argv.slice(2, 4).map(Number);
+const ca = readFileSync(process.argv[4]);
 const HOST = "kinua.teste";
 
 const app = http
@@ -27,7 +29,7 @@ function ask(path, { host = HOST, tls = true, body, ...options } = {}) {
         port: tls ? HTTPS : HTTP,
         servername: host,
         path,
-        rejectUnauthorized: false,
+        ca,
         agent: false,
         ...options,
         headers: { Host: host, ...options.headers },
@@ -97,7 +99,7 @@ const checks = {
           host: "127.0.0.1",
           port: HTTPS,
           servername: HOST,
-          rejectUnauthorized: false,
+          ca,
         },
         () => {
           connected = true;

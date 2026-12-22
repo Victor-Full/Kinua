@@ -114,4 +114,4 @@ jobs:
             "$(grep -o 'nginxinc/[^ ]*' compose.yaml)"
           sleep 3
           docker logs entrada
-      - run: node infra/entrada/testar.mjs 8080 8443
+      - run: node infra/entrada/testar.mjs 8080 8443 certs/fullchain.pem
