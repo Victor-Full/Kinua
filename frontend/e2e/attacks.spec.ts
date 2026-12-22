@@ -24,6 +24,8 @@ const PAYLOADS = [
   "</script><script>window.pwned=1</script>",
   "javascript:window.pwned=1",
   "{{constructor.constructor('window.pwned=1')()}}",
+  // Não executa nada: tenta empurrar os botões para fora da tela.
+  "W".repeat(110),
 ];
 
 test.beforeEach(({ page }) => {
@@ -134,6 +136,12 @@ test("XSS gravado no cadastro nunca executa em nenhuma tela", async ({
       await page.goto(path);
       await expect(page.getByText(payload).first()).toBeVisible();
       expect(await pwned(page), `${payload} em ${path}`).toBe(false);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        `largura com ${payload} em ${path}`,
+      ).toBe(true);
     }
   }
   expect(dialogs).toEqual([]);
