@@ -39,6 +39,20 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 
 ## Estado atual
 
+**Fase 4 — fechamento (pedido do José em 21/12: daltonismo, usabilidade, testes novos e varredura antes do backend)**
+
+- [x] 4.1 Trabalho não se perde e telas testadas (branch `fase-4/fechamento`):
+  - Cadastro de paciente e observação da revisão entram no aviso de alteração não salva
+    (`useUnsavedGuard`). Quem salva ou descarta sai com `useLeaveForm`, que não deixa o
+    formulário no histórico.
+  - Trocar de tela leva o foco ao conteúdo (`ClinicShell`), menos quando a pessoa digita na busca.
+  - `tests/features/`: login, bloqueio, cadastro, revisão, usuários, clínicas e nova avaliação.
+  - E2E novos: edição ao mesmo tempo, clínica alheia, rascunho de cadastro e foco.
+- [ ] 4.2 Daltonismo e usabilidade.
+- [ ] 4.3 Varredura do código: melhorias e otimização.
+- [ ] 4.4 Testes novos e varredura de segurança (ZAP).
+- [ ] 4.5 Roteiro de aparelhos reais e documentação (README, tutorial, arquitetura do front).
+
 **Fase 3 — segurança, desempenho, acessibilidade e navegadores**
 
 - [x] 3.1 Segurança do navegador e falhas (PR #17, na `main`):
@@ -73,7 +87,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
     mais pintado pelas regras gerais de botão.
   - `--focus` (tokens): contorno do foco com contraste mínimo de 3:1 em cada fundo.
   - `DataTable` exige `label` e rola pelo teclado. Toda tela tem um `h1`.
-- [x] 3.4 Navegadores e desempenho (PR #20, branch `fase-3/navegadores`):
+- [x] 3.4 Navegadores e desempenho (PR #20, na `main`):
   - `playwright.config.ts`: Chrome roda tudo; Firefox, iPhone e iPad (WebKit) e celular Android
     rodam login, segurança, fluxo principal, câmera e largura das telas. Localmente o padrão é
     só o Chrome.
@@ -201,7 +215,7 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Fase 4 (fechamento do frontend, com o roteiro de aparelhos reais). Depois, backend.
+- Fase 4 (acima). Depois, backend.
 
 ## Como rodar
 
@@ -228,3 +242,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 3.2 | Pacientes em páginas com busca no servidor, sem o corte de 500; detector pré-carregado (0 byte baixado ao abrir a câmera, antes 9 MB); 212 testes unitários, 226 do backend, 33 cenários E2E; aparência conferida em 88 imagens |
 | 21/12/2026 | Fase 3.3 | Zero violações do axe em 20 telas × 2 temas × 2 tamanhos; abas do tema escuro corrigidas; uso por teclado testado; 212 testes unitários, 35 cenários E2E; aparência conferida em 88 imagens |
 | 21/12/2026 | Fase 3.4 | Testes também em Firefox, iPhone, iPad e Android; limites de peso e velocidade no CI (maior tela: 188 KB de JS); 213 testes unitários, 41 cenários E2E no Chrome. Fecha a Fase 3 |
+| 21/12/2026 | Fase 4.1 | Cadastro e revisão não se perdem ao trocar de tela; foco no conteúdo novo; 242 testes unitários (29 novos, os primeiros de tela), 45 cenários E2E |

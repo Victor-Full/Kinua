@@ -5,6 +5,7 @@ import { kinua } from "@/engines/api/endpoints";
 import type { Finding, ReviewInput } from "@/engines/api/types";
 import { formatDateTime, formatPercent } from "@/engines/domain/formatters";
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
+import { useUnsavedGuard } from "@/shared/providers/UnsavedChanges";
 import { Button } from "@/shared/ui/Button";
 import { Badge, ErrorMessage } from "@/shared/ui/feedback";
 import { TextAreaField } from "@/shared/ui/Field";
@@ -32,7 +33,13 @@ export default function FindingReview({
   const { run, busy, error } = useApiMutation((state: ReviewInput["state"]) =>
     kinua.reviewFinding(finding.id, { state, note }),
   );
-  const review = (state: ReviewInput["state"]) => run(state, onReviewed);
+  useUnsavedGuard(!disabled && note.trim() !== "");
+  const review = (state: ReviewInput["state"]) =>
+    run(state, () => {
+      // Já aparece no histórico abaixo; limpa para não repetir na próxima.
+      setNote("");
+      return onReviewed();
+    });
   return (
     <details className="finding">
       <summary>

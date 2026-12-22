@@ -6,6 +6,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -13,6 +14,7 @@ import { useRouter } from "next/navigation";
 type Unsaved = {
   pending: boolean;
   hold: (id: string, held: boolean) => void;
+  leave: (path: string) => void;
 };
 
 const UnsavedContext = createContext<Unsaved | null>(null);
@@ -36,6 +38,8 @@ export function UnsavedChangesProvider({
   // Uma tela pode ter mais de um formulário: só libera quando todos salvarem.
   const [holders, setHolders] = useState<ReadonlySet<string>>(new Set());
   const pending = holders.size > 0;
+  const router = useRouter();
+  const leaving = useRef(false);
   const hold = useCallback((id: string, held: boolean) => {
     setHolders((current) => {
       const next = new Set(current);
@@ -44,21 +48,44 @@ export function UnsavedChangesProvider({
       return next;
     });
   }, []);
+  const leave = useCallback(
+    (path: string) => {
+      if (!window.history.state?.[GUARD]) return router.replace(path);
+      // Tira antes o endereço repetido, para "voltar" não reabrir o formulário.
+      leaving.current = true;
+      window.addEventListener(
+        "popstate",
+        () => {
+          leaving.current = false;
+          router.replace(path);
+        },
+        { once: true },
+      );
+      window.history.back();
+    },
+    [router],
+  );
   useEffect(() => {
     if (!pending) return;
+    const stay = () => {
+      if (!leaving.current) holdPosition();
+    };
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     holdPosition();
-    window.addEventListener("popstate", holdPosition);
+    window.addEventListener("popstate", stay);
     window.addEventListener("beforeunload", warn);
     return () => {
-      window.removeEventListener("popstate", holdPosition);
+      window.removeEventListener("popstate", stay);
       window.removeEventListener("beforeunload", warn);
     };
   }, [pending]);
-  const value = useMemo(() => ({ pending, hold }), [pending, hold]);
+  const value = useMemo(
+    () => ({ pending, hold, leave }),
+    [pending, hold, leave],
+  );
   return <UnsavedContext value={value}>{children}</UnsavedContext>;
 }
 
@@ -89,4 +116,12 @@ export function useNavigate() {
     },
     [router, pending],
   );
+}
+
+/**
+ * Sai de um formulário que já foi salvo ou descartado, mesmo com a alteração
+ * ainda marcada como pendente. O formulário não fica no histórico.
+ */
+export function useLeaveForm(): (path: string) => void {
+  return useUnsavedChanges().leave;
 }

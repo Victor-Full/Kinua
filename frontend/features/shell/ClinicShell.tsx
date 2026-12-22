@@ -1,4 +1,6 @@
 "use client";
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "@/features/session/SessionGate";
 import { PatientSearchProvider } from "@/features/patients/PatientSearch";
 import { useApiAction } from "@/shared/hooks/useApiMutation";
@@ -27,9 +29,25 @@ export default function ClinicShell({
   );
 }
 
+/** Ao trocar de tela, o teclado e o leitor de tela continuam no conteúdo novo. */
+function useFocusOnNavigation() {
+  const content = useRef<HTMLElement>(null);
+  const path = usePathname();
+  const last = useRef(path);
+  useEffect(() => {
+    if (last.current === path) return;
+    last.current = path;
+    // A busca do topo troca de tela enquanto a pessoa digita.
+    if (document.activeElement instanceof HTMLInputElement) return;
+    content.current?.focus({ preventScroll: true });
+  }, [path]);
+  return content;
+}
+
 function Frame({ children }: { children: React.ReactNode }) {
   const { user, logout } = useSession();
   const { pending } = useUnsavedChanges();
+  const content = useFocusOnNavigation();
   const [sidebar, setSidebar] = useStoredChoice("kinua-sidebar", "expanded");
   const collapsed = sidebar === "collapsed";
   const { run, error } = useApiAction();
@@ -59,7 +77,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       />
       <div className="main-shell">
         <Topbar user={user} />
-        <main className="content" id="main-content" tabIndex={-1}>
+        <main ref={content} className="content" id="main-content" tabIndex={-1}>
           {pending && (
             <p className="info-box" role="status">
               Existem alterações não salvas. Salve os dados atuais antes de
