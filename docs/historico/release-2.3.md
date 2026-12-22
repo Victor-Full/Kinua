@@ -37,7 +37,7 @@ Banco local: cópia PostgreSQL anterior, nenhuma contagem de pacientes/avaliaç�
 | GET, POST | /admin/users | admin da própria clínica |
 | PATCH | /admin/users/{id} | admin da própria clínica |
 
-Contratos: schemas da API/OpenAPI em /docs e [controle de acesso](access-control.md). Filtros q, clinic_id e status em usuários. Timestamps de escrita exigem timezone; nulos somente nos campos opcionais. Endpoints clínicos existentes continuam protegidos por clínica.
+Contratos: schemas da API/OpenAPI em /docs e [controle de acesso](../access-control.md). Filtros q, clinic_id e status em usuários. Timestamps de escrita exigem timezone; nulos somente nos campos opcionais. Endpoints clínicos existentes continuam protegidos por clínica.
 
 ## 4. Telas
 Painel global com Visão geral, Clínicas, Usuários e acessos e Auditoria. Indicadores, busca/filtros, badges, edição, trial/extensões/data personalizada/ilimitado, confirmação de suspensão, feedback e estados vazios.
@@ -80,10 +80,10 @@ Screenshots do painel global e bloqueio foram inspecionados; regressão desktop/
 - Dispositivos físicos, pentest externo, restauração operacional cloud, validação clínica e aprovação regulatória: NÃO VALIDADO. Alertas clínicos originais mantidos.
 
 ## 9. Railway
-Instruções exatas de serviços, Dockerfiles, variáveis, rede privada, domínio, portas, migrations, storage e backup estão em [deployment.md](deployment.md), com referências oficiais. Aplicá-las na conta e validar os itens operacionais antes de uso externo.
+Instruções exatas de serviços, Dockerfiles, variáveis, rede privada, domínio, portas, migrations, storage e backup estão em [deployment.md](../deployment.md), com referências oficiais. Aplicá-las na conta e validar os itens operacionais antes de uso externo.
 
 ## 10. Bootstrap
-[access-control.md](access-control.md) descreve o processo. No backend:
+[access-control.md](../access-control.md) descreve o processo. No backend:
 ```sh
 python -m app.seed --platform-admin --email seu-email@dominio.com
 ```

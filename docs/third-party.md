@@ -1,6 +1,6 @@
 # Componentes de terceiros e versões
 
-Atualizado em 16/09/2026. Dependências são instaladas a partir de PyPI/npm e preservam as licenças de cada projeto. Antes de redistribuição comercial, revisar licenças/metadados das versões efetivamente resolvidas.
+Atualizado em 22/12/2026. Dependências são instaladas a partir de PyPI/npm e preservam as licenças de cada projeto. Antes de redistribuição comercial, revisar licenças/metadados das versões efetivamente resolvidas.
 
 ## Runtime principal
 
@@ -8,7 +8,7 @@ Atualizado em 16/09/2026. Dependências são instaladas a partir de PyPI/npm e p
 |---|---|
 | Python | 3.12 (`python:3.12-slim`) |
 | Node.js | 24 (`node:24-bookworm-slim`) |
-| PostgreSQL produção/infra | 17 Alpine |
+| PostgreSQL | 17 (`postgres:17`) |
 | FastAPI | 0.141.1 |
 | Starlette | 1.6.0 |
 | Uvicorn | 0.52.4 |
@@ -29,12 +29,15 @@ Atualizado em 16/09/2026. Dependências são instaladas a partir de PyPI/npm e p
 | TypeScript resolvido | 5.9.3 |
 | Playwright resolvido | 1.66.1 |
 | Vitest | 5.1.2 |
-| Prettier | 3.6.2 |
+| Prettier | 3.10.3 |
+| ESLint | 9.39.5 |
+| TanStack Query | 5.108.9 |
+| Zod | 4.6.7 |
 | esbuild | 0.28.2 |
 | lucide-react | 0.577.0 |
 | MediaPipe Tasks Vision browser | 0.10.32 |
 
-`package.json` usa algumas faixas `^`; para reprodução exata do frontend, o `package-lock.json` é a fonte de resolução. No backend, `requirements.txt` + `constraints.txt` fixam as versões.
+`package.json` fixa versões exatas e o `package-lock.json` fixa o restante. No backend, `requirements.txt` + `constraints.txt` fixam as versões.
 
 ## Modelo de pose
 
@@ -62,6 +65,6 @@ A imagem pública `pose.jpg` do projeto MediaPipe pode ser usada como fixture de
 1. não atualizar modelo/MediaPipe silenciosamente;
 2. atualizar lock/constraints no mesmo PR;
 3. executar testes backend/frontend/E2E relevantes;
-4. conferir build Docker/Railway;
+4. conferir a construção das imagens Docker;
 5. registrar mudança em `estado-atual.md` e, se alterar inferência, em nova evidência de validação;
 6. usar `npm audit`/auditoria Python e revisão de CVEs como sinal, não como substituto de security review.

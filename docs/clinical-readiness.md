@@ -1,26 +1,15 @@
 # Prontidão clínica e operacional — KINUA
 
-**Atualização de estado:** 16/09/2026.  
+**Atualizado em 22/12/2026.**  
 **Decisão clínica/regulatória atual:** **NÃO considerar validado para decisões clínicas autônomas nem regulatoriamente liberado com base apenas nas evidências de engenharia.**
 
 Este documento separa três questões diferentes: (1) software funciona; (2) produção é recuperável/segura; (3) medidas são clinicamente válidas para a finalidade pretendida. Resolver uma não resolve automaticamente as outras.
 
-## 1. Engenharia/produção — estado atual
+## 1. Engenharia — estado atual
 
-Itens que eram bloqueios em auditorias anteriores e foram tecnicamente comprovados:
-
-- ambiente Railway real com frontend/backend/worker;
-- HTTPS/cookies Secure e origens explícitas;
-- PostgreSQL persistente após restart;
-- storage S3 real;
-- isolamento entre clínicas para mídia/PDF;
-- backup PostgreSQL automático;
-- restore drill real em banco descartável;
-- worker/MediaPipe funcional em produção;
-- CI principal verde;
-- proteção anti-indexação (`robots`/`noindex`).
-
-Esses itens não devem mais aparecer como “não comprovados” em documentação corrente.
+Comprovado em teste, com dados sintéticos: separação entre clínicas, fluxo completo de avaliação, processamento de
+vídeo, PDF, acessibilidade e navegadores. A operação no servidor definitivo ainda não existe. O que foi comprovado
+no Railway em setembro está em [`historico/estado-2026-09-18.md`](historico/estado-2026-09-18.md) e precisa ser repetido.
 
 ## 2. Bloqueios ainda reais
 
@@ -31,8 +20,8 @@ Esses itens não devem mais aparecer como “não comprovados” em documentaç�
 | CL-03 | Perspectiva/posicionamento | caracterizar erro por distância, plano, câmera, roupa, oclusão e população |
 | SEC-01 | Identidade | implementar recuperação segura de senha e avaliar MFA obrigatório |
 | SEC-02 | Segurança externa | pentest autorizado e correção/reteste dos achados |
-| SEC-03 | Supply chain/repo | tornar repo privado, proteger `main`, manter dependências/modelo versionados |
-| OPS-01 | Continuidade | definir RPO/RTO, retenção, alertas e rotina de restore drill |
+| SEC-03 | Repositório | tornar privado na homologação. `main` protegida, dependências e modelo já fixados |
+| OPS-01 | Continuidade | copiar banco e arquivos para outro local, definir metas e retenção, alertas e rotina de restauração |
 | OPS-02 | Capacidade | teste de carga, concorrência de worker e limites por tenant |
 | OPS-03 | Dispositivos | matriz física iOS/Android, câmera, orientação e codecs incluindo HEVC |
 | DATA-01 | Proveniência | decidir/verificar estratégia para landmarks browser versus imagem persistida |
@@ -43,7 +32,7 @@ Esses itens não devem mais aparecer como “não comprovados” em documentaç�
 
 Eles demonstram contratos, isolamento, persistência, matemática implementada, integração do modelo, estados, UI e regressão. Eles **não demonstram** que um ângulo estimado por câmera tenha erro aceitável em pacientes reais.
 
-No estado atual, a suíte backend contém 218 testes e o CI também executa Alembic e validações do frontend. E2E cobrem fluxos sintéticos. Resultados de auditorias antigas (51, 91, 140, 210 testes etc.) são históricos.
+O CI roda testes do backend, do banco, do frontend e do sistema inteiro com dados sintéticos.
 
 ## 4. Protocolo de validação clínica
 
@@ -62,7 +51,7 @@ Não misturar atualização de algoritmo/modelo durante uma coleta de validaçã
 
 ## 5. Segurança/LGPD
 
-A presença de criptografia em trânsito, autenticação, isolamento e backup não fecha conformidade. É necessário documentar agentes de tratamento, finalidade/base legal, ciclo de vida dos dados, solicitações dos titulares, incident response e transferência internacional. O bucket e a infraestrutura estão na região `ams`.
+A presença de criptografia em trânsito, autenticação, isolamento e backup não fecha conformidade. É necessário documentar agentes de tratamento, finalidade/base legal, ciclo de vida dos dados, solicitações dos titulares, incident response e transferência internacional. Se o servidor escolhido ficar fora do Brasil, avaliar a transferência internacional.
 
 ## 6. Regulação
 

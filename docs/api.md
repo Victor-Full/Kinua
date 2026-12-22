@@ -4,38 +4,81 @@ Documentação interativa local: `http://127.0.0.1:8000/docs`. OpenAPI: `/openap
 
 Recursos clínicos exigem cookie `biometria_session`. Mutações exigem `X-Requested-With: Biometria` e Origin permitido quando presente.
 
-## Rotas principais
+## Rotas
+
+O contrato completo está em `frontend/engines/api/openapi.json`, gerado por `python backend/scripts/export_openapi.py`.
+O navegador só alcança as rotas listadas em `frontend/engines/security/api-routes.mjs`: rota nova usada pelas telas entra lá.
+
+### Sessão e sistema
 
 | Método | Rota | Função |
 |---|---|---|
-| POST | `/auth/login` | cria sessão opaca |
-| GET | `/auth/me` | usuário/tenant atual |
-| POST | `/auth/logout` | revoga sessão atual |
-| GET | `/dashboard` | indicadores da clínica |
-| GET, POST | `/patients` | busca/lista e cadastro |
-| PATCH | `/patients/{id}` | edição com concorrência otimista |
+| POST | `/auth/login` | entra e cria a sessão |
+| GET | `/auth/me` | usuário e clínica atuais |
+| POST | `/auth/logout` | encerra a sessão |
+| GET | `/health`, `/health/ready` | API e banco |
+| GET | `/health/live` | só a API |
+| GET | `/version` | versão publicada |
+
+### Pacientes e avaliações
+
+| Método | Rota | Função |
+|---|---|---|
+| GET | `/dashboard` | números da tela Início |
+| POST | `/patients/search` | lista em páginas, com total. POST para o nome não aparecer no endereço |
+| GET | `/patients` | lista antiga, até 500. As telas não usam mais |
+| POST | `/patients` | cadastro |
+| GET, PATCH | `/patients/{id}` | ficha e edição, com `expected_revision` |
 | GET | `/patients/{id}/assessments` | histórico |
+| GET | `/patients/{id}/rom` | evolução da amplitude |
 | POST | `/assessments` | cria avaliação |
-| GET, PATCH | `/assessments/{id}` | snapshot/notas/conclusão |
-| POST | `/assessments/{id}/media` | imagem + vista |
-| POST | `/assessments/{id}/videos` | MP4/WebM/MOV validado + vista |
-| POST | `/assessments/{id}/jobs` | cria/reenvia job |
-| GET | `/assessments/{id}/jobs` | estado/progresso |
-| POST | `/jobs/{id}/cancel` | cancela tentativa |
-| GET | `/comparisons` | comparação compatível |
-| GET | `/media/{id}` | mídia autenticada |
-| POST | `/assessments/{id}/analyze` | landmarks → análise |
-| POST | `/findings/{id}/review` | revisão profissional |
-| GET | `/assessments/{id}/report` | PDF/snapshot |
+| GET, PATCH | `/assessments/{id}` | avaliação, notas e conclusão |
+| GET | `/assessments/{id}/report` | laudo em PDF |
+| GET | `/comparisons?a=&b=` | compara duas análises compatíveis, pelo id da análise |
+
+### Mídia, análise e revisão
+
+| Método | Rota | Função |
+|---|---|---|
+| POST | `/assessments/{id}/media` | envia foto e vista |
+| POST | `/assessments/{id}/videos` | envia vídeo e vista |
+| GET | `/media/{id}` | foto ou vídeo, com login |
+| POST | `/assessments/{id}/analyze` | pontos da foto para análise |
+| GET, POST | `/assessments/{id}/jobs` | andamento e envio para a fila |
+| POST | `/jobs/{id}/cancel` | cancela o processamento |
+| GET | `/analyses/{id}/series` | série completa do movimento |
+| POST | `/findings/{id}/review` | decisão do profissional |
 | GET | `/settings/rules` | regras configuradas |
-| GET | `/admin/audit` | auditoria do tenant |
+
+### Protocolos e ROM
+
+| Método | Rota | Função |
+|---|---|---|
+| GET | `/protocols` | catálogo |
+| GET | `/protocols/pending` | roteiros em andamento |
+| POST | `/assessment-protocols` | inicia um roteiro |
+| GET | `/assessment-protocols/{avaliação}` | roteiro e etapas |
+| PATCH | `/assessment-protocols/{avaliação}/steps/{etapa}` | salva a etapa, com `revision` |
+| POST | `/assessment-protocols/{avaliação}/steps/{etapa}/capture` | abre a captura da etapa |
+| POST | `/assessment-protocols/{avaliação}/complete` | conclui o roteiro |
+| GET | `/rom/movements` | movimentos disponíveis |
+| POST | `/rom/assessments` | cria avaliação de ROM |
+| POST | `/rom/preview` | ângulo da prévia |
+
+### Administração
+
+| Método | Rota | Função |
+|---|---|---|
 | GET, POST | `/admin/users` | equipe da clínica |
-| GET, POST | `/platform/users` | usuários globais/comerciais |
-| GET, POST | `/platform/clinics` | clínicas/planos |
-| PATCH | `/platform/users/{id}` | estado, papel e janela individual |
-| PATCH | `/platform/clinics/{id}` | estado/plano/janela da clínica |
-| POST | `/platform/clinics/{id}/extend` | trial/extensão |
-| GET | `/health` | API + banco |
+| PATCH | `/admin/users/{id}` | situação, perfil e prazos |
+| GET | `/admin/audit` | auditoria da clínica |
+| GET | `/platform/dashboard` | números da plataforma |
+| GET, POST | `/platform/clinics` | clínicas |
+| GET, PATCH | `/platform/clinics/{id}` | detalhe, plano e prazos |
+| POST | `/platform/clinics/{id}/extend` | estende o prazo |
+| GET, POST | `/platform/users` | usuários de todas as clínicas |
+| PATCH | `/platform/users/{id}` | situação, perfil e prazos |
+| GET | `/platform/audit` | auditoria da plataforma |
 
 ## Mídia
 

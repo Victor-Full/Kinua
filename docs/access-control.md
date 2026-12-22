@@ -84,6 +84,7 @@ A clínica demo é explicitamente marcada e isolada. Em produção `ALLOW_DEMO_S
 
 - MFA;
 - recuperação de senha self-service;
+- sessão renovada com o uso e aviso antes de encerrar;
 - política de rotação/expiração de credenciais administrativas;
 - SSO para clientes enterprise;
 - paginação server-side das telas globais em alta escala;

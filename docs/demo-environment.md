@@ -52,11 +52,11 @@ A transação grava as exclusões em `demo_media_cleanup`. Somente após commit,
 
 A mesma aplicação aceita demo no PostgreSQL atual, isolada por tenant, ou em instalação independente com outro `DATABASE_URL`. Para `app.kinua...` e `demo.kinua...`, configure cada frontend para seu backend e cada backend/worker para o respectivo banco e storage. Use cookies seguros, HTTPS e `ALLOWED_ORIGINS` da URL correspondente, seguindo `privacy-security.md` e a documentação de implantação existente. `APP_MODE` não fixa domínio nem banco.
 
-Uma instalação demo independente deve receber migrations, catálogos técnicos e seed explícito. API e worker compartilham banco, storage e configurações; nunca reutilize credenciais da produção. É possível usar bucket privado separado ou os prefixos isolados no mesmo bucket. Nenhuma implantação Railway ou alteração DNS foi executada nesta rodada.
+Uma instalação demo independente deve receber migrations, catálogos técnicos e seed explícito. API e worker compartilham banco, storage e configurações; nunca reutilize credenciais da produção. É possível usar bucket privado separado ou os prefixos isolados no mesmo bucket. 
 
 ## Verificação
 
-`pytest -q` inclui os testes de seed, reset/rollback, tenant isolation, PDF, métricas, prefixos e flags. `frontend/e2e/demo.spec.ts` exige `E2E_ISOLATED=1`, banco QA e credenciais externas; nunca descobre ou usa automaticamente o banco clínico. Consulte `demo-release.md` para os resultados desta rodada. Os testes matemáticos, protocolos e ROM existentes permanecem como regressão; não houve alteração das fórmulas ou regras clínicas.
+`pytest -q` inclui os testes de seed, reset/rollback, tenant isolation, PDF, métricas, prefixos e flags. `frontend/e2e/demo.spec.ts` exige `E2E_ISOLATED=1`, banco QA e credenciais externas; nunca descobre ou usa automaticamente o banco clínico. Consulte [`historico/demo-release.md`](historico/demo-release.md) para os resultados desta rodada. Os testes matemáticos, protocolos e ROM existentes permanecem como regressão; não houve alteração das fórmulas ou regras clínicas.
 
 
 Para reproduzir o E2E, configure externamente: E2E_BASE_URL (frontend QA com proxy /api), E2E_ISOLATED=1, E2E_EMAIL e E2E_PASSWORD para o administrador clínico de QA; um platform_admin `platform@kinua.local` com a mesma senha temporária do laboratório; E2E_DEMO_DATABASE, E2E_DEMO_STORAGE, E2E_PYTHON e E2E_BACKEND apontando exclusivamente para QA. A demo criada pelo teste usa demo@qa.local. Execute `npx playwright test e2e/demo.spec.ts` no frontend. Para a suíte de câmera/vídeo, acrescente E2E_CAMERA_FILE e E2E_IMAGE apontando para fixtures autorizadas. Esses dados de laboratório não devem ser reutilizados em instalação pública.
