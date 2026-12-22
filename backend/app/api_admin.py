@@ -1,16 +1,18 @@
 """Commercial administration. Global responses use explicit non-clinical fields."""
 
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import AwareDatetime, ConfigDict, Field, model_validator
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, literal, select
 from sqlalchemy.orm import Session
 
 from . import models as m
 from .core.access import access_state, utc
 from .core.database import get_db
+from .core.search import contains
 from .core.security import current_user, hasher, platform_admin
 from .schemas import NoNullCharacter
 from .services.serialization import row
@@ -186,7 +188,7 @@ def clinics(
 
     query = select(m.Clinic).order_by(m.Clinic.name)
     if q:
-        query = query.where(m.Clinic.name.ilike("%" + q + "%"))
+        query = query.where(contains(m.Clinic.name, q[:160]))
     if mode != "all":
         query = query.where(m.Clinic.is_demo.is_(mode == "demo"))
     return [clinic_view(c) for c in db.scalars(query)]
@@ -338,7 +340,7 @@ def users(
         query = query.where(m.User.clinic_id == clinic_id)
     if q:
         query = query.where(
-            m.User.name.ilike("%" + q + "%") | m.User.email.ilike("%" + q + "%")
+            contains(m.User.name, q[:160]) | contains(m.User.email, q[:160])
         )
     values = [user_view(u, c) for u, c in db.execute(query)]
     return [
@@ -482,17 +484,32 @@ def dashboard(
     db: Session = Depends(get_db, scope="function"),
 ):
 
-    cs = [clinic_view(c) for c in db.scalars(select(m.Clinic))]
-    all_clinics = cs
+    clinics = {c.id: c for c in db.scalars(select(m.Clinic))}
+    all_clinics = [clinic_view(c) for c in clinics.values()]
     cs = [c for c in all_clinics if not c["is_demo"]]
-    us = [
-        user_view(u, c)
-        for u, c in db.execute(
-            select(m.User, m.Clinic)
-            .join(m.Clinic, m.User.clinic_id == m.Clinic.id)
-            .where(m.Clinic.is_demo.is_(False))
+    # O banco agrupa as contas na mesma situação; a regra de acesso continua uma só.
+    situation = (
+        m.User.clinic_id,
+        m.User.role,
+        m.User.is_active,
+        m.User.access_starts_at,
+        m.User.access_expires_at,
+    )
+    users_by_code = Counter()
+    for *group, amount in db.execute(
+        select(*situation, func.count()).group_by(*situation)
+    ):
+        clinic_id, role, is_active, starts_at, expires_at = group
+        clinic = clinics[clinic_id]
+        if clinic.is_demo:
+            continue
+        account = m.User(
+            role=role,
+            is_active=is_active,
+            access_starts_at=starts_at,
+            access_expires_at=expires_at,
         )
-    ]
+        users_by_code[access_state(account, clinic)["code"]] += amount
     return {
         "clinics": len(all_clinics),
         "total_clinics": len(all_clinics),
@@ -514,14 +531,11 @@ def dashboard(
             and c["access"]["days_remaining"] <= 30
             for c in cs
         ),
-        "active_users": sum(u["access"]["allowed"] for u in us),
-        "suspended_users": sum(
-            u["access"]["code"] in ("account_disabled", "clinic_suspended") for u in us
-        ),
-        "expired_users": sum(
-            u["access"]["code"] in ("user_access_expired", "subscription_expired")
-            for u in us
-        ),
+        "active_users": users_by_code[None],
+        "suspended_users": users_by_code["account_disabled"]
+        + users_by_code["clinic_suspended"],
+        "expired_users": users_by_code["user_access_expired"]
+        + users_by_code["subscription_expired"],
     }
 
 
@@ -536,7 +550,7 @@ def logs(
         {**row(a), "created_at": utc(a.created_at)}
         for a in db.scalars(
             select(m.AuditLog)
-            .where(m.AuditLog.action.like("platform.%"))
+            .where(m.AuditLog.action.like(literal("platform.%", literal_execute=True)))
             .order_by(m.AuditLog.created_at.desc())
             .limit(limit)
         )

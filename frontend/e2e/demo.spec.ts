@@ -2,6 +2,7 @@ import { test, expect, Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
+
 test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and safe reset", async ({
   page,
   browser,
@@ -18,6 +19,13 @@ test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and
     "X-Requested-With": "Biometria",
     Origin: process.env.E2E_BASE_URL!,
   };
+  async function listPatients(from: Page) {
+    const response = await from.request.post("/api/patients/search", {
+      headers,
+      data: { limit: 100 },
+    });
+    return (await response.json()).items;
+  }
   const childEnv = {
     ...process.env,
     PYTHONUTF8: "1",
@@ -57,7 +65,7 @@ test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and
     },
   });
   expect(created.status()).toBe(201);
-  const before = await (await page.request.get("/api/patients")).json();
+  const before = await listPatients(page);
   const platformContext = await browser.newContext({
     baseURL: process.env.E2E_BASE_URL,
   });
@@ -111,7 +119,7 @@ test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and
   await expect(question).toContainText("Não insira dados reais");
   await demo.keyboard.press("Escape");
   await expect(question).toBeHidden();
-  const patients = await (await demo.request.get("/api/patients")).json();
+  const patients = await listPatients(demo);
   expect(patients).toHaveLength(3);
   const history = await (
     await demo.request.get(
@@ -184,12 +192,8 @@ test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and
   seed(true);
   await login(demo, "demo@qa.local");
   await expect(demo.getByRole("heading", { name: /Olá,/ })).toBeVisible();
-  expect((await (await demo.request.get("/api/patients")).json()).length).toBe(
-    3,
-  );
-  expect(await (await page.request.get("/api/patients")).json()).toEqual(
-    before,
-  );
+  expect((await listPatients(demo)).length).toBe(3);
+  expect(await listPatients(page)).toEqual(before);
   await demo.setViewportSize({ width: 768, height: 1024 });
   await expect(demo.locator(".demo-banner")).toBeVisible();
   expect(

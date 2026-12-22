@@ -66,7 +66,7 @@ def test_legacy_demo_refused(monkeypatch):
 def test_demo_created_and_idempotent(db, demo, client):
     login(client)
     assert client.get("/auth/me").json()["is_demo"] is True
-    assert len(client.get("/patients").json()) == 3
+    assert client.post("/patients/search", json={}).json()["total"] == 3
     with db() as s:
         user = s.scalar(select(m.User).where(m.User.email == "demo@test.local"))
         original = user.password_hash
@@ -190,7 +190,7 @@ def test_demo_reset_preserves_other_tenant_and_media(
         demo_key = s.get(m.AssessmentMedia, media["id"]).storage_key
         assert demo_key.startswith("demo/" + demo + "/")
     demo_seed.seed_demo(db, "demo@test.local", PASSWORD, reset=True)
-    assert auth.get("/patients").status_code == 401
+    assert auth.get("/dashboard").status_code == 401
     assert storage.LocalStorageProvider().path(prod_key).exists()
     assert not storage.LocalStorageProvider().path(demo_key).exists()
     with db() as s:

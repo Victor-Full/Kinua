@@ -102,10 +102,7 @@ def test_patient_edit_preserves_fields_and_refuses_stale_revision(auth):
     assert r.json()["details"]["phone"] == "123456"
     assert auth.patch("/patients/" + original["id"], json=payload).status_code == 409
     assert (
-        next(p for p in auth.get("/patients").json() if p["id"] == original["id"])[
-            "name"
-        ]
-        == "QA Edited"
+        auth.get("/patients/" + original["id"]).json()["name"] == "QA Edited"
     )
 
 
@@ -130,7 +127,7 @@ def test_concurrent_notes_do_not_overwrite(auth):
     [
         "/auth/me",
         "/dashboard",
-        "/patients",
+        "/patients/any",
         "/admin/users",
         "/admin/audit",
         "/protocols",

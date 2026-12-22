@@ -25,8 +25,7 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 | Método | Rota | Função |
 |---|---|---|
 | GET | `/dashboard` | números da tela Início |
-| POST | `/patients/search` | lista em páginas, com total. POST para o nome não aparecer no endereço |
-| GET | `/patients` | lista antiga, até 500. As telas não usam mais |
+| POST | `/patients/search` | lista em páginas, com total. A busca ignora acento e maiúscula. POST para o nome não aparecer no endereço |
 | POST | `/patients` | cadastro |
 | GET, PATCH | `/patients/{id}` | ficha e edição, com `expected_revision` |
 | GET | `/patients/{id}/assessments` | histórico |

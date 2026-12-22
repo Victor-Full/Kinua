@@ -16,7 +16,7 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, literal, select
 from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 from sqlalchemy.orm import Session as DBSession
 from starlette.background import BackgroundTask
@@ -36,12 +36,12 @@ from .core.login_limit import (
     count_login_attempt,
     forget_login_attempts,
 )
+from .core.search import contains
 from .core.security import (
     DUMMY_HASH,
     admin,
     current_user,
     digest,
-    utc,
     verify_password,
 )
 from .report_brand import report_filename
@@ -268,7 +268,9 @@ def dashboard(
         "pending": db.scalar(
             select(func.count())
             .select_from(m.Assessment)
-            .where(scope, m.Assessment.status != "completed")
+            .where(
+                scope, m.Assessment.status != literal("completed", literal_execute=True)
+            )
         ),
         "last_30_days": db.scalar(
             select(func.count())
@@ -277,21 +279,6 @@ def dashboard(
         ),
         "recent": [{**row(a), "patient_name": name} for a, name in recent],
     }
-
-
-@app.get("/patients")
-def patients(
-    q: str = "",
-    user: m.User = Depends(current_user),
-    db: DBSession = Depends(get_db, scope="function"),
-):
-    stmt = select(m.Patient).where(m.Patient.clinic_id == user.clinic_id)
-    if q:
-        stmt = stmt.where(m.Patient.name.ilike("%" + q[:160] + "%"))
-    return [
-        row(p)
-        for p in db.scalars(stmt.order_by(m.Patient.created_at.desc()).limit(500))
-    ]
 
 
 # POST: o nome digitado na busca não pode ir para a URL nem para os logs.
@@ -303,13 +290,19 @@ def search_patients(
 ):
     where = [m.Patient.clinic_id == user.clinic_id]
     if body.q:
-        where.append(m.Patient.name.icontains(body.q, autoescape=True))
-    found = db.scalars(
-        select(m.Patient)
+        where.append(contains(m.Patient.name, body.q))
+    order = (m.Patient.created_at.desc(), m.Patient.id)
+    # Primeiro só os ids, pelo índice: pular 20 mil fichas sem abrir nenhuma.
+    page = (
+        select(m.Patient.id)
         .where(*where)
-        .order_by(m.Patient.created_at.desc(), m.Patient.id)
+        .order_by(*order)
         .offset(body.offset)
         .limit(body.limit)
+        .subquery()
+    )
+    found = db.scalars(
+        select(m.Patient).join(page, page.c.id == m.Patient.id).order_by(*order)
     )
     return {
         "items": [row(p) for p in found],
