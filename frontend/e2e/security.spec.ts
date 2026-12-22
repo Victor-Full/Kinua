@@ -190,3 +190,13 @@ test("tela que quebra mantém o menu e se recupera", async ({ page }) => {
   await page.getByRole("button", { name: "Recarregar a tela" }).click();
   await expect(heading(page, "Pacientes")).toBeVisible();
 });
+
+test("documentação e rotas internas da API não saem para fora", async ({
+  page,
+}) => {
+  for (const path of ["docs", "redoc", "openapi.json", "health/ready"])
+    expect((await page.request.get("/api/" + path)).status(), path).toBe(404);
+  expect((await page.request.get("/api/health")).status()).toBe(200);
+  // Sem sessão, a rota liberada continua protegida pelo servidor.
+  expect((await page.request.get("/api/dashboard")).status()).toBe(401);
+});

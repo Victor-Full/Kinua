@@ -1,3 +1,5 @@
+import { apiRoutes } from "./engines/security/api-routes.mjs";
+
 const backend = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 const nextConfig = {
   output: "standalone",
@@ -10,7 +12,13 @@ const nextConfig = {
     staleTimes: { dynamic: 300 },
   },
   async rewrites() {
-    return [{ source: "/api/:path*", destination: backend + "/:path*" }];
+    return [
+      { source: "/api/health", destination: backend + "/health" },
+      {
+        source: `/api/:route(${apiRoutes.join("|")})/:path*`,
+        destination: backend + "/:route/:path*",
+      },
+    ];
   },
   async headers() {
     return [
@@ -19,7 +27,11 @@ const nextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "Permissions-Policy", value: "camera=(self), microphone=()" },
+          {
+            key: "Permissions-Policy",
+            value:
+              "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()",
+          },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },

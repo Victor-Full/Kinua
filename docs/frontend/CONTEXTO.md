@@ -235,7 +235,20 @@ Regras do cache que não podem ser perdidas:
 - `GET /patients` (lista cortada em 500) não é mais usada pelo front; só pelos testes. Remover.
 - A busca de pacientes diferencia acentos ("joao" não acha "João"). Resolver com `unaccent`.
 
-- `/docs` e `/openapi.json` do FastAPI ficam abertos em produção. Desligar fora do desenvolvimento.
+- `/docs` e `/openapi.json` do FastAPI: o front já não deixa passar. Desligar também no backend.
+- Cookie de sessão sem o prefixo `__Host-`; login sem segundo fator (MFA). O limite de senha por
+  endereço existe só na porta de entrada; no backend é por e-mail.
+
+## Segurança para a internet
+
+- `engines/security/api-routes.mjs` é a lista do que o navegador pode pedir à API. Rota nova usada em
+  `endpoints.ts` precisa entrar ali (há um teste que cobra).
+- `e2e/attacks.spec.ts`: 16 grupos de ataque contra o sistema inteiro no ar. Todo ataque novo que
+  aparecer vira um teste ali.
+- `infra/entrada/`: HTTPS e limites por endereço; ver `docs/deployment.md`.
+- `security.yml`: OWASP ZAP, CodeQL, Trivy na imagem e teste da porta de entrada, toda semana.
+- Imagens Docker fixadas pela impressão digital; o Dependabot abre PR quando sai uma nova.
+- Trusted Types não foi ligado: o app não grava HTML vindo de dados e a CSP com nonce já barra o script.
 
 ## Próximos passos
 
@@ -269,3 +282,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 4.1 | Cadastro e revisão não se perdem ao trocar de tela; foco no conteúdo novo; 242 testes unitários (29 novos, os primeiros de tela), 45 cenários E2E |
 | 21/12/2026 | Fase 4.2 | Daltonismo testado nos 4 tipos e nos 2 temas; toque e alto contraste; 257 testes unitários |
 | 22/12/2026 | Fases 4.3 a 4.5 | Varredura do código, 321 testes unitários cobrindo todas as telas, OWASP ZAP sem risco alto ou médio, documentação. Fecha o desenvolvimento do frontend |
+| 22/12/2026 | Fase 4.6 | Front para a internet: rotas da API por lista, porta de entrada com HTTPS e limites, 16 grupos de ataque de ponta a ponta, CodeQL e Trivy; 322 testes unitários |

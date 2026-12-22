@@ -79,6 +79,29 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+    read_only: true
+    # Cache do Next: fica só na memória.
+    tmpfs: [/tmp, '/app/.next/cache:uid=1000,gid=1000']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+  # HTTPS e limite de pedidos. Sobe com: docker compose --profile entrada up -d
+  # Certificados (fullchain.pem e privkey.pem) em ENTRADA_CERTS.
+  entrada:
+    profiles: [entrada]
+    image: nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    environment:
+      KINUA_HOST: ${KINUA_HOST:-localhost}
+      KINUA_FRONTEND: http://frontend:3000
+    ports:
+      - '80:8080'
+      - '443:8443'
+    volumes:
+      - ./infra/entrada/kinua.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${ENTRADA_CERTS:-./certs}:/etc/nginx/certs:ro
+    depends_on: [frontend]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    restart: unless-stopped
 volumes:
   database:
   media:

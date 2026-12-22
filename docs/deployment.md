@@ -88,6 +88,27 @@ S3_SECRET_ACCESS_KEY=...
 
 `BACKUP_DATABASE_URL` deve apontar para o PostgreSQL persistente. Não expor segredos em logs/documentação.
 
+## Porta de entrada na internet
+
+O front não deve ficar exposto direto. `infra/entrada/` tem um nginx que faz HTTPS, limita pedidos e
+senhas por endereço, limita o tamanho dos envios, desliga conexões lentas e ignora quem procura o
+servidor pelo número.
+
+```sh
+# .env: KINUA_HOST=app.exemplo.com.br, ENTRADA_CERTS=<pasta com fullchain.pem e privkey.pem>,
+# ENVIRONMENT=production, APP_MODE=production, SECURE_COOKIES=true, ALLOWED_ORIGINS=https://app.exemplo.com.br
+docker compose --profile entrada up -d
+```
+
+- O container roda sem root: `privkey.pem` precisa ser legível pelo uid 101.
+- No firewall do servidor, abrir só 80 e 443.
+- No Railway essa porta de entrada **não existe**: sem ela, não há limite de pedidos por endereço.
+- Ataque de volume (DDoS) enche o link antes de chegar no nginx. Para isso é preciso um serviço na
+  frente, como o Cloudflare. Com ele, liberar 80/443 só para os endereços do Cloudflare e configurar
+  `set_real_ip_from`/`real_ip_header`, senão o limite conta todos os visitantes como um só.
+
+Teste: `node infra/entrada/testar.mjs <porta http> <porta https>` (roda no CI em `security.yml`).
+
 ## Deploy da aplicação
 
 1. confirmar backup recente;
