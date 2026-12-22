@@ -8,8 +8,9 @@
 #   E2E_DATABASE_URL=postgresql+psycopg://user:senha@127.0.0.1:5432/kinua_e2e \
 #     frontend/scripts/e2e-stack.sh [argumentos do playwright]
 #
-# E2E_ALL_BROWSERS=1 roda também Firefox, iPhone, iPad e Android (é o que o CI faz).
-# Precisa de: npx playwright install --with-deps chrome firefox webkit
+# Sem argumentos roda a suíte inteira no Chrome.
+# E2E_EXTRA_BROWSERS=1 roda também Firefox e Android (o CI faz isso no Linux).
+# iPhone e iPad só rodam completos no macOS: --project=iphone --project=ipad.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -113,8 +114,8 @@ E2E_DEMO_STORAGE="$WORK/demo-media" \
     failed=0
     npx playwright test --project=chrome e2e/demo.spec.ts || failed=1
     npx playwright test --project=chrome --grep-invert "isolated demo seed" || failed=1
-    if [ "${E2E_ALL_BROWSERS:-0}" = "1" ]; then
-      npx playwright test --project=firefox --project=iphone --project=ipad --project=android || failed=1
+    if [ "${E2E_EXTRA_BROWSERS:-0}" = "1" ]; then
+      npx playwright test --project=firefox --project=android || failed=1
     fi
     exit "$failed"
   ' _ "$@" || status=$?

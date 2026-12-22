@@ -65,7 +65,7 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
   - Os arquivos do detector são reconferidos a cada uso (`max-age=0` com ETag) de propósito: cache
     longo poderia misturar modelo antigo com a versão registrada no laudo.
   - JS inicial já vem dividido por rota (~197 KB; ~2 KB por tela seguinte): nada a adiar.
-- [x] 3.3 Acessibilidade (branch `fase-3/acessibilidade`):
+- [x] 3.3 Acessibilidade (PR #19, na `main`):
   - `e2e/a11y.spec.ts` abre todas as telas nos dois temas, no computador e no celular, e reprova
     qualquer violação do axe (WCAG 2.2 AA e boas práticas) ou rolagem lateral a 320 px. Também
     confere login e cadastro só com o teclado.
@@ -73,7 +73,20 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
     mais pintado pelas regras gerais de botão.
   - `--focus` (tokens): contorno do foco com contraste mínimo de 3:1 em cada fundo.
   - `DataTable` exige `label` e rola pelo teclado. Toda tela tem um `h1`.
-- [ ] 3.4 Firefox, Safari (WebKit), celular e iPad nos testes; Lighthouse no CI.
+- [x] 3.4 Navegadores e desempenho (PR #20, branch `fase-3/navegadores`):
+  - `playwright.config.ts`: Chrome roda tudo; Firefox, iPhone e iPad (WebKit) e celular Android
+    rodam login, segurança, fluxo principal, câmera e largura das telas. Localmente o padrão é
+    só o Chrome.
+  - O detector exige WebGL 2 dentro de um worker. No Linux sem tela, o Firefox só tem isso com
+    janela (`xvfb-run`) e o WebKit não tem: por isso iPhone e iPad rodam no job `e2e-safari`
+    (macOS) e Firefox e Android no job `e2e` (`E2E_EXTRA_BROWSERS=1`).
+  - Computador sem aceleração gráfica (visto no Firefox do Windows sem placa de vídeo) não abre
+    o detector: a tela agora orienta o que fazer (`detectorError`), em vez do texto da biblioteca.
+  - O WebKit do Playwright não tem câmera falsa: **câmera e gravação em iPhone/iPad só se conferem
+    em aparelho real** (roteiro na Fase 4).
+  - `e2e/performance.spec.ts` substitui o Lighthouse, que não entra em telas com login: reprova
+    acima de 250 KB de JS, 2,5 s de carregamento (LCP) ou 0,1 de deslocamento (CLS).
+  - Protocolos e ROM esperam os pacientes antes de desenhar os cartões, para nada pular na tela.
 
 **Fase 2 — rotas e features**
 
@@ -188,7 +201,7 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Fase 3.4 (acima). Depois, Fase 4 (fechamento) e backend.
+- Fase 4 (fechamento do frontend, com o roteiro de aparelhos reais). Depois, backend.
 
 ## Como rodar
 
@@ -214,3 +227,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 21/12/2026 | Fase 3.1 | Política de conteúdo com nonce, sessão sincronizada entre abas e telas de erro; 204 testes unitários, 219 do backend, 32 cenários E2E (6 novos de segurança); aparência conferida em 88 imagens; JS inicial ~197 KB |
 | 21/12/2026 | Fase 3.2 | Pacientes em páginas com busca no servidor, sem o corte de 500; detector pré-carregado (0 byte baixado ao abrir a câmera, antes 9 MB); 212 testes unitários, 226 do backend, 33 cenários E2E; aparência conferida em 88 imagens |
 | 21/12/2026 | Fase 3.3 | Zero violações do axe em 20 telas × 2 temas × 2 tamanhos; abas do tema escuro corrigidas; uso por teclado testado; 212 testes unitários, 35 cenários E2E; aparência conferida em 88 imagens |
+| 21/12/2026 | Fase 3.4 | Testes também em Firefox, iPhone, iPad e Android; limites de peso e velocidade no CI (maior tela: 188 KB de JS); 213 testes unitários, 41 cenários E2E no Chrome. Fecha a Fase 3 |

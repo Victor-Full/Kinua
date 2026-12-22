@@ -32,6 +32,9 @@ export default defineConfig({
       testMatch: essentials,
       use: {
         ...devices["Desktop Firefox"],
+        // Sem janela, o Firefox do Linux não tem WebGL, que o detector exige.
+        // Em servidor sem tela, rode com xvfb-run.
+        headless: false,
         launchOptions: {
           // Câmera falsa do próprio Firefox: um padrão colorido, sem pessoa.
           firefoxUserPrefs: {
@@ -41,6 +44,8 @@ export default defineConfig({
         },
       },
     },
+    // iPhone e iPad: o WebKit do Linux não tem WebGL em worker, então o
+    // detector só roda no macOS, que também é o mais próximo do Safari real.
     {
       name: "iphone",
       testMatch: essentials,

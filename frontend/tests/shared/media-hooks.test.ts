@@ -19,7 +19,10 @@ vi.mock("@/vision/provider", () => ({
     close = closeDetector;
   },
 }));
-vi.mock("@/engines/media/detector", () => ({ prefetchDetector: vi.fn() }));
+vi.mock("@/engines/media/detector", async (original) => ({
+  ...(await original<typeof import("@/engines/media/detector")>()),
+  prefetchDetector: vi.fn(),
+}));
 vi.mock("@/vision/draw", () => ({ drawSkeleton: vi.fn() }));
 
 class FakeTrack extends EventTarget {

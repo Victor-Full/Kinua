@@ -26,3 +26,16 @@ export async function prefetchDetector(): Promise<void> {
     started = false;
   }
 }
+
+// O detector exige WebGL 2; sem ele, a biblioteca falha com textos internos em inglês.
+const NO_GRAPHICS = /activeTexture|WebGL|OffscreenCanvas|Aborted\(|document/;
+
+/** Troca a falha interna por falta de aceleração gráfica por uma orientação. */
+export function detectorError(error: unknown): unknown {
+  if (!(error instanceof Error) || !NO_GRAPHICS.test(error.message))
+    return error;
+  return new Error(
+    "Este navegador não conseguiu iniciar o detector corporal. Atualize o navegador e ative a aceleração de hardware nas configurações dele, ou use outro aparelho.",
+    { cause: error },
+  );
+}

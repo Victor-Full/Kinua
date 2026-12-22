@@ -5,7 +5,7 @@ import {
   useRef,
   type RefObject,
 } from "react";
-import { prefetchDetector } from "@/engines/media/detector";
+import { detectorError, prefetchDetector } from "@/engines/media/detector";
 import { drawSkeleton } from "@/vision/draw";
 import { MediaPipePoseProvider } from "@/vision/provider";
 import type { PoseProvider, PoseResult } from "@/vision/types";
@@ -39,9 +39,13 @@ export function usePoseLoop({
 }) {
   const detector = useRef<PoseProvider | null>(null);
 
-  const detect = useCallback((image: ImageBitmap) => {
+  const detect = useCallback(async (image: ImageBitmap) => {
     detector.current ??= createDetector();
-    return detector.current.detect(image);
+    try {
+      return await detector.current.detect(image);
+    } catch (error) {
+      throw detectorError(error);
+    }
   }, []);
 
   /** Descarta o detector; o próximo uso cria outro. */

@@ -120,3 +120,27 @@ test("sem câmera, a pessoa é avisada e pode enviar um arquivo", async ({
   await expect(page.locator(".error")).toContainText("Câmera indisponível");
   await expect(page.locator("input[type=file]")).toBeEnabled();
 });
+
+test("sem aceleração gráfica, a análise explica o que fazer", async ({
+  page,
+}) => {
+  test.skip(!process.env.E2E_IMAGE, "Requires fixture image");
+  await page.route("**/pose-worker.js", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body:
+        "OffscreenCanvas.prototype.getContext = () => null;" +
+        (await response.text()),
+    });
+  });
+  await signIn(page);
+  await newAssessment(page, "camera");
+  await page.locator("input[type=file]").setInputFiles(process.env.E2E_IMAGE!);
+  await page.getByLabel("Conferi o nivelamento da câmera.").check();
+  await page.getByLabel("Confirmei a vista anterior.").check();
+  await page.getByRole("button", { name: "Analisar e salvar captura" }).click();
+  await expect(page.locator(".error")).toContainText("aceleração de hardware", {
+    timeout: 60000,
+  });
+});
