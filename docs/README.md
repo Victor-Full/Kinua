@@ -1,66 +1,49 @@
 # Documentação do KINUA
 
-**Fonte canônica de estado atual:** [`estado-atual.md`](estado-atual.md)  
-**Última consolidação:** 16/09/2026  
-**Versão do produto:** KINUA 2.3.0
+**Comece por** [`estado-atual.md`](estado-atual.md). Última revisão completa: 22/12/2026, versão 2.3.0.
 
-Esta pasta contém dois tipos de documento e eles não devem ser confundidos:
+## Projeto
 
-1. **Documentação viva** — descreve o código e a produção atuais e deve ser atualizada junto com mudanças relevantes.
-2. **Evidência histórica** — auditorias, resultados e notas de release preservam o que era verdadeiro na data em que foram produzidos. Não devem ser reescritos para parecer atuais.
+- [`estado-atual.md`](estado-atual.md): o que está pronto, o que falta e as decisões em vigor.
+- [`roadmap.md`](roadmap.md): próximas etapas até a entrega.
+- [`frontend/CONTEXTO.md`](frontend/CONTEXTO.md): diário do trabalho, com decisões e regras que não podem se perder.
 
-## Documentação viva
+## Sistema
 
-- [`estado-atual.md`](estado-atual.md) — visão consolidada do produto, produção, evidências e pendências.
-- [`architecture.md`](architecture.md) — arquitetura de aplicação, dados, processamento e infraestrutura.
-- [`deployment.md`](deployment.md) — topologia Railway, deploy, migrations e operação.
-- [`backup-recovery.md`](backup-recovery.md) — backup diário, restauração e procedimento de desastre.
-- [`access-control.md`](access-control.md) — papéis, sessões, planos e regras de acesso.
-- [`privacy-security.md`](privacy-security.md) — controles técnicos, riscos e pendências de segurança/LGPD.
-- [`api.md`](api.md) — contratos HTTP principais.
-- [`protocols.md`](protocols.md) — Assessment Protocols.
-- [`rom.md`](rom.md) — KINUA ROM.
-- [`movements.md`](movements.md) — análise temporal e movimentos.
-- [`biomechanics.md`](biomechanics.md) — métodos geométricos e limitações.
-- [`clinical-engine.md`](clinical-engine.md) — separação entre medição e interpretação.
-- [`clinical-readiness.md`](clinical-readiness.md) — prontidão técnica versus validação clínica/regulatória.
-- [`clinical-validation-protocol.md`](clinical-validation-protocol.md) — proposta de validação clínica.
-- [`roadmap.md`](roadmap.md) — próximos incrementos priorizados.
-- [`third-party.md`](third-party.md) — dependências, MediaPipe e versões de inferência.
-- [`frontend/CONTEXTO.md`](frontend/CONTEXTO.md) — andamento e decisões do frontend.
-- [`frontend/ARQUITETURA.md`](frontend/ARQUITETURA.md) — camadas do frontend e como criar uma tela.
-- [`frontend/ROTEIRO-APARELHOS.md`](frontend/ROTEIRO-APARELHOS.md) — teste em iPhone, iPad, Android e Windows.
-- [`tutorial-clientes.md`](tutorial-clientes.md) — uso da plataforma por clientes/profissionais.
+- [`architecture.md`](architecture.md): partes do sistema e como conversam.
+- [`banco-de-dados.md`](banco-de-dados.md): tabelas, relações e como mudar o banco.
+- [`api.md`](api.md): rotas do backend.
+- [`access-control.md`](access-control.md): perfis, sessões, planos e regras de acesso.
+- [`third-party.md`](third-party.md): versões de tudo o que o sistema usa.
 
-## Evidência histórica
+## Frontend
 
-Os arquivos abaixo registram momentos específicos do projeto. Números de testes, SHAs, limitações e resultados neles contidos são **históricos** e podem ter sido superados por versões posteriores:
+- [`frontend/ARQUITETURA.md`](frontend/ARQUITETURA.md): camadas e como criar uma tela.
+- [`frontend/GUIA-VISUAL.md`](frontend/GUIA-VISUAL.md): onde mudar cor, letra, espaço e estilo. Para o UI/UX.
+- [`frontend/ROTEIRO-APARELHOS.md`](frontend/ROTEIRO-APARELHOS.md): teste em iPhone, iPad, Android e Windows.
+- [`kinua-brand.md`](kinua-brand.md): identidade visual.
 
-- `audit-2.2.1.md`, `audit-results.json`, `audit-files.txt`
-- `verification-2.2.md`, `validation.md`
-- `release-2.3.md`, `release-2.3-results.json`, `release-2.3-files.txt`
-- `demo-release.md`, `demo-auth-fix.md`
-- `implementation-v2.md`
+## Operação e segurança
 
-Ao existir divergência entre um documento histórico e a realidade atual, prevalecem, nesta ordem:
+- [`deployment.md`](deployment.md): instalar, atualizar e publicar.
+- [`backup-recovery.md`](backup-recovery.md): cópia de segurança e restauração.
+- [`privacy-security.md`](privacy-security.md): proteções, pendências e LGPD.
+- [`demo-environment.md`](demo-environment.md): ambiente de demonstração.
+- [`tutorial-clientes.md`](tutorial-clientes.md): uso do sistema pela clínica.
 
-1. código da `main`;
-2. configuração/runtime verificados da produção;
-3. `estado-atual.md`;
-4. demais documentos vivos;
-5. documentos históricos.
+## Clínica e medição
 
-## Regra de atualização
+- [`protocols.md`](protocols.md), [`rom.md`](rom.md), [`movements.md`](movements.md): protocolos, amplitude e movimentos.
+- [`biomechanics.md`](biomechanics.md), [`clinical-engine.md`](clinical-engine.md): métodos de medida e separação entre medida e interpretação.
+- [`clinical-readiness.md`](clinical-readiness.md), [`clinical-validation-protocol.md`](clinical-validation-protocol.md): o que falta para a validação clínica.
 
-Uma mudança deve atualizar a documentação no mesmo PR/commit quando alterar qualquer um destes pontos:
+## Histórico
 
-- versão de dependência, modelo de visão ou migration head;
-- topologia de produção, serviço, bucket, volume, backup ou restore;
-- autenticação, sessão, papel, plano ou regra de acesso;
-- formato/tamanho de mídia aceito;
-- API pública/interna ou contrato de frontend;
-- comportamento de protocolos, ROM, PDF ou worker;
-- resultado de readiness que deixa de ser pendência;
-- limitação clínica, regulatória ou de segurança.
+[`historico/`](historico/README.md) guarda auditorias, entregas e a operação antiga no Railway. Não descreve o sistema de hoje.
 
-Auditorias antigas não são “corrigidas”; em vez disso, o estado novo é registrado nos documentos vivos ou em uma nova auditoria datada.
+## Regras
+
+- Se dois textos discordarem, vale nesta ordem: código da `main`, `estado-atual.md`, os demais documentos, `historico/`.
+- Quem muda versão, tabela, rota, regra de acesso, backup, implantação ou limite conhecido atualiza o documento **no mesmo PR**.
+- O número de testes não é copiado para cá, porque envelhece. O CI mostra o atual.
+- O repositório é público durante o desenvolvimento: nada de segredo, dado real ou detalhe de falha ainda aberta que ajude um ataque.

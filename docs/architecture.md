@@ -1,82 +1,50 @@
-# Arquitetura e decisões — KINUA
+# Arquitetura do KINUA
 
-## Visão geral
-
-Monorepositório com frontend Next.js/React/TypeScript e backend FastAPI/Pydantic/SQLAlchemy. PostgreSQL é o banco de produção; SQLite permanece opção local. Alembic controla o schema. Mídia privada fica fora do banco, via `StorageProvider` local ou S3.
-
-## Fluxo clínico
+Um repositório com o frontend (Next.js, React e TypeScript) e o backend (FastAPI, SQLAlchemy e PostgreSQL).
 
 ```text
 Navegador
-  ├─ foto/webcam → MediaPipe Web Worker → landmarks
-  ├─ vídeo → upload privado
-  └─ /api → proxy Next.js → FastAPI
-                         ├─ autorização/tenant
-                         ├─ PostgreSQL
-                         ├─ storage S3
-                         ├─ geometria/ROM/regras
-                         ├─ revisão profissional/PDF
-                         └─ ProcessingJob → worker Python → MediaPipe/OpenCV
+  ├─ foto e câmera → detector no próprio aparelho → pontos do corpo
+  └─ /api → Next.js (lista de rotas permitidas) → FastAPI
+                                                   ├─ PostgreSQL: cadastros, medidas, fila, auditoria
+                                                   ├─ arquivos privados: fotos e vídeos (disco ou S3)
+                                                   ├─ medidas, ROM, revisão e PDF
+                                                   └─ fila → processador de vídeos (Python)
 ```
 
-Fotos/webcam: a inferência inicial ocorre no navegador; o backend valida a estrutura e calcula medidas. Vídeos: o arquivo persistido é processado pelo worker Python. Resultados registram versões/proveniência e avaliações concluídas não são reescritas.
+- **Foto e câmera:** a detecção roda no navegador. O backend confere a estrutura dos pontos e calcula as medidas.
+- **Vídeo:** o arquivo é enviado e o processador de vídeos faz a detecção no servidor.
+- Avaliação concluída não é reescrita. Cada resultado guarda as versões usadas.
 
-## Componentes
+## Partes
 
-- `frontend/app`, `features`, `shared`, `engines`: interface clínica/comercial, em camadas ([`frontend/ARQUITETURA.md`](frontend/ARQUITETURA.md)).
-- `frontend/vision`: provider browser, WASM, worker e skeleton.
-- `backend/app/core`: configuração, banco, autenticação e acesso.
-- `backend/app/biomechanics`: geometria e movimento.
-- `backend/app/rom.py`: motor ROM (`rom-1.0.0`).
-- `backend/app/clinical`: regras clínicas versionadas e separadas da medição.
-- `backend/app/services`: análise, comparação e serialização.
-- `backend/app/storage.py`: storage privado local/S3.
-- `backend/app/jobs.py`: fila durável no PostgreSQL e worker.
-- `backend/app/reports.py`: PDF.
-- `backend/migrations`: Alembic; head atual `a91809260001`.
+| Pasta | O que faz |
+|---|---|
+| `frontend/app`, `features`, `shared`, `engines` | Telas em camadas ([`frontend/ARQUITETURA.md`](frontend/ARQUITETURA.md)) |
+| `frontend/vision` | Detector no navegador. **Congelado** |
+| `backend/app/main.py`, `api_*.py` | Rotas ([`api.md`](api.md)) |
+| `backend/app/core` | Configuração, banco, login e acesso |
+| `backend/app/services` | Análise, comparação e montagem das respostas |
+| `backend/app/vision`, `biomechanics`, `clinical`, `rom.py` | Detector no servidor, medidas e regras. **Congelados** |
+| `backend/app/jobs.py` | Fila e processador de vídeos |
+| `backend/app/storage.py` | Arquivos em disco ou S3 |
+| `backend/app/reports.py` | PDF |
+| `backend/migrations` | Mudanças do banco ([`banco-de-dados.md`](banco-de-dados.md)) |
+| `infra/`, `ops/` | Imagens, porta de entrada HTTPS e backup |
 
-## Infraestrutura de produção
+## Decisões
 
-Railway, região `ams`, com frontend, backend, worker, PostgreSQL persistente, job cron de backup e bucket S3. O PostgreSQL persistente executa somente o servidor PostgreSQL no volume clínico; o backup é um processo curto e separado, sem volume, que lê o banco e grava no S3. Frontend é o ponto público; backend/worker/banco permanecem privados. Healthchecks: `/`, `/health/live` e `/health/ready`.
+- **PostgreSQL para tudo, inclusive a fila.** Um serviço a menos para manter. SQLite serve só para testes locais.
+- **Arquivos fora do banco.** O banco guarda a chave e a impressão digital do arquivo.
+- **Separação por clínica:** todo recurso clínico é filtrado por `clinic_id`. Recurso de outra clínica responde 404.
+- **`platform_admin` não vê prontuário.**
+- **Tentativa identificada (`run_token`):** um processamento cancelado ou antigo não publica resultado.
+- **Datas em UTC** no banco; a tela mostra no horário local.
+- **Medida e interpretação separadas.** Visibilidade do ponto é qualidade técnica, não certeza clínica.
 
-## Autenticação e autorização
+## Limites conhecidos
 
-- senha Argon2;
-- token de sessão aleatório, somente hash no banco;
-- cookie HttpOnly/Secure/SameSite Strict em produção;
-- sessão padrão de 8 h;
-- CORS/origin explícito e cabeçalho anti-CSRF para mutações;
-- `platform_admin` separado do domínio clínico;
-- todos os recursos clínicos escopados por `clinic_id`.
-
-## Acesso comercial
-
-`Clinic` e `User` possuem estado e janela de acesso. Usuário sem override herda a clínica. Overrides individuais podem restringir. Lifetime não expira e não deve ser bloqueado por datas comerciais antigas herdadas. O backend usa UTC como fonte de verdade.
-
-## Visão computacional e versionamento
-
-Browser: `@mediapipe/tasks-vision 0.10.32`. Servidor: `mediapipe 0.10.35`. Ambos usam `pose_landmarker_lite/float16/1` com SHA-256 fixado no projeto. Atualizações devem passar por regressão comparativa e registro explícito das versões.
-
-## Resiliência
-
-- `ProcessingJob.run_token` isola tentativas e impede publicação tardia após cancel/retry.
-- backup PostgreSQL diário para S3 executado fora do processo do banco;
-- dump validado com `pg_restore --list`, SHA-256, manifest, tamanho remoto e Alembic;
-- restore drill protegido por confirmação explícita e alvo descartável; último drill completo histórico aprovado;
-- storage S3 testado com put/get/delete;
-- migrations aplicadas em pre-deploy do backend.
-
-## Limitações arquiteturais atuais
-
-- frontend ainda funciona majoritariamente como aplicação de página única por estado, sem URL própria para toda avaliação;
-- lista de pacientes/usuários precisa evoluir para paginação server-side em escala;
-- worker não possui health endpoint externo dedicado;
-- o job de backup usa temporariamente um serviço auxiliar existente por limite de provisionamento do plano Railway;
-- fila usa PostgreSQL, suficiente no estágio atual, mas pode exigir fila/broker dedicado sob carga elevada;
-- landmarks de foto gerados no cliente não possuem verificação independente completa contra a imagem no servidor;
-- não existe isolamento entre profissionais dentro da mesma clínica;
-- MFA e recuperação de senha ainda não existem.
-
-## Princípio clínico
-
-Medição objetiva e interpretação profissional permanecem separadas. Visibility é qualidade técnica do landmark, não probabilidade de correção clínica. O sistema não deve ativar thresholds/diagnósticos sem validação apropriada.
+- Profissionais da mesma clínica veem os mesmos pacientes.
+- Os pontos de foto vêm do navegador, sem conferência completa contra a imagem no servidor.
+- O processador de vídeos não tem verificação de saúde própria.
+- O navegador usa `@mediapipe/tasks-vision` 0.10.32 e o servidor, `mediapipe` 0.10.35, com o mesmo modelo.

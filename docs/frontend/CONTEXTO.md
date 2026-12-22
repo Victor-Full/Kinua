@@ -1,12 +1,12 @@
-# Memória de contexto — Frontend KINUA
+# Memória de contexto do KINUA
 
 Arquivo vivo. **Atualizar ao fim de cada etapa** (o que foi feito, decisões, próximos passos).
 Quem retomar o trabalho (pessoa ou agente) começa lendo este arquivo.
 
 ## Objetivo
 
-Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas clínicas
-(prazo: fim de janeiro/2027). Depois seguir para o backend.
+Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às clínicas
+(prazo: fim de janeiro/2027). Ordem: frontend (feito), banco de dados (agora), backend, operação e servidor.
 
 - Tech lead: José Victor (GitHub `Victor-Full`). Repositório oficial: `Victor-Full/Kinua`
   (o `nauR1/KINUA` ficou obsoleto).
@@ -35,9 +35,21 @@ Deixar o frontend 100% pronto, seguro e testado para a entrega em intranet nas c
 | Navegadores alvo | Windows (Chrome e Firefox), Android (Chrome), iPad e iPhone (Safari) |
 | Runtime | Node 24 LTS (suporte até 30/04/2028), versões exatas no package.json |
 | SEO | Indexação continua bloqueada (intranet com dados de saúde); medimos performance e acessibilidade |
-| Repositório | Público por enquanto (cota de CI). Nunca commitar `.env` nem dados reais |
+| Repositório | Público durante o desenvolvimento, pela cota de testes do GitHub. **Passa a privado na homologação.** Nunca commitar `.env` nem dados reais |
+| Dados | Só fictícios até a homologação |
+| Servidor | Escolha pausada pelo José |
+| Bancos | Um PostgreSQL. Fotos e vídeos em arquivos privados, com cópia em outro local. NoSQL medido e descartado: sem ganho |
 
 ## Estado atual
+
+**Fase 5: banco de dados (pedido do José em 22/12)**
+
+- [x] 5.1 Varredura: tabelas, formas normais, índices, carga, concorrência, SQL injection, isolamento e restauração,
+      com 218 mil pacientes e 654 mil avaliações fictícias.
+- [x] 5.2 Documentação reorganizada: histórico em `docs/historico/`, novo `docs/banco-de-dados.md`.
+- [ ] 5.3 Plano de 6 etapas, no doc "KINUA: validação e plano do banco de dados". **Aguarda aprovação do José; não mudar o banco antes.**
+
+**Em paralelo:** o UI/UX trabalha no visual e no manual guiado, com o [`GUIA-VISUAL.md`](GUIA-VISUAL.md).
 
 **Fase 4 — fechamento (pedido do José em 21/12: daltonismo, usabilidade, testes novos e varredura antes do backend)**
 
@@ -258,7 +270,9 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Roteiro nos aparelhos reais. Depois, backend.
+- Aprovação do plano do banco e execução em partes pequenas.
+- Revisar os PRs do UI/UX.
+- Roteiro nos aparelhos reais. Depois, segurança do backend e operação. Lista completa: [`../roadmap.md`](../roadmap.md).
 
 ## Como rodar
 
@@ -291,3 +305,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 22/12/2026 | Fase 4.6 | Front para a internet: rotas da API por lista, porta de entrada com HTTPS e limites, 16 grupos de ataque de ponta a ponta, CodeQL e Trivy; 322 testes unitários |
 | 22/12/2026 | Fase 4.7 | Opção de alto contraste (AAA) no menu e menu inteiro visível em notebook; 333 testes unitários |
 | 22/12/2026 | Fase 4.8 | Preparação para o UI/UX: estilos por área, variáveis de letra, espaço e canto, catálogo em `/catalogo` e modo ao vivo; aparência idêntica em 42 telas (estilo calculado de cada elemento); 339 testes unitários, 64 cenários E2E |
+| 22/12/2026 | Fases 5.1 e 5.2 | Varredura do banco com testes de carga e segurança; plano enviado para aprovação; documentação reorganizada e atualizada |

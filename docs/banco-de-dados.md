@@ -1,0 +1,89 @@
+# Banco de dados
+
+PostgreSQL 17. Versão da estrutura: **`a91809260001`**. As tabelas são descritas em `backend/app/models.py`
+e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
+
+## Como as tabelas se ligam
+
+```text
+clinics ─┬─ users ─┬─ professionals
+         │         └─ sessions
+         ├─ audit_logs
+         └─ patients ── assessments ─┬─ assessment_media ─┬─ analyses ─┬─ biomechanical_measurements ─┬─ attention_findings ── professional_reviews
+                                     │                    │            │                              └─ rom_measurements
+                                     │                    │            └─ pose_frames ── pose_landmarks
+                                     │                    └─ processing_jobs
+                                     ├─ reports
+                                     ├─ rom_sessions
+                                     └─ assessment_protocols ── assessment_step_results
+
+protocol_categories ── protocols ── protocol_versions ── protocol_steps
+```
+
+## Tabelas
+
+### Clínicas e acesso
+
+| Tabela | O que guarda |
+|---|---|
+| `clinics` | Clínica, plano, prazos, limite de usuários, suspensão e marca de demonstração |
+| `users` | Conta, perfil, senha em hash (Argon2) e prazos individuais. E-mail único |
+| `professionals` | Registro profissional do usuário |
+| `sessions` | Sessões abertas. Guarda só o hash do código, nunca o código |
+| `login_attempts` | Contagem de senhas erradas, com o e-mail em hash |
+| `audit_logs` | Quem fez o quê e quando, sem conteúdo clínico |
+
+### Pacientes e avaliações
+
+| Tabela | O que guarda |
+|---|---|
+| `patients` | Nome, nascimento e ficha (`details`). **Dado pessoal e de saúde** |
+| `assessments` | Avaliação: modo, situação, notas e conclusão. Repete `clinic_id` de propósito, para o filtro por clínica |
+| `assessment_media` | Chave, tipo, tamanho, vista e impressão digital (SHA-256) de cada foto ou vídeo |
+| `processing_jobs` | Fila de vídeos: situação, progresso e tentativa (`run_token`) |
+| `reports` | Cópia do que saiu em cada laudo e seu SHA-256 |
+
+### Resultado da análise
+
+| Tabela | O que guarda |
+|---|---|
+| `analyses` | Uma análise de uma mídia, com as versões usadas |
+| `pose_frames`, `pose_landmarks` | Cada quadro e seus 33 pontos do corpo. É a maior parte do banco |
+| `biomechanical_measurements` | Medidas calculadas |
+| `rom_measurements` | Amplitude de movimento ligada à medida |
+| `attention_findings`, `professional_reviews` | Registros para revisão e cada decisão do profissional |
+
+### Protocolos
+
+| Tabela | O que guarda |
+|---|---|
+| `protocol_categories`, `protocols`, `protocol_versions`, `protocol_steps` | Catálogo |
+| `assessment_protocols` | Roteiro em uso, com cópia da versão do dia |
+| `assessment_step_results` | Resultado de cada etapa, com revisão numérica contra sobrescrita |
+| `rom_sessions` | Movimento e definição de uma avaliação de ROM |
+
+### Apoio
+
+| Tabela | O que guarda |
+|---|---|
+| `clinical_rules` | Cópia das regras para rastreio. O sistema executa o arquivo versionado, não esta tabela |
+| `demo_media_cleanup` | Arquivos da demonstração a apagar depois do reset |
+| `alembic_version` | Versão da estrutura |
+
+## Regras que não podem ser perdidas
+
+- Toda consulta clínica filtra por `clinic_id`.
+- Consulta sempre pelo SQLAlchemy, com parâmetros. Nunca montar SQL juntando texto digitado.
+- Laudo, roteiro e análise já emitidos não são recalculados nem reescritos.
+- Duas pessoas editando: paciente usa `expected_revision`; etapa usa `revision`. Quem chega depois recebe 409.
+- A fila usa `FOR UPDATE SKIP LOCKED`: dois processadores não pegam o mesmo vídeo.
+
+## Como mudar o banco
+
+1. Mude `backend/app/models.py`.
+2. Em `backend/`: `python -m alembic revision --autogenerate -m "o que mudou"` e **leia o arquivo gerado**.
+3. Em banco descartável: `python -m alembic upgrade head`, `check`, `downgrade base` e `upgrade head`. O CI repete no PostgreSQL 17.
+4. Atualize este documento e o `estado-atual.md` no mesmo PR.
+5. Com dados de clientes: backup restaurado com sucesso antes. Não usar `downgrade` como correção.
+
+Índice novo entra com medida antes e depois (`EXPLAIN (ANALYZE, BUFFERS)`) e só se não repetir o começo de outro.

@@ -24,7 +24,7 @@ O turquesa original permanece no símbolo e nas ilustrações. Botões com texto
 - `frontend/shared/brand/KinuaLogo.tsx`: variantes `horizontal`, `compact`, `symbol`; propriedades `size`, `showTagline`, `theme`.
 - `frontend/shared/brand/geometry.json`: curvas originais e letras convertidas em contornos, sem dependência de fontes externas para o logotipo.
 - `frontend/shared/brand/MovementArt.tsx`: ilustração SVG decorativa. Não representa dados nem achados.
-- `frontend/components/ui`: estados vazios e cartões de indicadores compartilhados, ligados aos registros reais.
+- `frontend/shared/ui/`: botões, campos, tabelas, avisos, estados vazios e cartões de indicadores.
 - `frontend/public/brand`: SVGs horizontal, símbolo, branco, azul, preto, wordmark e ícone; PNGs de ícone derivados do SVG em 180, 192 e 512 pixels.
 - `backend/app/report_brand.py`: identidade vetorial e tipografia dos relatórios. As curvas correspondentes ficam em `backend/app/assets/kinua-geometry.json`.
 
@@ -46,7 +46,7 @@ Nomes internos de banco, diretórios, cookie e cabeçalho CSRF `Biometria` foram
 
 ## Verificação da entrega
 
-Build de produção, verificação TypeScript, revisão de formatação e testes de contrato. Backend: 51 testes. Playwright: foto com inferência MediaPipe real, câmera com fixture local, vídeo com processamento real no servidor, revisão, histórico e PDF. Dados de QA foram mantidos em banco e armazenamento separados da clínica.
+Build de produção, verificação TypeScript, revisão de formatação e testes de contrato. Playwright: foto com inferência MediaPipe real, câmera com fixture local, vídeo com processamento real no servidor, revisão, histórico e PDF. Dados de QA foram mantidos em banco e armazenamento separados da clínica.
 
 Revisão visual de login, painel, captura, resultados e PDF; navegação e ausência de transbordamento horizontal em 390 e 768 pixels, além do desktop de 1440 pixels. Tema escuro e preferências persistentes também conferidos.
 

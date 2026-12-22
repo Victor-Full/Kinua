@@ -2,15 +2,8 @@
 
 Plataforma web para apoio à avaliação fisioterapêutica com pacientes, foto/webcam, vídeo, MediaPipe, medições geométricas, análise temporal, Assessment Protocols, ROM, revisão profissional, histórico, relatórios PDF e administração comercial multi-tenant.
 
-> **Estado atual:** consulte [`docs/estado-atual.md`](docs/estado-atual.md). Auditorias antigas são evidência histórica, não descrição da produção presente.
-
-## Produção
-
-> Texto da implantação antiga, no Railway. O KINUA passa a ser entregue na intranet de cada clínica; esta seção será reescrita com o pacote de instalação.
-
-Em 18/09/2026, frontend, backend e worker estavam `SUCCESS` no Railway no SHA `975db156b538eed678144deb3a5d3be7b6883306`. O PostgreSQL persistente foi separado da automação de backup, dois dumps reais foram validados após a mudança e o head Alembic atual é `a91809260001`. O último restore drill completo permanece o de 16/09/2026 e deve ser repetido no head atual.
-
-Isso comprova engenharia/infraestrutura, **não validação clínica ou liberação regulatória**.
+> **Estado em 22/12/2026:** em desenvolvimento, só com dados fictícios, com entrega às clínicas prevista para o fim de
+> janeiro de 2027. Sem validação clínica nem liberação regulatória. Detalhes em [`docs/estado-atual.md`](docs/estado-atual.md).
 
 ## Stack
 
@@ -45,7 +38,7 @@ Browser / Next.js
   ├─ foto/webcam → MediaPipe Web Worker
   └─ /api → FastAPI
              ├─ PostgreSQL
-             ├─ S3 privado
+             ├─ arquivos privados (disco ou S3)
              ├─ biomecânica / ROM / protocolos
              ├─ revisão / PDF
              └─ jobs → worker MediaPipe/OpenCV
@@ -69,11 +62,12 @@ Detalhes: [`docs/architecture.md`](docs/architecture.md). Frontend: [`docs/front
 - comparação longitudinal compatível;
 - ambiente demo isolado;
 - auditoria comercial/clínica;
-- storage S3 privado;
-- backup PostgreSQL isolado do processo do banco;
-- restore drill protegido e documentado.
+- fotos e vídeos em armazenamento privado (disco ou S3);
+- scripts de backup e de teste de restauração do banco.
 
 ## Instalação local
+
+O jeito mais simples é com Docker: veja [`docs/deployment.md`](docs/deployment.md). Sem Docker:
 
 Requisitos: Python 3.12, Node.js 24, npm e opcionalmente PostgreSQL 17+.
 
@@ -108,8 +102,6 @@ npm run dev
 
 Abra `http://127.0.0.1:3000`.
 
-Para produção/Compose, consulte [`docs/deployment.md`](docs/deployment.md).
-
 ## Testes
 
 Backend:
@@ -132,8 +124,6 @@ npm test
 npm run build
 ```
 
-No SHA de aplicação `975db156...`, a suíte backend contém 219 testes e o workflow normal da `main` concluiu com sucesso. O CI também valida a imagem/scripts de operações PostgreSQL. Números de auditorias antigas devem ser lidos como históricos.
-
 E2E com a stack completa (banco descartável) e varredura de segurança:
 
 ```sh
@@ -145,15 +135,15 @@ E2E de escrita devem rodar somente contra banco/tenant sintético e isolado. Nun
 
 ## Segurança e privacidade
 
-Produção usa cookies Secure/HttpOnly/SameSite Strict, CORS/origens explícitas, storage privado, tenant scope e proteção anti-indexação. O repositório está público durante o desenvolvimento e a `main` é protegida: só entra PR com todas as verificações verdes. MFA e recuperação self-service de senha também permanecem pendentes.
-
-Veja [`docs/privacy-security.md`](docs/privacy-security.md).
+Cookies protegidos, separação por clínica, arquivos privados, lista de rotas permitidas, política de conteúdo e porta de
+entrada com HTTPS e limites. O repositório é público só durante o desenvolvimento, e a `main` é protegida: só entra PR
+com todas as verificações verdes. Pendências, como segundo fator e recuperação de senha, estão em
+[`docs/privacy-security.md`](docs/privacy-security.md).
 
 ## Backup
 
-Backup PostgreSQL diário às 06:15 UTC para S3, executado fora do processo do banco. Em 18/09/2026 dois dumps reais passaram com 28 tabelas e Alembic `a91809260001`; o restore drill completo do head atual ainda precisa ser repetido.
-
-Veja [`docs/backup-recovery.md`](docs/backup-recovery.md).
+Há scripts para copiar e restaurar o banco. Fotos e vídeos ainda não têm cópia: isso precisa estar pronto antes da
+entrega. Veja [`docs/backup-recovery.md`](docs/backup-recovery.md).
 
 ## Limites clínicos
 
@@ -163,21 +153,11 @@ Veja [`docs/clinical-readiness.md`](docs/clinical-readiness.md) e [`docs/clinica
 
 ## Documentação
 
-Índice e política documental: [`docs/README.md`](docs/README.md).
+Índice completo em [`docs/README.md`](docs/README.md). Para começar:
 
-Principais documentos vivos:
-
-- [`docs/estado-atual.md`](docs/estado-atual.md)
-- [`docs/frontend/CONTEXTO.md`](docs/frontend/CONTEXTO.md)
-- [`docs/frontend/ARQUITETURA.md`](docs/frontend/ARQUITETURA.md)
-- [`docs/frontend/ROTEIRO-APARELHOS.md`](docs/frontend/ROTEIRO-APARELHOS.md)
-- [`docs/architecture.md`](docs/architecture.md)
-- [`docs/deployment.md`](docs/deployment.md)
-- [`docs/backup-recovery.md`](docs/backup-recovery.md)
-- [`docs/access-control.md`](docs/access-control.md)
-- [`docs/privacy-security.md`](docs/privacy-security.md)
-- [`docs/api.md`](docs/api.md)
-- [`docs/protocols.md`](docs/protocols.md)
-- [`docs/rom.md`](docs/rom.md)
-- [`docs/movements.md`](docs/movements.md)
-- [`docs/roadmap.md`](docs/roadmap.md)
+- [`docs/estado-atual.md`](docs/estado-atual.md): o que está pronto e o que falta
+- [`docs/architecture.md`](docs/architecture.md): partes do sistema
+- [`docs/banco-de-dados.md`](docs/banco-de-dados.md): tabelas e como mudar o banco
+- [`docs/frontend/ARQUITETURA.md`](docs/frontend/ARQUITETURA.md): como criar uma tela
+- [`docs/frontend/GUIA-VISUAL.md`](docs/frontend/GUIA-VISUAL.md): como mudar o visual
+- [`docs/deployment.md`](docs/deployment.md): instalar e publicar

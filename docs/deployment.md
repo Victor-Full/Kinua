@@ -1,92 +1,47 @@
-# Implantação e operação — KINUA
+# Instalação e publicação
 
-**Estado verificado:** Railway production em 18/09/2026.
+O servidor das clínicas ainda não foi escolhido. O sistema roda inteiro com Docker Compose, em qualquer
+servidor Linux ou no computador de desenvolvimento.
 
-Este documento descreve a topologia realmente usada. Não implica validação clínica/regulatória.
+| Serviço | Imagem | Função |
+|---|---|---|
+| `db` | `postgres:17` | Banco |
+| `backend` | `infra/backend.Dockerfile` | API |
+| `worker` | a mesma do backend | Processa os vídeos (`python -m app.jobs`) |
+| `frontend` | `infra/frontend.Dockerfile` | Telas e passagem para a API |
+| `entrada` | `infra/entrada/` | HTTPS e limites. Só no perfil `entrada` |
 
-## Topologia atual
+Só o frontend, ou a porta de entrada, fica exposto. Banco, API e processador ficam na rede interna.
 
-Projeto Railway: `KINUA`, região `ams`.
+## Rodar no computador
 
-1. `frontend` — `infra/frontend.Dockerfile`, Node 24, domínio público HTTPS, healthcheck `/`.
-2. `backend` — `infra/backend.Dockerfile`, FastAPI/Uvicorn, pre-deploy `alembic upgrade head`, healthcheck `/health`.
-3. `worker` — mesmo Dockerfile do backend, start `python -m app.jobs`.
-4. `kinua-backup-once` — **PostgreSQL persistente de produção**. O nome é legado. Usa `postgres:17-alpine`, volume `kinua-postgres-data` de 500 MB em `/var/lib/postgresql/data` e start `docker-entrypoint.sh postgres`.
-5. `postgres` — serviço sem volume reaproveitado como **cron de backup**, porque o plano Railway atual não permite provisionar outro serviço. Executa backup e termina; não atende tráfego da aplicação.
-6. bucket `kinua-media` — storage S3 privado, região `ams`.
-
-Frontend, backend e worker estão publicados no SHA `975db156b538eed678144deb3a5d3be7b6883306` e ficaram `SUCCESS`.
-
-> O nome `kinua-backup-once` não representa mais sua função. Antes de qualquer operação de banco, identificar o serviço pelo volume `kinua-postgres-data`, não pelo nome.
-
-## Mudança de 18/09/2026
-
-Antes desta fase, o processo do PostgreSQL persistente também:
-
-- instalava AWS CLI;
-- restaurava backup no boot dependendo de marker;
-- criava script de `pg_dump`;
-- iniciava `crond`;
-- executava backup imediato.
-
-Essa lógica foi removida do processo de produção.
-
-Agora:
-
-```text
-kinua-backup-once
-  └─ postgres + volume persistente
-
-postgres (sem volume)
-  └─ cron Railway 06:15 UTC
-      └─ pg_dump → validação → S3
+```sh
+cp .env.example .env       # defina POSTGRES_PASSWORD
+docker compose up -d --build
+docker compose exec backend python -m alembic upgrade head     # cria ou atualiza as tabelas
+docker compose exec backend python -m app.seed --platform-admin --email voce@exemplo.com   # só na primeira vez
 ```
 
-Dois backups reais foram aprovados durante a migração, incluindo um após o restart do banco simplificado.
+Abra `http://localhost:3000`. Para trabalhar nas telas com mudança ao vivo, veja o
+[`GUIA-VISUAL.md`](frontend/GUIA-VISUAL.md).
 
-## Variáveis essenciais
+Depois de atualizar o código, repita os dois primeiros comandos `docker compose`. **Não** use `down -v`: apaga o banco e os arquivos.
 
-Backend/worker:
+## Configuração de produção
 
 ```env
-DATABASE_URL=...
-ENVIRONMENT=production
+ENVIRONMENT=production       # exige PostgreSQL, HTTPS e cookies seguros
 APP_MODE=production
 SECURE_COOKIES=true
-ALLOWED_ORIGINS=https://SEU-FRONTEND
-STORAGE_BACKEND=s3
-S3_ENDPOINT_URL=...
-S3_REGION=...
-S3_BUCKET=kinua-media
-S3_ACCESS_KEY_ID=...
-S3_SECRET_ACCESS_KEY=...
+ALLOWED_ORIGINS=https://SEU-ENDERECO
 ALLOW_DEMO_SEED=false
+STORAGE_BACKEND=s3           # ou local, com o volume incluído no backup
+CATALOGO=                    # vazio nas clínicas
+HSTS_MAX_AGE=                # vazio até o certificado ser confiável em todos os aparelhos; depois, 31536000
 ```
 
-Frontend:
-
-```env
-HSTS_MAX_AGE=            # vazio = desligado; 31536000 quando o certificado for confiável em todos os aparelhos
-```
-
-Com HSTS ligado, o navegador recusa certificado inválido sem opção de continuar. Ligar antes da hora
-tranca a clínica para fora do sistema.
-
-Job de backup:
-
-```env
-BACKUP_DATABASE_URL=...
-BACKUP_PREFIX=backups/postgres
-BACKUP_KEEP_COUNT=30
-BACKUP_PRUNE_ENABLED=false
-S3_ENDPOINT_URL=...
-S3_REGION=...
-S3_BUCKET=kinua-media
-S3_ACCESS_KEY_ID=...
-S3_SECRET_ACCESS_KEY=...
-```
-
-`BACKUP_DATABASE_URL` deve apontar para o PostgreSQL persistente. Não expor segredos em logs/documentação.
+A lista completa está em `.env.example`. Com HSTS ligado, o navegador recusa certificado inválido sem
+opção de continuar: ligar antes da hora tranca a clínica para fora. Segredos nunca vão para o repositório.
 
 ## Porta de entrada na internet
 
@@ -102,97 +57,34 @@ docker compose --profile entrada up -d
 
 - O container roda sem root: `privkey.pem` precisa ser legível pelo uid 101.
 - No firewall do servidor, abrir só 80 e 443.
-- No Railway essa porta de entrada **não existe**: sem ela, não há limite de pedidos por endereço.
+- Se o servidor escolhido não usar esta porta de entrada, o limite de pedidos por endereço precisa existir em outro lugar.
 - Ataque de volume (DDoS) enche o link antes de chegar no nginx. Para isso é preciso um serviço na
   frente, como o Cloudflare. Com ele, liberar 80/443 só para os endereços do Cloudflare e configurar
   `set_real_ip_from`/`real_ip_header`, senão o limite conta todos os visitantes como um só.
 
 Teste: `node infra/entrada/testar.mjs <porta http> <porta https> <fullchain.pem>` (roda no CI em `security.yml`).
 
-## Deploy da aplicação
+## Publicar uma versão
 
-1. confirmar backup recente;
-2. verificar jobs em execução;
-3. publicar commit aprovado na `main`;
-4. backend executa `alembic upgrade head`;
-5. aguardar healthcheck do backend;
-6. verificar worker;
-7. verificar frontend;
-8. conferir SHA efetivamente publicado.
+1. PR aprovado na `main`, com todas as verificações verdes.
+2. Backup recente, com restauração testada se o banco mudar.
+3. Conferir se há vídeo em processamento.
+4. Atualizar o banco (`python -m alembic upgrade head`) e subir backend, processador e frontend.
+5. Conferir as verificações abaixo e entrar no sistema.
 
-Nunca usar downgrade de schema em produção como rollback comum.
+Para corrigir um problema, publique uma nova versão. Não use `downgrade` do banco com dados reais.
 
-## Migration atual
+## Verificações de saúde
 
-Head esperado: `a91809260001`.
+| Endereço | O que diz |
+|---|---|
+| `/health/live` | A API está no ar |
+| `/health/ready` e `/health` | A API alcança o banco |
+| `/version` | Versão publicada |
 
-O workflow valida:
+São endereços internos da API. O processador de vídeos ainda não tem verificação própria: veja os registros do serviço `worker`.
 
-```sh
-python -m alembic upgrade head
-python -m alembic check
-python -m alembic downgrade base
-python -m alembic upgrade head
-```
+## Falta
 
-O round-trip destrutivo é somente para banco descartável de CI/QA.
-
-## Storage S3
-
-Backend e worker usam `STORAGE_BACKEND=s3`. Mídia é privada e sujeita a autorização de tenant.
-
-O mesmo bucket contém atualmente o prefixo de backup PostgreSQL `backups/postgres/`. Isso é funcional, mas uma separação futura em bucket/credenciais dedicados para backup é recomendável quando o plano de infraestrutura permitir.
-
-## PostgreSQL persistente
-
-O volume de produção permanece:
-
-- nome: `kinua-postgres-data`;
-- mount: `/var/lib/postgresql/data`;
-- tamanho observado: 500 MB;
-- serviço atual: `kinua-backup-once`.
-
-No restart de 18/09/2026 o entrypoint detectou dados existentes e pulou inicialização. O banco fez recuperação automática de WAL devido ao encerramento não limpo do wrapper antigo e ficou pronto para conexões. Um backup posterior confirmou 28 tabelas e Alembic `a91809260001`.
-
-## Backup
-
-Cron Railway: `15 6 * * *` UTC.
-
-O job:
-
-1. gera `pg_dump` custom;
-2. valida arquivo com `pg_restore --list`;
-3. consulta tabelas e Alembic;
-4. calcula SHA-256;
-5. envia dump + checksum + manifest;
-6. confirma tamanho remoto;
-7. termina.
-
-O pruning existe no script, mas está desativado em produção até aprovação da política de retenção.
-
-Detalhes: [`backup-recovery.md`](backup-recovery.md).
-
-## Restore
-
-Restore nunca roda dentro do processo PostgreSQL persistente.
-
-`ops/postgres-restore-drill.sh` exige alvo descartável e confirmação explícita. O último drill completo real foi em 16/09/2026 no head antigo; o drill deve ser repetido no head `a91809260001` quando houver slot de serviço descartável disponível.
-
-## Healthchecks e observabilidade
-
-- frontend: `/`;
-- backend: `/health`, `/health/live`, `/health/ready`;
-- versão: `/version`;
-- worker: processo/logs e estado dos jobs;
-- PostgreSQL: logs e conectividade via backend/backup;
-- backup: estado da execução cron + linha `KINUA backup: PASS`.
-
-## Limitações operacionais atuais
-
-- nomes de serviços de banco continuam históricos/ambíguos;
-- plano Railway atingiu o limite de serviços, impedindo um serviço dedicado adicional de backup/restore;
-- backup ainda compartilha o bucket de mídia;
-- pruning está desligado;
-- restore drill do head atual precisa ser repetido;
-- RPO/RTO formais ainda precisam ser aprovados;
-- alertas automáticos de falha de backup/disco/fila/5xx ainda precisam ser configurados.
+Escolha do servidor, monitoramento com alertas e [backup em outro local](backup-recovery.md).
+A implantação antiga está em [`historico/implantacao-railway-2026-09.md`](historico/implantacao-railway-2026-09.md).

@@ -10,19 +10,22 @@
 - `platform_admin` sem acesso clínico automático.
 - Uploads com limite, validação/decodificação e nomes de storage controlados pelo servidor.
 - Imagens normalizadas removem EXIF/localização; storage não é diretório público.
-- S3 privado em produção; teste real de put/get/delete aprovado.
+- Arquivos em armazenamento privado (disco ou S3), entregues só com login e clínica conferidos.
 - Auditoria de ações sem registrar senha/hash/imagem/prontuário completo.
 - Containers de aplicação executam como usuário não-root.
 - Backend e PostgreSQL não precisam de domínio público.
 - `ENVIRONMENT=production` exige PostgreSQL, origens HTTPS e cookies Secure.
+- O navegador só alcança as rotas da API que estão em lista (`frontend/engines/security/api-routes.mjs`).
+- Política de conteúdo (CSP) com código novo a cada página; nenhum script de fora.
+- Porta de entrada com HTTPS e limite de pedidos por endereço (`infra/entrada/`).
+- Toda semana e nos PRs que tocam essas partes: OWASP ZAP, CodeQL, Trivy e teste da porta de entrada.
+- 16 grupos de ataque testados de ponta a ponta (`frontend/e2e/attacks.spec.ts`).
 - Frontend publica `robots.txt` com `Disallow: /` e `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex`.
 - `Permissions-Policy` restringe câmera ao próprio site e desativa microfone.
 
 ## Persistência e recuperação
 
-Em 16/09/2026 o banco persistente sobreviveu a restart e o bucket foi exercitado. Backup PostgreSQL real é enviado diariamente ao S3 e um restore drill em banco descartável recuperou 28 tabelas no head `9e1609260000`.
-
-Isso resolve a ausência de evidência operacional que constava em auditorias antigas; não resolve sozinho continuidade de negócio. Ainda faltam RPO/RTO, retenção formal, alertas e estratégia de recuperação/versionamento da mídia S3.
+Ver [`backup-recovery.md`](backup-recovery.md). Banco e arquivos precisam de cópia em outro local antes da entrega.
 
 ## Vídeo
 
@@ -34,24 +37,31 @@ MOV/QuickTime foi validado em pipeline de engenharia. Isso **não** garante comp
 
 Fotos/webcam usam MediaPipe no browser. A imagem só é enviada ao backend KINUA quando o usuário salva/análise a captura; não é enviada ao Google para inferência. O backend valida landmarks estruturalmente, mas um cliente modificado ainda pode tentar fornecer landmarks não correspondentes à imagem. Avaliar verificação server-side adicional antes de elevar confiança/proveniência.
 
-## Pendências prioritárias
+## Pendências
 
-1. repositório `nauR1/KINUA` está **público**; migrar para privado após revisar integrações/deploy;
-2. branch `main` está sem proteção obrigatória; exigir PR + CI verde + revisão;
-3. MFA não implementado;
-4. recuperação de senha por fluxo seguro não implementada;
-5. pentest externo/autorizado não realizado;
-6. observabilidade/alertas ainda insuficientes;
-7. política de retenção/expurgo e resposta a incidentes precisa ser formalizada;
-8. revisar segredos/rotação periodicamente;
-9. definir governança LGPD, bases legais, direitos do titular, operadores e transferência internacional;
-10. não existe isolamento por profissional dentro da mesma clínica.
+1. segundo fator (MFA) e recuperação de senha;
+2. sessão renovada com o uso;
+3. plano de segurança e desempenho do banco, em aprovação;
+4. cópia de segurança de banco e arquivos em outro local;
+5. registros de erro, monitoramento e alertas;
+6. repositório privado na homologação (público de propósito durante o desenvolvimento, só com dados fictícios);
+7. teste de invasão externo;
+8. resposta a incidentes e troca periódica de segredos;
+9. governança da LGPD.
+
+Profissionais da mesma clínica veem os mesmos pacientes. É o comportamento atual, não uma falha.
 
 ## LGPD e uso clínico
 
-Dados de saúde, imagens e vídeos corporais são sensíveis. Controles técnicos do código não equivalem a conformidade LGPD. A organização responsável precisa definir finalidade, base legal, transparência, retenção, descarte, atendimento a titulares, incident response e contratos com operadores/suboperadores.
+Dados de saúde, imagens e vídeos do corpo são sensíveis. O código sozinho não garante conformidade. A clínica e o
+fornecedor precisam definir finalidade, base legal, transparência, guarda, descarte, atendimento aos titulares,
+resposta a incidentes e contratos.
 
-A infraestrutura atual usa região `ams`; portanto, a avaliação de privacidade deve considerar transferência internacional e os termos/garantias dos provedores aplicáveis.
+**Guarda do prontuário, a confirmar com o jurídico:** a [Lei 13.787/2018](https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13787.htm)
+permite eliminar após 20 anos do último registro; a [Resolução COFFITO 414/2012](https://www.legisweb.com.br/legislacao/?id=241547)
+exige no mínimo 5. O sistema ainda não tem exclusão de paciente: a regra precisa ser definida antes.
+
+Servidor fora do Brasil exige avaliar a transferência internacional.
 
 ## Princípio de logs
 
