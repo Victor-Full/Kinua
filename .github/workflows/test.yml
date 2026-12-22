@@ -1,5 +1,14 @@
 name: Validate KINUA
-on: [push, pull_request]
+# No branch, só pelo PR: com o push junto, cada teste rodava duas vezes e o
+# Safari disputava as poucas máquinas Mac do GitHub consigo mesmo.
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Commit novo no PR dispensa os testes do anterior; na main, todos terminam.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   backend:
     runs-on: ubuntu-latest
