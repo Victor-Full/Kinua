@@ -7,7 +7,6 @@ from pypdf import PdfReader
 from sqlalchemy import select
 from test_access_admin import FakeS3
 from test_api import assessment, patient, upload
-from test_protocols_rom import catalog  # noqa: F401
 
 from app import demo_seed, storage
 from app import models as m
