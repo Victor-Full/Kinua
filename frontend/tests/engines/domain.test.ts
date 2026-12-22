@@ -1,3 +1,4 @@
+import { auditLabel } from "@/engines/domain/audit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as f from "@/engines/domain/formatters";
 import { toDatetimeLocal, toUtcIso } from "@/engines/domain/datetime";
@@ -39,4 +40,11 @@ describe("medidas", () => {
     expect(f.formatPercent(0.876)).toBe("88%");
     expect(f.formatInteger(12345)).toBe("12.345");
   });
+});
+
+it("auditoria mostra a ação em português, igual na clínica e na plataforma", () => {
+  expect(auditLabel("patient.created")).toBe("Paciente cadastrado");
+  expect(auditLabel("clinic.user_created")).toBe("Usuário cadastrado");
+  expect(auditLabel("platform.user_created")).toBe("Usuário cadastrado");
+  expect(auditLabel("algo.novo")).toBe("algo.novo");
 });

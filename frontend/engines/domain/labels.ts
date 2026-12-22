@@ -43,3 +43,20 @@ export const sideLabels: Labels = {
   left: "Esquerdo",
   bilateral: "Bilateral",
 };
+export const viewLabels: Labels = {
+  anterior: "Anterior",
+  posterior: "Posterior",
+  lateral_right: "Lateral direita",
+  lateral_left: "Lateral esquerda",
+};
+export const movementLabels: Labels = {
+  static: "Postura parada",
+  bilateral_squat: "Agachamento bilateral",
+  single_leg_squat: "Agachamento unipodal",
+  arm_raise: "Elevação de braço",
+  rom: "Amplitude de movimento",
+};
+
+/** Valor sem rótulo conhecido aparece como veio do servidor. */
+export const labelOf = (labels: Labels, value: string): string =>
+  labels[value] ?? value;

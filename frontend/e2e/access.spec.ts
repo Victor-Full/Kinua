@@ -236,9 +236,7 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
   await expect(clinicPage.getByRole("heading", { name: /Olá,/ })).toBeVisible();
   await page.getByRole("link", { name: "Auditoria", exact: true }).click();
   await expect(
-    page
-      .getByRole("cell", { name: "platform.user_suspended", exact: true })
-      .first(),
+    page.getByRole("cell", { name: "Usuário suspenso", exact: true }).first(),
   ).toBeVisible();
   await page.getByRole("link", { name: "Visão geral", exact: true }).click();
   await page.screenshot({

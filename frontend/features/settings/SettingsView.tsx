@@ -1,5 +1,6 @@
 "use client";
 import UserAccess from "@/features/access/UserAccess";
+import { auditLabel } from "@/engines/domain/audit";
 import { formatDateTime } from "@/engines/domain/formatters";
 import type { User } from "@/engines/api/types";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
@@ -44,7 +45,7 @@ export default function SettingsView({ user }: { user: User }) {
               {audits.map((a) => (
                 <tr key={a.id}>
                   <td>{formatDateTime(a.created_at)}</td>
-                  <td>{a.action}</td>
+                  <td>{auditLabel(a.action)}</td>
                   <td className="small">{a.resource_id}</td>
                 </tr>
               ))}

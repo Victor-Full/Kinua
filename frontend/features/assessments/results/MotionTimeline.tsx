@@ -6,7 +6,7 @@ import { drawSkeleton } from "@/vision/draw";
 import { Button } from "@/shared/ui/Button";
 import { SelectField, TextField } from "@/shared/ui/Field";
 import { Badge } from "@/shared/ui/feedback";
-import MotionChart from "./MotionChart";
+import MotionChart, { LineSample } from "./MotionChart";
 
 const phases: Record<string, string> = {
   sampled: "Amostra ROM",
@@ -185,9 +185,15 @@ export default function MotionTimeline({
         onChange={(e) => seek(Number(e.target.value))}
       />
       <div className="chart-legend">
-        <span>● {metric?.label}</span>
+        <span>
+          <LineSample /> {metric?.label}
+        </span>
         {partner && secondary.some((v) => v !== null) && (
-          <span className="opposite">● Lado oposto</span>
+          <span className="opposite">
+            <LineSample opposite />{" "}
+            {analysis.measurements.find((m) => m.key === partner)?.label ??
+              "Lado oposto"}
+          </span>
         )}
         <span>Unidade: {metric?.unit}</span>
       </div>

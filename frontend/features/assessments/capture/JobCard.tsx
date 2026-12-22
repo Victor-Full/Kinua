@@ -1,6 +1,6 @@
 import type { ProcessingJob } from "@/engines/api/types";
 import { Button } from "@/shared/ui/Button";
-import { ProgressBar } from "@/shared/ui/feedback";
+import { ErrorMessage, ProgressBar } from "@/shared/ui/feedback";
 import { isActive } from "./useVideoJobs";
 
 const stateLabels: Record<string, string> = {
@@ -35,7 +35,7 @@ export default function JobCard({
         )}
       </div>
       <ProgressBar value={job.progress} label="Progresso do processamento" />
-      {job.error && <p className="error">{job.error}</p>}
+      <ErrorMessage message={job.error ?? ""} />
       {["failed", "cancelled"].includes(job.state) && (
         <Button
           variant="secondary"

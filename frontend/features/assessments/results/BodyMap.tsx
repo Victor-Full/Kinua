@@ -41,30 +41,43 @@ export default function BodyMap({
           strokeWidth="8"
           strokeLinecap="round"
         />
+        {/* Cheio: tem medida. Vazado: não tem. Com anel: região escolhida. */}
         {regions.map((r) => (
-          <circle
-            key={r.key}
-            cx={r.x}
-            cy={r.y}
-            r="10"
-            fill={
-              selected === r.key
-                ? "var(--chart-secondary)"
-                : findings.some((f) => f.region === r.key)
+          <g key={r.key}>
+            <circle
+              cx={r.x}
+              cy={r.y}
+              r="10"
+              stroke="var(--accent)"
+              strokeWidth="2"
+              fill={
+                findings.some((f) => f.region === r.key)
                   ? "var(--accent)"
-                  : "var(--line)"
-            }
-          />
+                  : "var(--surface)"
+              }
+            />
+            {selected === r.key && (
+              <circle
+                cx={r.x}
+                cy={r.y}
+                r="16"
+                fill="none"
+                stroke="var(--ink)"
+                strokeWidth="4"
+              />
+            )}
+          </g>
         ))}
       </svg>
       <div>
         <p className="muted">
-          Filtre os registros por região. Destaque indica presença de medidas,
-          sem classificação de alteração.
+          Filtre os registros por região. Círculo cheio indica presença de
+          medidas, sem classificação de alteração.
         </p>
         <div className="button-row">
           <Button
             variant={!selected ? "primary" : "secondary"}
+            aria-pressed={!selected}
 
             onClick={() => onSelect("")}
           >
@@ -73,6 +86,7 @@ export default function BodyMap({
           {regions.map((r) => (
             <Button
               variant={selected === r.key ? "primary" : "secondary"}
+              aria-pressed={selected === r.key}
               key={r.key}
 
               onClick={() => onSelect(r.key)}

@@ -64,6 +64,26 @@ test("telas cabem na largura do aparelho", async ({ page }) => {
   }
 });
 
+test("no toque, campo não dá zoom e botão cabe no dedo", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(!hasTouch, "Só vale para celular e tablet.");
+  await signIn(page);
+  await page.goto("/pacientes/novo");
+  await expect(page.getByLabel("Nome completo")).toBeVisible();
+  const small = await page.locator("main").evaluate((main) =>
+    [...main.querySelectorAll("input, select, textarea, button")]
+      .filter((element) => {
+        const height = element.getBoundingClientRect().height;
+        const font = parseFloat(getComputedStyle(element).fontSize);
+        return height < 44 || (element.tagName !== "BUTTON" && font < 16);
+      })
+      .map((element) => element.outerHTML.slice(0, 120)),
+  );
+  expect(small).toEqual([]);
+});
+
 test("câmera abre, captura e desliga", async ({ page, browserName }) => {
   test.skip(
     browserName === "webkit",

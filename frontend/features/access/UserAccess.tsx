@@ -10,7 +10,7 @@ import { useApiAction } from "@/shared/hooks/useApiMutation";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useDebounced } from "@/shared/hooks/useDebounced";
 import { useConfirm } from "@/shared/ui/ConfirmProvider";
-import { ErrorMessage } from "@/shared/ui/feedback";
+import { ErrorMessage, SuccessMessage } from "@/shared/ui/feedback";
 import MemberFilters from "./MemberFilters";
 import MemberForm from "./MemberForm";
 import MemberTable from "./MemberTable";
@@ -108,9 +108,7 @@ export default function UserAccess({
         onCancel={() => setSelected(null)}
       />
       <ErrorMessage message={action.error || list.error} />
-      <p role="status" className="success">
-        {message}
-      </p>
+      <SuccessMessage message={message} />
     </section>
   );
 }

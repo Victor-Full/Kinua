@@ -318,7 +318,7 @@ tbody tr:hover {
 input,
 select,
 textarea {
-  border-color: var(--line);
+  border-color: var(--control-line);
 }
 .error {
   color: var(--danger);
@@ -451,7 +451,7 @@ textarea {
 [data-theme="dark"] input,
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
-  border-color: var(--line);
+  border-color: var(--control-line);
 }
 [data-theme="dark"] .badge {
   background: var(--bg);
@@ -644,5 +644,70 @@ textarea {
   }
   .workflow-banner > .movement-art {
     opacity: 0.14;
+  }
+}
+
+/* Nada depende só da cor: ícone nos avisos, traço na opção escolhida e
+   sublinhado nas ações em texto. */
+.notice-icon {
+  vertical-align: -3px;
+  margin-right: 7px;
+}
+.selected {
+  box-shadow: inset 0 -3px var(--accent);
+}
+.text-button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.access-badge svg {
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+@media (forced-colors: active) {
+  .selected,
+  .sidebar nav a.active {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  .badge,
+  .access-badge,
+  .progress {
+    border: 1px solid;
+  }
+  .progress span {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+/* Toque: alvo confortável para o dedo. Abaixo de 16px, o iPhone e o iPad dão
+   zoom na página inteira ao tocar no campo. */
+@media (pointer: coarse) {
+  button,
+  .button,
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  .fps-label select {
+    min-height: 44px;
+  }
+  input,
+  select,
+  .fps-label select,
+  textarea {
+    font-size: 16px;
+  }
+  /* O Safari ignora a altura da lista nativa: a seta é desenhada aqui. */
+  main select {
+    appearance: none;
+    padding-right: 34px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(-45deg, transparent 50%, currentColor 50%);
+    background-position:
+      right 18px center,
+      right 12px center;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
   }
 }

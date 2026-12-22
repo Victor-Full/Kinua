@@ -6,7 +6,7 @@ import { formatDateTime } from "@/engines/domain/formatters";
 import { useAutosave } from "@/shared/hooks/useAutosave";
 import { useUnsavedGuard } from "@/shared/providers/UnsavedChanges";
 import { Button } from "@/shared/ui/Button";
-import { ErrorMessage } from "@/shared/ui/feedback";
+import { ErrorMessage, Warning } from "@/shared/ui/feedback";
 import { SelectField, TextAreaField } from "@/shared/ui/Field";
 import StepCapture from "./StepCapture";
 
@@ -65,10 +65,10 @@ export default function StepEditor({
       <h2>{step.definition.name}</h2>
       <p className="muted">{step.definition.instructions}</p>
       {!step.definition.available && (
-        <p className="warning">
+        <Warning>
           Módulo fora desta rodada. Esta etapa não pode ser marcada como
           realizada.
-        </p>
+        </Warning>
       )}
       {step.definition.kind === "manual" && (
         <p className="small muted">

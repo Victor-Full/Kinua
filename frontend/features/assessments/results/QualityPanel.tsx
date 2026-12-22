@@ -1,6 +1,6 @@
 import type { Analysis } from "@/engines/api/types";
 import { formatPercent } from "@/engines/domain/formatters";
-import { ProgressBar } from "@/shared/ui/feedback";
+import { ProgressBar, Warning } from "@/shared/ui/feedback";
 
 export default function QualityPanel({
   quality,
@@ -21,9 +21,7 @@ export default function QualityPanel({
         estimativa de acurácia clínica.
       </p>
       {quality.messages.map((m) => (
-        <p key={m} className="warning">
-          {m}
-        </p>
+        <Warning key={m}>{m}</Warning>
       ))}
     </div>
   );

@@ -98,6 +98,7 @@ function OpenAssessment({ assessment }: { assessment: Assessment }) {
             {!completed && (
               <Button
                 variant={tab === "capture" ? "selected" : "ghost"}
+                aria-pressed={tab === "capture"}
                 disabled={pending}
                 onClick={() => setTab("capture")}
               >
@@ -106,6 +107,7 @@ function OpenAssessment({ assessment }: { assessment: Assessment }) {
             )}
             <Button
               variant={tab === "results" ? "selected" : "ghost"}
+              aria-pressed={tab === "results"}
               onClick={() => setTab("results")}
             >
               02 Medidas e revisão <Badge>{assessment.analyses.length}</Badge>

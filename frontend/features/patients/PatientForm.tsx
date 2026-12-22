@@ -106,6 +106,7 @@ export default function PatientForm({
           Cancelar
         </Button>
       </div>
+      <p className="muted">Só nome e data de nascimento são obrigatórios.</p>
       <form onSubmit={submit} onChange={() => setDirty(true)}>
         <div className="form-grid">
           <TextField

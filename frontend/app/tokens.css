@@ -10,7 +10,9 @@
   --ink: var(--brand-navy);
   --muted: #5e718b;
   --line: var(--brand-gray);
-  --accent: #087f75;
+  /* Borda de campo: no mínimo 3:1 com o fundo. */
+  --control-line: #7c8ca3;
+  --accent: #07766d;
   --accent-hover: #06685f;
   --accent-soft: #edf9f6;
   /* Contorno do foco: no mínimo 3:1 com o fundo em volta. */
@@ -47,6 +49,7 @@
   --ink: #eaf1fa;
   --muted: #a8b9d0;
   --line: #2d425e;
+  --control-line: #6b83a3;
   --accent: #5cddc9;
   --accent-hover: #a7f3d0;
   --accent-soft: #143e43;
@@ -57,4 +60,16 @@
   --warning: #efd293;
   --warning-soft: #3a301c;
   color-scheme: dark;
+}
+/* Alto contraste do Windows: os gráficos usam as cores que a pessoa escolheu. */
+@media (forced-colors: active) {
+  :root,
+  [data-theme="dark"] {
+    --accent: LinkText;
+    --ink: CanvasText;
+    --muted: CanvasText;
+    --line: GrayText;
+    --surface: Canvas;
+    --chart-secondary: CanvasText;
+  }
 }
