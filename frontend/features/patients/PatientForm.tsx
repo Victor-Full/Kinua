@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
 import { kinua } from "@/engines/api/endpoints";
+import { today } from "@/engines/domain/datetime";
 import { formNumber, formText } from "@/engines/domain/form";
 import type { Patient, PatientInput } from "@/engines/api/types";
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
 import { queries } from "@/shared/api/queries";
+import { useUnsavedGuard } from "@/shared/providers/UnsavedChanges";
 import { Button } from "@/shared/ui/Button";
 import { ErrorMessage } from "@/shared/ui/feedback";
 import { SelectField, TextAreaField, TextField } from "@/shared/ui/Field";
@@ -23,6 +25,8 @@ export default function PatientForm({
   const confirm = useConfirm();
   // Versão que o formulário mostrou: o servidor recusa se alguém salvou depois.
   const [patient] = useState(current);
+  const [dirty, setDirty] = useState(false);
+  useUnsavedGuard(dirty);
   const { run, busy, error } = useApiMutation(
     (data: PatientInput) =>
       patient
@@ -35,6 +39,18 @@ export default function PatientForm({
       invalidates: [queries.patients().queryKey, queries.dashboard().queryKey],
     },
   );
+  async function cancel() {
+    if (
+      dirty &&
+      !(await confirm({
+        title: "Descartar alterações?",
+        message: "O que foi preenchido e não foi salvo será perdido.",
+        confirmLabel: "Descartar alterações",
+      }))
+    )
+      return;
+    onCancel();
+  }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -86,11 +102,11 @@ export default function PatientForm({
           )}
           <h2>{patient ? "Editar paciente" : "Novo paciente"}</h2>
         </div>
-        <Button variant="ghost" onClick={onCancel} disabled={busy}>
+        <Button variant="ghost" onClick={() => void cancel()} disabled={busy}>
           Cancelar
         </Button>
       </div>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} onChange={() => setDirty(true)}>
         <div className="form-grid">
           <TextField
             label="Nome completo"
@@ -108,7 +124,7 @@ export default function PatientForm({
             name="birth_date"
             type="date"
             required
-            max={new Date().toISOString().slice(0, 10)}
+            max={today()}
           />
           <SelectField
             label="Dominância"

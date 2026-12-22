@@ -35,10 +35,12 @@ export default function ClinicsAdmin() {
     setMessage("");
     const saved = await action.run(async () => setSelected(await change()));
     if (saved) setMessage("Alteração salva.");
+    return saved;
   }
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
     const subscription_status = formText<
       NonNullable<ClinicPatch["subscription_status"]>
     >(f, "subscription_status");
@@ -64,11 +66,13 @@ export default function ClinicsAdmin() {
       }))
     )
       return;
-    await apply(async () => {
+    const saved = await apply(async () => {
       if (selected) await kinua.updateClinic(selected.id, body);
       else await kinua.createClinic(body);
       return null;
     });
+    // Formulário limpo: um segundo clique não cadastra a mesma clínica de novo.
+    if (saved) form.reset();
   }
   return (
     <>

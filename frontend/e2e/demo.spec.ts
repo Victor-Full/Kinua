@@ -147,6 +147,8 @@ test("isolated demo seed, visible warnings, marked PDF, commercial exclusion and
   );
   expect(marked.trim()).toBe("True");
   await demo.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await question.getByRole("button", { name: "Descartar alterações" }).click();
+  await expect(question).toBeHidden();
   await demo.screenshot({
     path: "test-results/demo-patients.png",
     fullPage: true,

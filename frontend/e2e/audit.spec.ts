@@ -47,6 +47,7 @@ test("patient create edit reopen and preserved optional fields", async ({
     .getByRole("button", { name: "Salvar paciente", exact: true })
     .click();
   expect((await saved).ok()).toBe(true);
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole("link", { name: "Pacientes", exact: true }).click();
   await page

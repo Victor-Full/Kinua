@@ -12,7 +12,7 @@ export default function ClinicExtensions({
 }: {
   clinic: Clinic;
   busy: boolean;
-  onApply: (change: () => Promise<Clinic | null>) => Promise<void>;
+  onApply: (change: () => Promise<Clinic | null>) => Promise<unknown>;
 }) {
   const unlimited = async () => {
     await kinua.updateClinic(clinic.id, {

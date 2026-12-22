@@ -16,3 +16,8 @@ export function toDatetimeLocal(value: string | null): string {
     .toISOString()
     .slice(0, 16);
 }
+
+/** Dia de hoje no fuso do aparelho, no formato dos campos de data. */
+export function today(): string {
+  return toDatetimeLocal(new Date().toISOString()).slice(0, 10);
+}

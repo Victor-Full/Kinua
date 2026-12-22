@@ -1,0 +1,78 @@
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, vi } from "vitest";
+import type { Clinic, Member, Patient, User } from "@/engines/api/types";
+import AppProviders from "@/shared/providers/AppProviders";
+import {
+  UnsavedChangesProvider,
+  useUnsavedChanges,
+} from "@/shared/providers/UnsavedChanges";
+
+beforeEach(() => {
+  // O happy-dom não abre <dialog> como janela.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  window.history.replaceState(null, "", "/");
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function Pending() {
+  return <output>{useUnsavedChanges().pending ? "pendente" : "salvo"}</output>;
+}
+
+/** Monta a tela com os mesmos provedores do app e mostra se há pendência. */
+export const renderScreen = (screen: React.ReactNode) =>
+  render(
+    <AppProviders>
+      <UnsavedChangesProvider>
+        {screen}
+        <Pending />
+      </UnsavedChangesProvider>
+    </AppProviders>,
+  );
+
+export const user: User = {
+  id: "u1",
+  name: "Ana",
+  email: "ana@qa.local",
+  role: "admin",
+};
+
+export const patient: Patient = {
+  id: "p1",
+  name: "Paciente QA",
+  birth_date: "1990-01-02",
+  revision: "r1",
+  details: { occupation: "Atleta", height_cm: 170 },
+};
+
+const access = { code: "active" } as Clinic["access"];
+
+export const clinic: Clinic = {
+  id: "c1",
+  name: "Clínica QA",
+  is_demo: false,
+  is_active: true,
+  plan_code: "annual",
+  subscription_status: "active",
+  access_starts_at: null,
+  access_expires_at: null,
+  max_users: null,
+  access,
+};
+
+export const member: Member = {
+  id: "m1",
+  name: "Bia",
+  email: "bia@qa.local",
+  role: "physiotherapist",
+  clinic_id: "c1",
+  is_active: true,
+  access_starts_at: null,
+  access_expires_at: null,
+  last_login_at: null,
+  access,
+};

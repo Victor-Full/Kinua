@@ -92,6 +92,121 @@ test("salvar o cadastro não deixa o formulário no histórico", async ({
   await expect(page.getByLabel("Nome completo")).toHaveCount(0);
 });
 
+test("cadastro preenchido não se perde ao trocar de tela", async ({ page }) => {
+  await page.goto("/pacientes");
+  await signIn(page);
+  await page.getByRole("button", { name: "Cadastrar paciente" }).click();
+  const name = page.getByLabel("Nome completo");
+  await name.fill("Rascunho QA");
+  await expect(menu(page, "ROM")).toBeDisabled();
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(300);
+  await expect(name).toHaveValue("Rascunho QA");
+
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  const question = page.getByRole("alertdialog");
+  await question.getByRole("button", { name: "Cancelar" }).click();
+  await expect(name).toHaveValue("Rascunho QA");
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await question.getByRole("button", { name: "Descartar alterações" }).click();
+  await expect(page).toHaveURL("/pacientes");
+  await expect(menu(page, "ROM")).toBeEnabled();
+});
+
+test("duas pessoas editando o mesmo paciente: a segunda é avisada", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await signIn(page);
+  await expect(page.getByRole("heading", { name: /^Olá,/ })).toBeVisible();
+  const id = await createPatient(page, "Conflito QA " + Date.now());
+  const other = await page.context().newPage();
+  for (const tab of [page, other]) {
+    await tab.goto(`/pacientes/${id}/editar`);
+    await expect(tab.getByLabel("Profissão")).toBeVisible();
+  }
+  await other.getByLabel("Profissão").fill("Primeira");
+  await other.getByRole("button", { name: "Salvar paciente" }).click();
+  await expect(other).toHaveURL("/pacientes/" + id);
+
+  await page.getByLabel("Profissão").fill("Segunda");
+  await page.getByRole("button", { name: "Salvar paciente" }).click();
+  await expect(page.locator("form p[role=alert]")).toBeVisible();
+  await expect(page.getByLabel("Profissão")).toHaveValue("Segunda");
+  const saved = await page.request.get("/api/patients/" + id);
+  expect((await saved.json()).details.occupation).toBe("Primeira");
+});
+
+test("uma clínica não abre o endereço de paciente ou avaliação de outra", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await signIn(page);
+  await expect(page.getByRole("heading", { name: /^Olá,/ })).toBeVisible();
+  const name = "Sigilo QA " + Date.now();
+  const id = await createPatient(page, name);
+  const created = await page.request.post("/api/assessments", {
+    headers,
+    data: { patient_id: id, kind: "postural", mode: "photo" },
+  });
+  const assessmentPath = "/avaliacoes/" + (await created.json()).id;
+
+  const baseURL = process.env.E2E_BASE_URL;
+  const platform = await browser.newContext({ baseURL });
+  const admin = await platform.newPage();
+  await admin.goto("/");
+  await signIn(
+    admin,
+    "platform@qa.local",
+    process.env.E2E_PLATFORM_PASSWORD ?? "",
+  );
+  await expect(heading(admin, "Gestão de acessos")).toBeVisible();
+  const email = `outra${Date.now()}@qa.local`;
+  const clinic = await admin.request.post("/api/platform/clinics", {
+    headers,
+    data: { name: "Outra QA " + Date.now() },
+  });
+  expect(clinic.status()).toBe(201);
+  const member = await admin.request.post("/api/platform/users", {
+    headers,
+    data: {
+      name: "Outra pessoa",
+      email,
+      password: process.env.E2E_PASSWORD,
+      clinic_id: (await clinic.json()).id,
+      role: "admin",
+    },
+  });
+  expect(member.status()).toBe(201);
+  await platform.close();
+
+  const context = await browser.newContext({ baseURL });
+  const outsider = await context.newPage();
+  await outsider.goto("/pacientes/" + id);
+  await signIn(outsider, email);
+  await expect(heading(outsider, "Paciente não encontrado")).toBeVisible();
+  await outsider.goto(assessmentPath);
+  await expect(outsider.locator("p[role=alert]")).toBeVisible();
+  await expect(outsider.getByText(name)).toHaveCount(0);
+  await context.close();
+});
+
+test("trocar de tela leva o teclado ao conteúdo, sem atrapalhar a busca", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await signIn(page);
+  await expect(page.getByRole("heading", { name: /^Olá,/ })).toBeVisible();
+  await menu(page, "ROM").press("Enter");
+  await expect(heading(page, "ROM")).toBeVisible();
+  await expect(page.locator("#main-content")).toBeFocused();
+  const quick = page.getByLabel("Busca rápida de pacientes");
+  await quick.pressSequentially("Zz");
+  await expect(page).toHaveURL("/pacientes");
+  await expect(quick).toBeFocused();
+});
+
 test("o paciente do endereço já vem escolhido", async ({ page }) => {
   await page.goto("/");
   await signIn(page);

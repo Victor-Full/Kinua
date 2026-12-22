@@ -5,20 +5,28 @@ import { currentItem } from "@/features/shell/navigation";
 import { patientFrom } from "@/shared/patientQuery";
 import {
   UnsavedChangesProvider,
+  useLeaveForm,
   useNavigate,
   useUnsavedChanges,
   useUnsavedGuard,
 } from "@/shared/providers/UnsavedChanges";
 import { homeFor, routes } from "@/shared/routes";
 
-const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const { push, replace } = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
 
 beforeEach(() => {
   push.mockClear();
+  replace.mockClear();
   window.history.replaceState(null, "", "/");
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("routes", () => {
   it("leva o paciente no endereço só quando há um escolhido", () => {
@@ -67,7 +75,11 @@ describe("alterações não salvas", () => {
   }) => {
     useUnsavedGuard(first);
     useUnsavedGuard(second);
-    return { ...useUnsavedChanges(), navigate: useNavigate() };
+    return {
+      ...useUnsavedChanges(),
+      navigate: useNavigate(),
+      leave: useLeaveForm(),
+    };
   };
   const clean = { first: false, second: false };
   const dirty = { first: true, second: false };
@@ -112,6 +124,23 @@ describe("alterações não salvas", () => {
     window.history.replaceState(null, "", "/");
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(pushState).toHaveBeenCalledTimes(2);
+  });
+
+  it("sair do formulário tira o endereço repetido antes de trocar de tela", () => {
+    const { result, rerender } = render();
+    result.current.leave("/a");
+    expect(replace).toHaveBeenCalledWith("/a");
+
+    rerender(dirty);
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {
+      window.history.replaceState(null, "", "/");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    const pushState = vi.spyOn(window.history, "pushState");
+    result.current.leave("/b");
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(pushState).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenLastCalledWith("/b");
   });
 
   it("avisa quando falta o provedor", () => {
