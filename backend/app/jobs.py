@@ -9,6 +9,8 @@ from datetime import timedelta
 import cv2
 from fastapi import HTTPException
 from sqlalchemy import select, update
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.exc import OperationalError
 
 from . import models as m
 from .biomechanics.motion import MotionEngine, summarize
@@ -272,15 +274,31 @@ def claim():
             audit(db, db.get(m.User, job.owner_id), "video.interrupted", job.id)
         db.commit()
 
-        candidate = db.scalar(
-            select(m.ProcessingJob)
+        # Rodízio: a próxima é a clínica atendida há mais tempo. Uma clínica com
+        # muitos vídeos usa a fila toda, mas não faz as outras esperarem.
+        found = db.execute(
+            select(m.ProcessingJob, m.Assessment.clinic_id)
+            .join(m.Assessment, m.Assessment.id == m.ProcessingJob.assessment_id)
+            .outerjoin(m.VideoTurn, m.VideoTurn.clinic_id == m.Assessment.clinic_id)
             .where(m.ProcessingJob.state == "pending")
-            .order_by(m.ProcessingJob.created_at)
+            .order_by(
+                m.VideoTurn.served_at.asc().nulls_first(), m.ProcessingJob.created_at
+            )
             .limit(1)
-            .with_for_update(skip_locked=True)
-        )
-        if not candidate:
+            .with_for_update(of=m.ProcessingJob, skip_locked=True)
+        ).first()
+        if not found:
             return None
+        candidate, clinic_id = found
+        insert = (
+            postgresql.insert if db.bind.dialect.name == "postgresql" else sqlite.insert
+        )
+        turn = {"served_at": m.now()}
+        db.execute(
+            insert(m.VideoTurn)
+            .values(clinic_id=clinic_id, **turn)
+            .on_conflict_do_update(index_elements=[m.VideoTurn.clinic_id], set_=turn)
+        )
         candidate.state = "running"
         candidate.updated_at = m.now()
         candidate.run_token = m.uid()
@@ -312,7 +330,13 @@ def main():
             )
         return
     while True:
-        job_id = claim()
+        try:
+            job_id = claim()
+        except OperationalError:
+            # Banco reiniciando ou ocupado: o processador espera, em vez de cair.
+            print("Banco indisponível. Nova tentativa em 5 segundos.", flush=True)
+            time.sleep(5)
+            continue
         if job_id:
             with SessionLocal() as db:
                 run_token = db.get(m.ProcessingJob, job_id).run_token

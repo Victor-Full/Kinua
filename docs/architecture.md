@@ -35,6 +35,7 @@ Navegador
 ## Decisões
 
 - **PostgreSQL para tudo, inclusive a fila.** Um serviço a menos para manter. SQLite serve só para testes locais.
+- **Cresce por cópias.** Backend e processador não guardam estado: aumentar é subir mais cópias ([`deployment.md`](deployment.md)).
 - **Arquivos fora do banco.** O banco guarda a chave e a impressão digital do arquivo.
 - **Separação por clínica:** todo recurso clínico é filtrado por `clinic_id`. Recurso de outra clínica responde 404.
 - **`platform_admin` não vê prontuário.**
