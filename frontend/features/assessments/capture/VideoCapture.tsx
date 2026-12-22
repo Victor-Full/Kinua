@@ -5,6 +5,7 @@ import type { Assessment, ROMPreviewInput } from "@/engines/api/types";
 import { videoFileError } from "@/engines/media/files";
 import ROMLive from "@/features/rom/ROMLive";
 import { useVideoRecorder } from "@/shared/hooks/useVideoRecorder";
+import { useUnsavedGuard } from "@/shared/providers/UnsavedChanges";
 import { Button } from "@/shared/ui/Button";
 import { Badge, ErrorMessage } from "@/shared/ui/feedback";
 import { FileButton } from "@/shared/ui/Field";
@@ -41,6 +42,9 @@ export default function VideoCapture({
   const rom = assessment.rom_session?.definition;
   const busy = queue.busy || opening;
   const locked = busy || queue.active || recording;
+  // Até ser enviado, o vídeo só existe no navegador.
+  const unsent = !!clip && !sent;
+  useUnsavedGuard(recording || unsent);
   const confirmed = settings.plane && settings.level;
 
   useEffect(
@@ -126,6 +130,15 @@ export default function VideoCapture({
               Gravar movimento
             </Button>
           )}
+          {unsent && (
+            <Button
+              variant="ghost"
+              disabled={locked}
+              onClick={() => setClip(null)}
+            >
+              Descartar vídeo
+            </Button>
+          )}
           <FileButton
             accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
             disabled={locked}
@@ -151,7 +164,7 @@ export default function VideoCapture({
         assessment={assessment}
         settings={settings}
         onChange={(part) => setSettings((old) => ({ ...old, ...part }))}
-        ready={!!clip && !sent}
+        ready={unsent}
         busy={busy}
         locked={locked}
         stage={queue.stage}

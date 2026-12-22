@@ -52,10 +52,10 @@ export type MemberFilter = { q: string; clinic_id: string; status: string };
 const membersPath = (scope: MemberScope) =>
   scope === "platform" ? "/platform/users" : "/admin/users";
 
-/** Todas as operações do backend usadas pelo app, em um lugar só. */
 /** Endereço de uma foto ou vídeo salvo, para `<img>` e `<video>`. */
 export const mediaUrl = (id: string) => `/api/media/${id}`;
 
+/** Todas as operações do backend usadas pelo app, em um lugar só. */
 export const kinua = {
   login: (body: LoginInput) => create(s.ignoredSchema, "/auth/login", body),
   logout: () => create(s.ignoredSchema, "/auth/logout"),

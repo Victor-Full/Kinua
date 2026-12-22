@@ -4,7 +4,18 @@ import { FileButton, SelectField } from "@/shared/ui/Field";
 import type { PhotoCapture } from "./usePhotoCapture";
 
 export default function CameraControls({
-  capture: { live, busy, photo, fps, setFps, start, stop, capture, upload },
+  capture: {
+    live,
+    busy,
+    photo,
+    fps,
+    setFps,
+    start,
+    stop,
+    capture,
+    upload,
+    discard,
+  },
 }: {
   capture: PhotoCapture;
 }) {
@@ -23,9 +34,14 @@ export default function CameraControls({
             </Button>
           </>
         ) : photo ? (
-          <Button variant="secondary" onClick={start} disabled={busy}>
-            Refazer com câmera
-          </Button>
+          <>
+            <Button variant="secondary" onClick={start} disabled={busy}>
+              Refazer com câmera
+            </Button>
+            <Button variant="ghost" onClick={discard} disabled={busy}>
+              Descartar foto
+            </Button>
+          </>
         ) : null}
         <FileButton
           accept="image/jpeg,image/png,image/webp"

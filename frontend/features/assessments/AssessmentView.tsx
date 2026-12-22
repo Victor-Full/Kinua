@@ -108,6 +108,7 @@ function OpenAssessment({ assessment }: { assessment: Assessment }) {
             <Button
               variant={tab === "results" ? "selected" : "ghost"}
               aria-pressed={tab === "results"}
+              disabled={pending && tab !== "results"}
               onClick={() => setTab("results")}
             >
               02 Medidas e revisão <Badge>{assessment.analyses.length}</Badge>

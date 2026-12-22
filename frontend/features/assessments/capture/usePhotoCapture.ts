@@ -6,6 +6,7 @@ import { imageFileError } from "@/engines/media/files";
 import { photoFromFile, photoFromVideo } from "@/engines/media/image";
 import { useCamera } from "@/shared/hooks/useCamera";
 import { usePoseLoop } from "@/shared/hooks/usePoseLoop";
+import { useUnsavedGuard } from "@/shared/providers/UnsavedChanges";
 import { framingHint } from "./framing";
 import { nextView } from "./views";
 
@@ -28,6 +29,8 @@ export function usePhotoCapture(
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [stage, setStage] = useState("");
 
+  // A foto só existe no navegador até ser analisada.
+  useUnsavedGuard(!!photo);
   useEffect(
     () => () => {
       if (photo) URL.revokeObjectURL(photo.url);
@@ -96,6 +99,10 @@ export function usePhotoCapture(
       setError(errorMessage(reason));
     }
   }
+  function discard() {
+    setPhoto(null);
+    setHint("Foto descartada.");
+  }
   async function analyze() {
     if (!photo) return;
     setBusy(true);
@@ -155,6 +162,7 @@ export function usePhotoCapture(
     stop,
     capture,
     upload,
+    discard,
     analyze,
   };
 }

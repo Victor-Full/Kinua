@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import type { Clinic, Member, Patient, User } from "@/engines/api/types";
 import AppProviders from "@/shared/providers/AppProviders";
@@ -33,6 +33,18 @@ export const renderScreen = (screen: React.ReactNode) =>
       </UnsavedChangesProvider>
     </AppProviders>,
   );
+
+export const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+export const button = (name: string | RegExp) =>
+  screen.getByRole<HTMLButtonElement>("button", { name });
+export const click = (name: string | RegExp) => fireEvent.click(button(name));
+export const check = (label: string) =>
+  fireEvent.click(screen.getByLabelText(label));
+export const sendFile = (file: File) =>
+  fireEvent.change(document.querySelector("input[type=file]")!, {
+    target: { files: [file] },
+  });
 
 export const user: User = {
   id: "u1",

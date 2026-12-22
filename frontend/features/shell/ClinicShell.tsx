@@ -80,8 +80,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         <main ref={content} className="content" id="main-content" tabIndex={-1}>
           {pending && (
             <p className="info-box" role="status">
-              Existem alterações não salvas. Salve os dados atuais antes de
-              sair.
+              Existem alterações não salvas. Salve ou descarte antes de sair.
             </p>
           )}
           <ErrorMessage message={error} />
