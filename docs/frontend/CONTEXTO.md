@@ -223,7 +223,7 @@ Regras do cache que não podem ser perdidas:
 
 - **Sessão acaba 8 h depois do login, mesmo em uso.** Quem está digitando perde o texto. Renovar
   com o uso real (não com a consulta automática de `/auth/me`) e avisar antes de encerrar.
-- Texto com o caractere nulo (`\\0`) derruba 11 rotas com erro 500 em vez de 422 (achado do ZAP).
+- Texto com o caractere nulo (NUL) derruba 9 rotas com erro 500 em vez de 422 (achado do ZAP).
   Não expõe dados. Recusar na validação.
 
 - O worker (`app/jobs.py`) descarta o erro real quando um vídeo falha: nada vai para o log.
