@@ -1,13 +1,12 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12230260001`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12230260002`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
 
 ```text
-users ─┬─ professionals
-       └─ clinic_members ── sessions
+users ── clinic_members ── sessions
 
 clinics ─┬─ clinic_members
          ├─ audit_logs
@@ -19,7 +18,7 @@ clinics ─┬─ clinic_members
                                      ├─ rom_sessions
                                      └─ assessment_protocols ── assessment_step_results
 
-protocol_categories ── protocols ── protocol_versions ── protocol_steps
+protocol_categories ── protocols ── protocol_versions
 ```
 
 ## Tabelas
@@ -29,9 +28,8 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 | Tabela | O que guarda |
 |---|---|
 | `clinics` | Clínica, plano, prazos, limite de usuários, suspensão e marca de demonstração |
-| `users` | A pessoa: nome, e-mail único e senha em hash (Argon2) |
+| `users` | A pessoa: nome, e-mail único, senha em hash (Argon2) e registro no conselho |
 | `clinic_members` | Vínculo da pessoa com cada clínica: perfil, prazos, suspensão e convite à espera |
-| `professionals` | Registro profissional do usuário |
 | `sessions` | Sessões abertas e a clínica em uso. Guarda só o hash do código, nunca o código |
 | `login_attempts` | Contagem de senhas erradas, com o e-mail em hash |
 | `audit_logs` | Quem fez o quê e quando, sem conteúdo clínico |
@@ -40,7 +38,7 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 
 | Tabela | O que guarda |
 |---|---|
-| `patients` | Nome, nascimento e ficha (`details`). **Dado pessoal e de saúde** |
+| `patients` | Nome, nascimento e ficha, uma coluna por campo. **Dado pessoal e de saúde** |
 | `assessments` | Avaliação: modo, situação, notas e conclusão. Repete `clinic_id` de propósito, para o filtro por clínica |
 | `assessment_media` | Chave, tipo, tamanho, vista e impressão digital (SHA-256) de cada foto ou vídeo |
 | `processing_jobs` | Fila de vídeos: situação, progresso e tentativa (`run_token`) |
@@ -61,7 +59,7 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 
 | Tabela | O que guarda |
 |---|---|
-| `protocol_categories`, `protocols`, `protocol_versions`, `protocol_steps` | Catálogo |
+| `protocol_categories`, `protocols`, `protocol_versions` | Catálogo. As etapas ficam na versão |
 | `assessment_protocols` | Roteiro em uso, com cópia da versão do dia |
 | `assessment_step_results` | Resultado de cada etapa, com revisão numérica contra sobrescrita |
 | `rom_sessions` | Movimento e definição de uma avaliação de ROM |
@@ -85,6 +83,8 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 - Rota que usa o banco recebe a sessão com `Depends(get_db, scope="function")`. Isso põe o pedido na fila de
   conexões (`DB_CONNECTIONS`, 15 por cópia) e devolve a conexão antes de enviar a resposta. Um teste cobra.
 - Espera máxima: 20 s na fila, 2 s por um registro em uso e 30 s por consulta. Passou disso, responde 503 e a pessoa tenta de novo.
+- A API entrega a ficha do paciente em `details`, mas no banco cada campo é uma coluna, com tamanho e valores conferidos.
+- O `worker` apaga, de hora em hora, sessões vencidas e contagens de senha errada com mais de um dia.
 - A fila de vídeos usa `FOR UPDATE SKIP LOCKED`: dois processadores não pegam o mesmo vídeo.
 - A fila de vídeos é em rodízio: a próxima é a clínica atendida há mais tempo. Uma clínica com muitos vídeos não atrasa as outras.
 

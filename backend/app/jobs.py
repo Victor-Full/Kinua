@@ -8,9 +8,9 @@ from datetime import timedelta
 
 import cv2
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects import postgresql, sqlite
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from . import models as m
 from .biomechanics.motion import MotionEngine, summarize
@@ -312,6 +312,29 @@ def claim():
         return identifier
 
 
+def clean_up():
+    """Apaga sessões vencidas e contagens antigas de senha errada."""
+    with SessionLocal() as db:
+        db.execute(delete(m.Session).where(m.Session.expires_at < m.now()))
+        db.execute(
+            delete(m.LoginAttempt).where(
+                m.LoginAttempt.window_start < m.now() - timedelta(days=1)
+            )
+        )
+        db.commit()
+
+
+def clean_up_hourly(last=None):
+    """A limpeza nunca segura a fila: se falhar, fica para a próxima hora."""
+    if last is not None and time.monotonic() - last < 3600:
+        return last
+    try:
+        clean_up()
+    except SQLAlchemyError:
+        print("Limpeza de sessões vencidas adiada.", flush=True)
+    return time.monotonic()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--job")
@@ -334,9 +357,11 @@ def main():
                 args.token,
             )
         return
+    cleaned_at = None
     while True:
         try:
             job_id = claim()
+            cleaned_at = clean_up_hourly(cleaned_at)
         except OperationalError:
             # Banco reiniciando ou ocupado: o processador espera, em vez de cair.
             print("Banco indisponível. Nova tentativa em 5 segundos.", flush=True)

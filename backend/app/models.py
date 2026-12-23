@@ -32,6 +32,24 @@ REVIEW_STATES = (
     "professional_rejected",
 )
 
+# Campo de texto opcional: vazio, nunca nulo.
+EMPTY = {"default": "", "server_default": ""}
+
+# Ficha do paciente: a API entrega estes campos juntos, em `details`.
+PATIENT_DETAILS = (
+    "biological_sex",
+    "phone",
+    "email",
+    "occupation",
+    "sport",
+    "dominance",
+    "height_cm",
+    "weight_kg",
+    "notes",
+    "history",
+    "complaint",
+)
+
 
 def uid() -> str:
     return str(uuid.uuid4())
@@ -96,11 +114,6 @@ class Clinic(Base):
     )
     access_starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     max_users: Mapped[int | None] = mapped_column(Integer)
-    provider: Mapped[str | None] = mapped_column(String(40))
-    external_subscription_id: Mapped[str | None] = mapped_column(String(200))
-    external_customer_id: Mapped[str | None] = mapped_column(String(200))
-    period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class User(Base):
@@ -112,6 +125,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     name: Mapped[str] = mapped_column(String(160))
     password_hash: Mapped[str] = mapped_column(Text)
+    # Número no conselho profissional (CREFITO).
+    registration: Mapped[str] = mapped_column(String(80), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=now,
@@ -132,9 +147,7 @@ class ClinicMember(Base):
     __tablename__ = "clinic_members"
     __table_args__ = (
         UniqueConstraint("user_id", "clinic_id", name="uq_clinic_members_user_clinic"),
-        one_of(
-            "clinic_members", "role", "admin", "physiotherapist", "platform_admin"
-        ),
+        one_of("clinic_members", "role", "admin", "physiotherapist", "platform_admin"),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"), index=True)
@@ -164,13 +177,6 @@ class ClinicMember(Base):
     )
 
 
-class Professional(Base):
-    __tablename__ = "professionals"
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), unique=True)
-    registration: Mapped[str] = mapped_column(String(80), default="")
-
-
 class Session(Base):
     __tablename__ = "sessions"
     __table_args__ = (Index("ix_sessions_expires_at", "expires_at"),)
@@ -195,6 +201,8 @@ class Patient(Base):
     __table_args__ = (
         # Alvo da ligação com a avaliação, que exige a mesma clínica.
         UniqueConstraint("id", "clinic_id", name="uq_patients_id_clinic_id"),
+        one_of("patients", "biological_sex", "", "female", "male", "intersex"),
+        one_of("patients", "dominance", "", "right", "left", "both"),
         Index("ix_patients_list", "clinic_id", text("created_at DESC"), "id"),
         # Busca por parte do nome, sem ligar para acento ou maiúscula.
         Index(
@@ -208,7 +216,17 @@ class Patient(Base):
     clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"))
     name: Mapped[str] = mapped_column(String(160))
     birth_date: Mapped[date] = mapped_column(Date)
-    details: Mapped[dict] = mapped_column(JSON, default=dict)
+    biological_sex: Mapped[str] = mapped_column(String(20), **EMPTY)
+    dominance: Mapped[str] = mapped_column(String(20), **EMPTY)
+    phone: Mapped[str] = mapped_column(String(40), **EMPTY)
+    email: Mapped[str] = mapped_column(String(254), **EMPTY)
+    occupation: Mapped[str] = mapped_column(String(160), **EMPTY)
+    sport: Mapped[str] = mapped_column(String(160), **EMPTY)
+    height_cm: Mapped[float | None] = mapped_column(Float)
+    weight_kg: Mapped[float | None] = mapped_column(Float)
+    notes: Mapped[str] = mapped_column(Text, **EMPTY)
+    history: Mapped[str] = mapped_column(Text, **EMPTY)
+    complaint: Mapped[str] = mapped_column(Text, **EMPTY)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -458,18 +476,6 @@ class ProtocolVersion(Base):
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
     protocol_id: Mapped[str] = mapped_column(ForeignKey("protocols.id"))
     version: Mapped[str] = mapped_column(String(30))
-    definition: Mapped[dict] = mapped_column(JSON)
-
-
-class ProtocolStep(Base):
-    __tablename__ = "protocol_steps"
-    __table_args__ = (UniqueConstraint("version_id", "key"),)
-    id: Mapped[str] = mapped_column(String(140), primary_key=True)
-    version_id: Mapped[str] = mapped_column(
-        ForeignKey("protocol_versions.id")
-    )
-    key: Mapped[str] = mapped_column(String(40))
-    position: Mapped[int] = mapped_column(Integer)
     definition: Mapped[dict] = mapped_column(JSON)
 
 

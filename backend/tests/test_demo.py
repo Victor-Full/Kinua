@@ -210,8 +210,6 @@ def test_demo_reset_preserves_other_tenant_and_media(
                     continue
                 if t.name == "users" and row["email"] == "demo@test.local":
                     continue
-                if t.name == "professionals" and row["registration"] == "DEMONSTRAÇÃO":
-                    continue
                 current = (
                     s.execute(select(t).where(pk == row[pk.name])).mappings().first()
                 )
@@ -352,7 +350,9 @@ def test_cli_validation_does_not_echo_password(db, monkeypatch):
 
 def test_reset_refuses_cross_tenant_reference(db, demo):
     with db() as s:
-        demo_user = s.scalar(select(m.ClinicMember).where(m.ClinicMember.clinic_id == demo))
+        demo_user = s.scalar(
+            select(m.ClinicMember).where(m.ClinicMember.clinic_id == demo)
+        )
         s.add(
             m.AuditLog(
                 clinic_id="clinic-1",

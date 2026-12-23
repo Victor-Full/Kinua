@@ -429,8 +429,6 @@ def create_user(
             **access,
         )
         person = db.get(m.User, u.user_id)
-        if u.role != "platform_admin":
-            db.add(m.Professional(user_id=person.id))
     event(
         db,
         actor,
