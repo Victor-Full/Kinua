@@ -7,7 +7,6 @@ from pypdf import PdfReader
 from sqlalchemy import select
 from test_access_admin import FakeS3
 from test_api import assessment, patient, upload
-from test_protocols_rom import catalog  # noqa: F401
 
 from app import demo_seed, storage
 from app import models as m
@@ -66,7 +65,7 @@ def test_legacy_demo_refused(monkeypatch):
 def test_demo_created_and_idempotent(db, demo, client):
     login(client)
     assert client.get("/auth/me").json()["is_demo"] is True
-    assert len(client.get("/patients").json()) == 3
+    assert client.post("/patients/search", json={}).json()["total"] == 3
     with db() as s:
         user = s.scalar(select(m.User).where(m.User.email == "demo@test.local"))
         original = user.password_hash
@@ -190,7 +189,7 @@ def test_demo_reset_preserves_other_tenant_and_media(
         demo_key = s.get(m.AssessmentMedia, media["id"]).storage_key
         assert demo_key.startswith("demo/" + demo + "/")
     demo_seed.seed_demo(db, "demo@test.local", PASSWORD, reset=True)
-    assert auth.get("/patients").status_code == 401
+    assert auth.get("/dashboard").status_code == 401
     assert storage.LocalStorageProvider().path(prod_key).exists()
     assert not storage.LocalStorageProvider().path(demo_key).exists()
     with db() as s:

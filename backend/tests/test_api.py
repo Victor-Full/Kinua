@@ -42,7 +42,7 @@ def upload(client, a):
 
 
 def test_auth_and_logout(client):
-    assert client.get("/patients").status_code == 401
+    assert client.get("/dashboard").status_code == 401
     assert (
         client.post(
             "/auth/login", json={"email": "user1@test.local", "password": "wrong"}
@@ -58,7 +58,7 @@ def test_auth_and_logout(client):
     assert "SameSite=strict" in r.headers["set-cookie"]
     assert "password_hash" not in client.get("/auth/me").text
     client.post("/auth/logout")
-    assert client.get("/patients").status_code == 401
+    assert client.get("/dashboard").status_code == 401
 
 
 def test_rate_limit(client):
@@ -202,7 +202,7 @@ def test_cross_clinic_isolation(auth, landmarks):
         "/auth/login",
         json={"email": "user2@test.local", "password": "Test-password-123"},
     )
-    assert auth.get("/patients").json() == []
+    assert auth.post("/patients/search", json={}).json()["total"] == 0
     for route in [
         f"/assessments/{a['id']}",
         f"/media/{media['id']}",

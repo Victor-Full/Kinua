@@ -190,7 +190,7 @@ def test_busy_database_answers_503(auth, db):
         raise OperationalError("select", {}, Exception("canceling statement"))
 
     try:
-        response = auth.get("/patients")
+        response = auth.get("/dashboard")
     finally:
         event.remove(engine, "before_cursor_execute", fail)
     assert response.status_code == 503

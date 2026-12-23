@@ -185,7 +185,7 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
       .filter({ hasText: email })
       .getByText("SUSPENSO", { exact: true }),
   ).toBeVisible();
-  expect((await clinicPage.request.get("/api/patients")).status()).toBe(401);
+  expect((await clinicPage.request.get("/api/dashboard")).status()).toBe(401);
   await login(clinicPage, email);
   await expect(
     clinicPage.getByRole("heading", {

@@ -79,13 +79,14 @@ def platform(client, db):
 
 def test_platform_no_clinical_access(platform):
     for path in [
-        "/patients",
+        "/patients/any",
         "/dashboard",
         "/admin/audit",
         "/protocols",
         "/rom/movements",
     ]:
         assert platform.get(path).status_code == 403
+    assert platform.post("/patients/search", json={}).status_code == 403
     assert platform.get("/platform/dashboard").status_code == 200
 
 
@@ -230,7 +231,7 @@ def test_administration_flow(platform, db):
             ).status_code
             == 200
         )
-        assert clinic.get("/patients").status_code == 401
+        assert clinic.get("/dashboard").status_code == 401
         assert (
             clinic.post(
                 "/auth/login",
@@ -262,10 +263,10 @@ def test_administration_flow(platform, db):
             == 200
         )
         assert (
-            clinic.get("/patients").json()["detail"]["code"] == "subscription_expired"
+            clinic.get("/dashboard").json()["detail"]["code"] == "subscription_expired"
         )
         platform.post("/platform/clinics/" + identifier + "/extend", json={"days": 30})
-        assert clinic.get("/patients").status_code == 200
+        assert clinic.get("/dashboard").status_code == 200
         assert (
             platform.patch(
                 "/platform/clinics/" + identifier,
@@ -273,7 +274,7 @@ def test_administration_flow(platform, db):
             ).status_code
             == 200
         )
-        assert clinic.get("/patients").status_code == 401
+        assert clinic.get("/dashboard").status_code == 401
     logs = platform.get("/platform/audit").json()
     assert any(a["action"] == "platform.user_suspended" for a in logs)
     assert "Fake Patient" not in str(logs)
@@ -294,7 +295,7 @@ def test_individual_expiry_existing_session(auth, db):
         u = session.get(m.User, "user-1")
         u.access_expires_at = m.now()
         session.commit()
-    assert auth.get("/patients").json()["detail"]["code"] == "user_access_expired"
+    assert auth.get("/dashboard").json()["detail"]["code"] == "user_access_expired"
 
 
 @pytest.mark.parametrize(

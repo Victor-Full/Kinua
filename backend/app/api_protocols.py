@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session
 
 from . import models as m
@@ -99,13 +99,14 @@ def protocol_result(db, run):
             )
         )
     }
+    linked = [s.child_assessment_id for s in rows.values() if s.child_assessment_id]
+    children = {
+        a.id: a
+        for a in db.scalars(select(m.Assessment).where(m.Assessment.id.in_(linked)))
+    }
     for definition in run.snapshot["steps"]:
         step = rows[definition["key"]]
-        child = (
-            db.get(m.Assessment, step.child_assessment_id)
-            if step.child_assessment_id
-            else None
-        )
+        child = children.get(step.child_assessment_id)
         result["steps"].append(
             {
                 **row(step),
@@ -182,9 +183,11 @@ def catalog(
             )
         ],
         "versions": [
-            {**row(v), "protocol": row(db.get(m.Protocol, v.protocol_id))}
-            for v in db.scalars(
-                select(m.ProtocolVersion).order_by(m.ProtocolVersion.id)
+            {**row(version), "protocol": row(protocol)}
+            for version, protocol in db.execute(
+                select(m.ProtocolVersion, m.Protocol)
+                .join(m.Protocol, m.Protocol.id == m.ProtocolVersion.protocol_id)
+                .order_by(m.ProtocolVersion.id)
             )
         ],
     }
@@ -463,23 +466,27 @@ def pending(
             "patient_name": patient_name,
             "name": r.snapshot["name"],
             "version": r.snapshot["version"],
-            "completed_steps": db.scalar(
-                select(func.count())
-                .select_from(m.AssessmentStepResult)
-                .where(
-                    m.AssessmentStepResult.assessment_protocol_id == r.id,
-                    m.AssessmentStepResult.state.in_(["completed", "skipped"]),
-                )
-            ),
+            "completed_steps": done,
             "total_steps": len(r.snapshot["steps"]),
         }
-        for r, a, patient_name in db.execute(
-            select(m.AssessmentProtocol, m.Assessment, m.Patient.name)
+        for r, a, patient_name, done in db.execute(
+            select(
+                m.AssessmentProtocol,
+                m.Assessment,
+                m.Patient.name,
+                select(func.count())
+                .where(
+                    m.AssessmentStepResult.assessment_protocol_id
+                    == m.AssessmentProtocol.id,
+                    m.AssessmentStepResult.state.in_(["completed", "skipped"]),
+                )
+                .scalar_subquery(),
+            )
             .join(m.Assessment, m.Assessment.id == m.AssessmentProtocol.assessment_id)
             .join(m.Patient, m.Patient.id == m.Assessment.patient_id)
             .where(
                 m.Assessment.clinic_id == user.clinic_id,
-                m.Assessment.status != "completed",
+                m.Assessment.status != literal("completed", literal_execute=True),
             )
             .order_by(m.Assessment.created_at.desc())
         ).all()

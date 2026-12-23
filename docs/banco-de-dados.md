@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12220260001`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12220260002`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
@@ -74,6 +74,8 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 ## Regras que não podem ser perdidas
 
 - Toda consulta clínica filtra por `clinic_id`.
+- Busca por nome usa `search.contains`: ignora acento e maiúscula, e trata `%` e `_` como texto.
+- Lista não faz uma consulta por item. Um teste cobra que o número de consultas não cresce com a clínica.
 - Consulta sempre pelo SQLAlchemy, com parâmetros. Nunca montar SQL juntando texto digitado.
 - Laudo, roteiro e análise já emitidos não são recalculados nem reescritos.
 - Duas pessoas editando: paciente usa `expected_revision`; etapa usa `revision`. Quem chega depois recebe 409.
@@ -90,5 +92,8 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 3. Em banco descartável: `python -m alembic upgrade head`, `check`, `downgrade base` e `upgrade head`. O CI repete no PostgreSQL 17.
 4. Atualize este documento e o `estado-atual.md` no mesmo PR.
 5. Com dados de clientes: backup restaurado com sucesso antes. Não usar `downgrade` como correção.
+
+Extensões usadas: `unaccent` e `pg_trgm` (vêm com o PostgreSQL). A função `sem_acento` serve o índice da busca por nome;
+no SQLite dos testes ela é escrita em Python (`core/search.py`).
 
 Índice novo entra com medida antes e depois (`EXPLAIN (ANALYZE, BUFFERS)`) e só se não repetir o começo de outro.

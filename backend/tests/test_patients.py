@@ -1,5 +1,3 @@
-from test_protocols_rom import catalog as protocols  # noqa: F401
-
 from app import models as m
 
 
@@ -50,7 +48,7 @@ def test_other_clinic_is_invisible(auth, db):
     assert auth.get(f"/patients/{stranger.id}").status_code == 404
 
 
-def test_lists_carry_the_patient_name(auth, protocols):  # noqa: F811
+def test_lists_carry_the_patient_name(auth, catalog):
     p = create(auth, "Nome na lista")
     auth.post(
         "/assessments",

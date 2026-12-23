@@ -247,13 +247,6 @@ Regras do cache que não podem ser perdidas:
 
 - As rotas do FastAPI não declaram o formato da resposta (nenhum `response_model`). Por isso as
   respostas são descritas à mão em `schemas.ts`. Declarar no backend e gerar também essa parte.
-
-- `GET /patients` (lista cortada em 500) não é mais usada pelo front; só pelos testes. Remover.
-  Ela também gera alarme falso no ZAP: "Server Side Template Injection" procura o resultado de uma
-  conta (ex.: 77470) na resposta, e um dos 500 códigos `revision` pode conter esses dígitos. Antes de
-  descartar o alerta, confira no `zap.json` se o número está mesmo dentro de um `revision`.
-- A busca de pacientes diferencia acentos ("joao" não acha "João"). Resolver com `unaccent`.
-
 - `/docs` e `/openapi.json` do FastAPI: o front já não deixa passar. Desligar também no backend.
 - Cookie de sessão sem o prefixo `__Host-`; login sem segundo fator (MFA). O limite de senha por
   endereço existe só na porta de entrada; no backend é por e-mail.

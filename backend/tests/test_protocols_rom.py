@@ -1,6 +1,4 @@
-import json
 import math
-from pathlib import Path
 
 import pytest
 from test_api import patient
@@ -10,32 +8,6 @@ from app import jobs
 from app import models as m
 from app.rom import DEFINITIONS, ROMEngine, definition
 from app.schemas import Landmark
-
-
-@pytest.fixture
-def catalog(db):
-    data = json.loads(
-        (Path(__file__).parents[1] / "migrations/data/protocols_v1.json").read_text(
-            encoding="utf-8"
-        )
-    )
-    with db() as session:
-        session.add_all(m.ProtocolCategory(**v) for v in data["categories"])
-        session.flush()
-        for d in data["protocols"]:
-            session.add(
-                m.Protocol(id=d["id"], category_id=d["category_id"], name=d["name"])
-            )
-            session.flush()
-            session.add(
-                m.ProtocolVersion(
-                    id=d["id"] + "@" + d["version"],
-                    protocol_id=d["id"],
-                    version=d["version"],
-                    definition=d,
-                )
-            )
-        session.commit()
 
 
 def start(auth):

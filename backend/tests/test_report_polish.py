@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 from test_api import assessment, patient
-from test_protocols_rom import catalog, pose  # noqa: F401
+from test_protocols_rom import pose
 from test_video import enqueue
 
 from app import jobs
@@ -48,7 +48,7 @@ def test_basic_pdf_has_human_filename_and_no_assessment_uuid(auth):
 
 
 def test_rom_pdf_uses_human_labels_and_preserves_limitations(
-    auth, db, video, monkeypatch, catalog  # noqa: F811
+    auth, db, video, monkeypatch, catalog
 ):
     monkeypatch.setattr(jobs, "SessionLocal", db)
     p = patient(auth)

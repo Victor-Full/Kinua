@@ -473,8 +473,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Patients */
-    get: operations["patients_patients_get"];
+    get?: never;
     put?: never;
     /** Create Patient */
     post: operations["create_patient_patients_post"];
@@ -2187,37 +2186,6 @@ export interface operations {
       path: {
         media_id: string;
       };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  patients_patients_get: {
-    parameters: {
-      query?: {
-        q?: string;
-      };
-      header?: never;
-      path?: never;
       cookie?: never;
     };
     requestBody?: never;
