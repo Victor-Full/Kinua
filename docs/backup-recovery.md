@@ -15,7 +15,7 @@ Uma recuperação completa precisa de **banco e arquivos**. Um sem o outro não 
 4. envia cópia, SHA-256 e resumo para um armazenamento S3 e confere o tamanho.
 
 ```env
-BACKUP_DATABASE_URL=...
+BACKUP_DATABASE_URL=...        # o dono das tabelas; com o login do sistema a cópia falha
 BACKUP_PREFIX=backups/postgres
 BACKUP_KEEP_COUNT=30
 BACKUP_PRUNE_ENABLED=false     # só ligar depois de aprovar por quanto tempo guardar
@@ -34,7 +34,8 @@ S3_SECRET_ACCESS_KEY=...
 1. Prepare um PostgreSQL descartável e aponte `RESTORE_DATABASE_URL` para ele.
 2. Rode o script. Ele confere o SHA-256, restaura e verifica versão e tabelas essenciais.
 3. Procure `KINUA_RESTORE_DRILL overall=PASS`.
-4. Anote a data abaixo e descarte o banco.
+4. Para usar o banco restaurado, rode `python -m alembic upgrade head` nele: a cópia não traz as permissões do sistema, e esse comando as refaz.
+5. Anote a data abaixo e descarte o banco.
 
 | Data | Estrutura | Resultado |
 |---|---|---|

@@ -14,6 +14,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import settings
+from .isolation import APP_ROLE
 
 
 class Base(DeclarativeBase):
@@ -28,8 +29,11 @@ def connection_options(url: str) -> dict:
         # Um registro preso não pode segurar as outras clínicas.
         "lock_timeout": config.db_lock_timeout_ms,
         "statement_timeout": config.db_statement_timeout_ms,
+        # O sistema em uso não é o dono das tabelas: não muda a estrutura, não
+        # apaga paciente e obedece à separação por clínica.
+        "role": APP_ROLE,
     }
-    return {"options": " ".join(f"-c {name}={ms}" for name, ms in limits.items())}
+    return {"options": " ".join(f"-c {name}={value}" for name, value in limits.items())}
 
 
 url = settings().database_url
@@ -50,6 +54,13 @@ if url.startswith("sqlite"):
 
 
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def owner_sessions() -> sessionmaker:
+    """Só para comandos de administração, como criar a primeira conta."""
+    return sessionmaker(
+        bind=create_engine(settings().owner_url), expire_on_commit=False
+    )
 
 
 class ConnectionSlots:

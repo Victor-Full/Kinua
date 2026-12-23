@@ -10,7 +10,6 @@ from .database import Base
 # IMMUTABLE permite usar a função no índice; por isso o dicionário vai explícito.
 SETUP = (
     "CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public",
-    "CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public",
     """
     CREATE OR REPLACE FUNCTION sem_acento(texto text) RETURNS text
     LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE

@@ -1,17 +1,18 @@
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, inspect, pool
 
 from app import models  # noqa: F401 -- register all tables in Alembic metadata
 from app.core.config import settings
 from app.core.database import Base
+from app.core.guards import install
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings().database_url.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", settings().owner_url.replace("%", "%%"))
 target_metadata = Base.metadata
 
 if context.is_offline_mode():
     context.configure(
-        url=settings().database_url,
+        url=settings().owner_url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -32,3 +33,6 @@ else:
         )
         with context.begin_transaction():
             context.run_migrations()
+            # Depois de voltar tudo com `downgrade base`, não há o que permitir.
+            if inspect(connection).has_table("video_turns"):
+                install(connection, "app_role.sql")

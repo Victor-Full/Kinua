@@ -16,6 +16,7 @@ from . import models as m
 from .biomechanics.motion import MotionEngine, summarize
 from .clinical.engine import AttentionEngine, ClinicalRulesEngine
 from .core.database import SessionLocal
+from .core.isolation import use_clinic, use_worker
 from .pose_points import pack
 from .repositories import record as record_audit
 from .rom import ROMEngine
@@ -35,6 +36,7 @@ def audit_job(db, job, action, resource):
 
 def heartbeat(job_id, progress, run_token=None):
     with SessionLocal() as db:
+        use_worker(db)
         changed = db.execute(
             update(m.ProcessingJob)
             .where(
@@ -52,14 +54,17 @@ def heartbeat(job_id, progress, run_token=None):
 @storage_operation
 def process_job(job_id, provider_factory=MediaPipePoseProvider, expected_token=None):
     with SessionLocal() as db:
+        use_worker(db)
         job = db.get(m.ProcessingJob, job_id)
         if not job or job.state != "running":
             return
         run_token = job.run_token
         if expected_token is not None and run_token != expected_token:
             raise Cancelled()
-        media = db.get(m.AssessmentMedia, job.media_id)
         assessment = db.get(m.Assessment, job.assessment_id)
+        # Daqui em diante, só a clínica dona do vídeo.
+        use_clinic(db, assessment.clinic_id)
+        media = db.get(m.AssessmentMedia, job.media_id)
         options = job.options
         protocol = assessment.protocol
         side = assessment.side
@@ -140,6 +145,7 @@ def process_job(job_id, provider_factory=MediaPipePoseProvider, expected_token=N
         motion["phase_limitations"],
     ]
     with SessionLocal() as db:
+        use_clinic(db, assessment.clinic_id)
         # This write locks the job and serializes cancellation with publication.
         locked = db.execute(
             update(m.ProcessingJob)
@@ -244,6 +250,7 @@ def process_job(job_id, provider_factory=MediaPipePoseProvider, expected_token=N
 
 def fail(job_id, message, run_token=None):
     with SessionLocal() as db:
+        use_worker(db)
         job = db.get(m.ProcessingJob, job_id)
         if (
             job
@@ -259,6 +266,7 @@ def fail(job_id, message, run_token=None):
 
 def claim():
     with SessionLocal() as db:
+        use_worker(db)
         stale = db.scalars(
             select(m.ProcessingJob)
             .where(
@@ -364,6 +372,7 @@ def main():
             continue
         if job_id:
             with SessionLocal() as db:
+                use_worker(db)
                 run_token = db.get(m.ProcessingJob, job_id).run_token
             try:
                 result = subprocess.run(

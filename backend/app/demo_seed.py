@@ -13,7 +13,7 @@ from .accounts import memberships, new_account
 from .api_admin import UserCreate
 from .core.access import access_state, utc
 from .core.config import settings
-from .core.database import Base, SessionLocal
+from .core.database import Base, owner_sessions
 from .core.security import digest, hasher, verify_password
 from .schemas import Login
 from .storage import get_storage, validate_storage_key
@@ -340,7 +340,7 @@ def main():
         if args.verify_only:
             import json
 
-            result = verify_demo_credentials(SessionLocal, args.email, password)
+            result = verify_demo_credentials(owner_sessions(), args.email, password)
             result["password_source"] = (
                 "DEMO_PASSWORD" if "DEMO_PASSWORD" in os.environ else "prompt"
             )
@@ -351,7 +351,7 @@ def main():
             if result["status"] != "credentials_valid":
                 raise SystemExit(1)
             return
-        seed_demo(SessionLocal, args.email, password, args.reset)
+        seed_demo(owner_sessions(), args.email, password, args.reset)
     except ValidationError:
         raise SystemExit(
             "Dados inválidos. Verifique e-mail e senha de 12–128 caracteres; valores omitidos por segurança."

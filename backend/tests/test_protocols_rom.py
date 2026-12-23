@@ -237,7 +237,7 @@ def test_rom_worker_history_plane_validation_review_and_scope(
     video,
     monkeypatch,  # noqa: F811 -- shared pytest fixture
 ):
-    monkeypatch.setattr(jobs, "SessionLocal", db)
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
     p = patient(auth)
     a = auth.post(
         "/rom/assessments",

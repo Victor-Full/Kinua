@@ -42,7 +42,7 @@ def test_seed_flag_required(db):
 def test_normal_bootstrap_no_synthetic(db, monkeypatch):
     from app import seed
 
-    monkeypatch.setattr(seed, "SessionLocal", db)
+    monkeypatch.setattr(seed, "owner_sessions", lambda: db)
     monkeypatch.setenv("BOOTSTRAP_PASSWORD", PASSWORD)
     monkeypatch.setattr(
         sys, "argv", ["seed", "--platform-admin", "--email", "new-global@test.local"]

@@ -14,7 +14,7 @@ from app.core.security import digest, verify_password
 
 
 def run_cli(monkeypatch, db, email, password, *args):
-    monkeypatch.setattr(demo_seed, "SessionLocal", db)
+    monkeypatch.setattr(demo_seed, "owner_sessions", lambda: db)
     monkeypatch.setattr(settings(), "allow_demo_seed", True)
     monkeypatch.setenv("DEMO_PASSWORD", password)
     monkeypatch.setattr(sys, "argv", ["demo_seed", "--email", email, *args])

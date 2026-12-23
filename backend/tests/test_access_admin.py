@@ -591,7 +591,7 @@ def test_s3_video_worker_media_and_report(auth, db, video, monkeypatch, landmark
     monkeypatch.setattr(
         storage, "S3StorageProvider", lambda: S3StorageProvider(fake, "private")
     )
-    monkeypatch.setattr(jobs, "SessionLocal", db)
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
 
     class Provider:
         version = "qa-fixture"

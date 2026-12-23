@@ -61,7 +61,7 @@ def test_preview_refuses_duplicate_landmarks(auth):
 def test_cancel_retry_cannot_publish_old_attempt(
     auth, db, video, monkeypatch, landmarks
 ):  # noqa: F811
-    monkeypatch.setattr(jobs, "SessionLocal", db)
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
     a, media = setup_video(auth, video)
     identifier = enqueue(auth, a, media).json()["id"]
     jobs.claim()
@@ -101,9 +101,7 @@ def test_patient_edit_preserves_fields_and_refuses_stale_revision(auth):
     assert r.status_code == 200
     assert r.json()["details"]["phone"] == "123456"
     assert auth.patch("/patients/" + original["id"], json=payload).status_code == 409
-    assert (
-        auth.get("/patients/" + original["id"]).json()["name"] == "QA Edited"
-    )
+    assert auth.get("/patients/" + original["id"]).json()["name"] == "QA Edited"
 
 
 def test_concurrent_notes_do_not_overwrite(auth):
@@ -156,7 +154,7 @@ def test_expired_session_is_rejected(auth, db):
 
 
 def test_old_failure_does_not_fail_new_attempt(auth, db, video, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(jobs, "SessionLocal", db)
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
     a, media = setup_video(auth, video)
     identifier = enqueue(auth, a, media).json()["id"]
     jobs.claim()

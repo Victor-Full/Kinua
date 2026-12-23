@@ -183,7 +183,7 @@ def test_locked_record_does_not_wait_forever(db, monkeypatch):
 
 
 def test_busy_database_answers_503(auth, db):
-    engine = db.kw["bind"]
+    engine = db.app_sessions.kw["bind"]
 
     @event.listens_for(engine, "before_cursor_execute")
     def fail(*_):
