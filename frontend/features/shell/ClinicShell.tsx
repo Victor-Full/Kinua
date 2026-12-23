@@ -45,7 +45,7 @@ function useFocusOnNavigation() {
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useSession();
+  const { user, logout, switchClinic } = useSession();
   const { pending } = useUnsavedChanges();
   const content = useFocusOnNavigation();
   const [sidebar, setSidebar] = useStoredChoice("kinua-sidebar", "expanded");
@@ -71,6 +71,9 @@ function Frame({ children }: { children: React.ReactNode }) {
         user={user}
         collapsed={collapsed}
         onCollapse={(next) => setSidebar(next ? "collapsed" : "expanded")}
+        onSwitchClinic={() => {
+          if (!pending) switchClinic();
+        }}
         onLogout={() => {
           if (!pending) void run(logout);
         }}

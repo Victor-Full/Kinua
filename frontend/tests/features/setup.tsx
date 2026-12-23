@@ -51,6 +51,11 @@ export const user: User = {
   name: "Ana",
   email: "ana@qa.local",
   role: "admin",
+  clinic_id: "c1",
+  clinic_name: "Clínica Fictícia",
+  clinics: [
+    { id: "c1", name: "Clínica Fictícia", role: "admin", invite: false },
+  ],
 };
 
 export const patient: Patient = {

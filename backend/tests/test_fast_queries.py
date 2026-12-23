@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import event
 
 from app import models as m
+from app.accounts import new_account
 from app.core.security import hasher
 
 
@@ -82,16 +83,15 @@ def test_platform_dashboard_counts_each_situation(client, db):
             ("demo", "demo", "admin", True, None),
         ]
         for name, clinic, role, active, expires in people:
-            session.add(
-                m.User(
-                    clinic_id=clinic,
-                    name=name,
-                    email=f"{name}@test.local",
-                    password_hash=hasher.hash("Test-password-123"),
-                    role=role,
-                    is_active=active,
-                    access_expires_at=expires,
-                )
+            new_account(
+                session,
+                clinic,
+                name=name,
+                email=f"{name}@test.local",
+                password_hash=hasher.hash("Test-password-123"),
+                role=role,
+                is_active=active,
+                access_expires_at=expires,
             )
         session.commit()
     client.post(

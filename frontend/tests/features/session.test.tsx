@@ -89,4 +89,36 @@ describe("AccessBlocked", () => {
     renderScreen(<AccessBlocked status={{ code }} onBack={() => {}} />);
     expect(screen.getByRole("heading").textContent).toBe(title);
   });
+
+  it("quem trabalha em duas clínicas escolhe antes de ver qualquer tela", async () => {
+    const clinics = [
+      { id: "c1", name: "Clínica Um", role: "admin", invite: false },
+      { id: "c2", name: "Clínica Dois", role: "physiotherapist", invite: true },
+    ];
+    const waiting = {
+      ...user,
+      role: null,
+      clinic_id: null,
+      clinic_name: null,
+      clinics,
+    };
+    const me = vi.spyOn(kinua, "me").mockResolvedValue(waiting);
+    const choose = vi
+      .spyOn(kinua, "chooseClinic")
+      .mockResolvedValue(undefined as never);
+    const answer = vi
+      .spyOn(kinua, "answerInvite")
+      .mockResolvedValue(undefined as never);
+    renderScreen(gate());
+    fireEvent.click(
+      await screen.findByLabelText("Aceitar convite de Clínica Dois"),
+    );
+    await waitFor(() => expect(answer).toHaveBeenCalledWith("c2", true));
+    expect(screen.queryByText("Sair de Ana")).toBeNull();
+
+    me.mockResolvedValue({ ...user, clinics });
+    fireEvent.click(await screen.findByRole("button", { name: "Clínica Um" }));
+    expect(await screen.findByText("Sair de Ana")).toBeTruthy();
+    expect(choose).toHaveBeenCalledWith("c1");
+  });
 });

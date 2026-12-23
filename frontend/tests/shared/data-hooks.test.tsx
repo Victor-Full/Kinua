@@ -12,7 +12,15 @@ import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useDebounced } from "@/shared/hooks/useDebounced";
 import AppProviders from "@/shared/providers/AppProviders";
 
-const user = { id: "u1", name: "Ana", email: "a@qa.local", role: "admin" };
+const user = {
+  id: "u1",
+  name: "Ana",
+  email: "a@qa.local",
+  role: "admin",
+  clinic_id: "c1",
+  clinic_name: "Clínica",
+  clinics: [],
+};
 let client: ReturnType<typeof createQueryClient>;
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={client}>{children}</QueryClientProvider>

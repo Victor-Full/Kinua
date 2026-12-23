@@ -2,6 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..accounts import Actor
 from ..biomechanics.engine import BiomechanicsEngine
 from ..clinical.engine import AttentionEngine, ClinicalRulesEngine
 from ..models import (
@@ -12,7 +13,6 @@ from ..models import (
     BiomechanicalMeasurement,
     PoseFrame,
     PoseLandmark,
-    User,
 )
 from ..repositories import assessment_for, audit
 from ..schemas import AnalyzeInput
@@ -21,7 +21,7 @@ from ..storage import brightness, get_storage, storage_operation
 
 @storage_operation
 def analyze(
-    db: Session, assessment_id: str, body: AnalyzeInput, user: User
+    db: Session, assessment_id: str, body: AnalyzeInput, user: Actor
 ) -> Analysis:
     assessment = assessment_for(db, assessment_id, user, lock=True)
     if assessment.status == "completed":

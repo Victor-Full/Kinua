@@ -45,6 +45,7 @@ export default function UserAccess({
     const form = e.currentTarget;
     const f = new FormData(form);
     const is_active = formText(f, "is_active") === "true";
+    let invited = false;
     setMessage("");
     if (
       selected &&
@@ -69,19 +70,25 @@ export default function UserAccess({
           suspension_reason: formText(f, "suspension_reason") || null,
         });
       else
-        await kinua.createMember(scope, {
-          ...access,
-          name: formText(f, "name"),
-          email: formText(f, "email"),
-          password: formText(f, "password"),
-          is_active: true,
-          ...(platform ? { clinic_id: formText(f, "clinic_id") } : {}),
-        });
+        invited = await kinua
+          .createMember(scope, {
+            ...access,
+            name: formText(f, "name"),
+            email: formText(f, "email"),
+            password: formText(f, "password"),
+            is_active: true,
+            ...(platform ? { clinic_id: formText(f, "clinic_id") } : {}),
+          })
+          .then((member) => member.access.code === "invite_pending");
     });
     if (!saved) return;
     setSelected(null);
     form.reset();
-    setMessage("Acesso salvo.");
+    setMessage(
+      invited
+        ? "Convite criado. Esta pessoa já usa o KINUA: ela continua com a senha que tem e aceita o convite ao entrar."
+        : "Acesso salvo.",
+    );
   }
   return (
     <section className="panel">

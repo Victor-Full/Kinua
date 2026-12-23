@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import delete, select
 
 from . import models as m
+from .accounts import memberships, new_account
 from .api_admin import UserCreate
 from .core.access import access_state, utc
 from .core.config import settings
@@ -19,7 +20,7 @@ from .storage import get_storage, validate_storage_key
 
 # Ownership edges, deliberately excluding actors and globally shared catalogs.
 OWNERSHIP = {
-    "users": ("clinic_id", "clinics"),
+    "clinic_members": ("clinic_id", "clinics"),
     "patients": ("clinic_id", "clinics"),
     "assessments": ("clinic_id", "clinics"),
     "audit_logs": ("clinic_id", "clinics"),
@@ -56,8 +57,18 @@ def demo_key(key, clinic_id):
 def reset_rows(db, clinic):
     if not clinic.is_demo:
         raise ValueError("Reset recusado: clínica não é demonstração.")
-    users = list(db.scalars(select(m.User).where(m.User.clinic_id == clinic.id)))
-    if any(u.role == "platform_admin" for u in users):
+    users = list(db.scalars(
+            select(m.User)
+            .join(m.ClinicMember, m.ClinicMember.user_id == m.User.id)
+            .where(m.ClinicMember.clinic_id == clinic.id)
+        )
+    )
+    if db.scalar(
+        select(m.ClinicMember.id).where(
+            m.ClinicMember.clinic_id == clinic.id,
+            m.ClinicMember.role == "platform_admin",
+        )
+    ):
         raise ValueError("Reset recusado: clínica contém platform_admin.")
     active = db.scalar(
         select(m.ProcessingJob.id)
@@ -69,7 +80,9 @@ def reset_rows(db, clinic):
     )
     if active:
         raise ValueError("Aguarde a conclusão ou cancele os jobs demo antes do reset.")
-    ids = {"clinics": {clinic.id}}
+    # Conta de demonstração só tem vínculo com a demonstração; a conferência abaixo
+    # recusa o reset se alguma tiver vínculo com outra clínica.
+    ids = {"clinics": {clinic.id}, "users": {u.id for u in users}}
     rows = {}
     tables = Base.metadata.sorted_tables
     for table in tables:
@@ -111,7 +124,7 @@ def reset_rows(db, clinic):
             )
     db.flush()
     for table in reversed(tables):
-        if table.name not in OWNERSHIP:
+        if table.name not in OWNERSHIP and table.name != "users":
             continue
         pk = list(table.primary_key)[0]
         for group in chunks(ids.get(table.name, set())):
@@ -166,13 +179,16 @@ def seed_demo(factory, email, password, reset=False):
     with factory.begin() as db:
         existing = db.scalar(select(m.User).where(m.User.email == body.email.lower()))
         if existing:
+            member, _ = next(iter(memberships(db, existing.id)), (None, None))
+            if not member:
+                raise ValueError("Conta sem clínica; nenhuma alteração realizada.")
             clinic = db.scalar(
                 select(m.Clinic)
-                .where(m.Clinic.id == existing.clinic_id)
+                .where(m.Clinic.id == member.clinic_id)
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
-            if not clinic.is_demo or existing.role == "platform_admin":
+            if not clinic.is_demo or member.role == "platform_admin":
                 raise ValueError(
                     "E-mail pertence a conta não demonstrativa; nenhuma alteração realizada."
                 )
@@ -204,15 +220,15 @@ def seed_demo(factory, email, password, reset=False):
             clinic.access_starts_at = None
             clinic.suspended_at = None
             clinic.suspension_reason = None
-            user = m.User(
-                clinic_id=clinic.id,
+            member = new_account(
+                db,
+                clinic.id,
                 name=body.name,
-                email=body.email.lower(),
+                email=body.email,
                 password_hash=hasher.hash(body.password),
                 role="admin",
             )
-            db.add(user)
-            db.flush()
+            user = db.get(m.User, member.user_id)
             db.refresh(user, attribute_names=["password_hash"])
             if not verify_password(user.password_hash, body.password):
                 raise RuntimeError(
@@ -279,8 +295,8 @@ def verify_demo_credentials(factory, email, password):
         user = db.scalar(select(m.User).where(m.User.email == canonical_email))
         if not user:
             return {"status": "user_not_found", "password_matches": False}
-        clinic = db.get(m.Clinic, user.clinic_id)
-        if not clinic or not clinic.is_demo or user.role == "platform_admin":
+        member, clinic = next(iter(memberships(db, user.id)), (None, None))
+        if not clinic or not clinic.is_demo or member.role == "platform_admin":
             return {"status": "not_demo", "password_matches": None}
         attempt = db.get(m.LoginAttempt, digest(canonical_email))
         locked = bool(
@@ -289,7 +305,7 @@ def verify_demo_credentials(factory, email, password):
             and utc(attempt.window_start) >= m.now() - timedelta(minutes=15)
         )
         matches = verify_password(user.password_hash, body.password)
-        access = access_state(user, clinic)
+        access = access_state(member, clinic)
         return {
             "status": "locked"
             if locked

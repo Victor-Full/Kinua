@@ -14,7 +14,9 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 | Método | Rota | Função |
 |---|---|---|
 | POST | `/auth/login` | entra e cria a sessão |
-| GET | `/auth/me` | usuário e clínica atuais |
+| GET | `/auth/me` | pessoa, clínica em uso, clínicas que pode abrir e convites |
+| POST | `/auth/clinic` | escolhe a clínica em uso |
+| POST | `/auth/invite` | aceita ou recusa o convite de uma clínica |
 | POST | `/auth/logout` | encerra a sessão |
 | GET | `/health`, `/health/ready` | API e banco |
 | GET | `/health/live` | só a API |
@@ -68,7 +70,7 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 
 | Método | Rota | Função |
 |---|---|---|
-| GET, POST | `/admin/users` | equipe da clínica |
+| GET, POST | `/admin/users` | equipe da clínica. E-mail que já tem conta vira convite |
 | PATCH | `/admin/users/{id}` | situação, perfil e prazos |
 | GET | `/admin/audit` | auditoria da clínica |
 | GET | `/platform/dashboard` | números da plataforma |

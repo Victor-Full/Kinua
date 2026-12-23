@@ -8,6 +8,15 @@
 
 `platform_admin` só acessa rotas globais/auth apropriadas; o backend bloqueia o uso de privilégios globais para atravessar o domínio clínico.
 
+## Uma pessoa, várias clínicas
+
+- `users` é a pessoa: um e-mail, uma senha. `clinic_members` é o vínculo com cada clínica, com perfil, prazos e suspensão próprios.
+- Quem tem uma clínica entra direto. Quem tem mais de uma, ou um convite, escolhe ao entrar. Antes da escolha, nenhuma rota clínica abre (409).
+- Cadastrar um e-mail que já tem conta cria um convite. A senha digitada é ignorada, a clínica não vê o nome da pessoa e nada abre até ela aceitar.
+- Suspender alguém fecha só as sessões daquela clínica. O convite ocupa uma vaga do plano.
+- Conta de demonstração não entra em clínica real, nem o contrário.
+- Em `/admin/users` e `/platform/users`, `id` é o do vínculo, não o da pessoa.
+
 ## Sessões
 
 - senha Argon2;
@@ -32,10 +41,12 @@ Códigos atuais incluem:
 - `subscription_expired`
 - `subscription_cancelled`
 - `access_not_started`
+- `invite_pending`
+- `no_clinic`
 
 ### Herança e overrides
 
-`User.access_starts_at = NULL` significa herdar o início aplicável da clínica. `User.access_expires_at = NULL` significa não impor um vencimento individual adicional.
+`ClinicMember.access_starts_at = NULL` significa herdar o início aplicável da clínica. `ClinicMember.access_expires_at = NULL` significa não impor um vencimento individual adicional.
 
 Para planos comuns, o limite efetivo respeita clínica e usuário. Override individual restringe o usuário; não deve ampliar uma janela clínica já encerrada.
 

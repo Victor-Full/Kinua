@@ -109,3 +109,10 @@
     top: 58px;
   }
 }
+.clinic-choices {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-5) 0;
+  padding: 0;
+  list-style: none;
+}

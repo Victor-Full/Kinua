@@ -12,16 +12,19 @@ def utc(value):
     )
 
 
-def access_state(user, clinic, now=None):
+def access_state(member, clinic, now=None):
     now = utc(now) if now else datetime.now(timezone.utc)
-    user_expiry = utc(user.access_expires_at)
-    user_start = utc(getattr(user, "access_starts_at", None))
+    user_expiry = utc(member.access_expires_at)
+    user_start = utc(member.access_starts_at)
     plan = None
     code = None
     expiry = user_expiry
 
-    if user.role == "platform_admin":
-        if not user.is_active:
+    if member.invite_pending:
+        code = "invite_pending"
+        expiry = None
+    elif member.role == "platform_admin":
+        if not member.is_active:
             code = "account_disabled"
         expiry = None
     else:
@@ -44,7 +47,7 @@ def access_state(user, clinic, now=None):
             not clinic.is_demo and clinic.subscription_status == "suspended"
         ):
             code = "clinic_suspended"
-        elif not user.is_active:
+        elif not member.is_active:
             code = "account_disabled"
         elif user_expiry and now >= user_expiry:
             code = "user_access_expired"
@@ -72,8 +75,8 @@ def access_state(user, clinic, now=None):
     }
 
 
-def enforce_access(user, clinic):
-    state = access_state(user, clinic)
+def enforce_access(member, clinic):
+    state = access_state(member, clinic)
     if not state["allowed"]:
         raise HTTPException(403, state)
     return state

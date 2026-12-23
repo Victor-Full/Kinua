@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowLeftRight,
   Check,
   Contrast,
   LogOut,
@@ -25,11 +26,13 @@ export default function Sidebar({
   user,
   collapsed,
   onCollapse,
+  onSwitchClinic,
   onLogout,
 }: {
   user: User;
   collapsed: boolean;
   onCollapse: (collapsed: boolean) => void;
+  onSwitchClinic: () => void;
   onLogout: () => void;
 }) {
   const current = currentItem(usePathname());
@@ -112,6 +115,17 @@ export default function Sidebar({
             <Check size={16} className="nav-label" aria-hidden />
           )}
         </Button>
+        {user.clinics.length > 1 && (
+          <Button
+            className="theme-toggle"
+            aria-label="Trocar de clínica"
+            title={`Clínica em uso: ${user.clinic_name}`}
+            onClick={onSwitchClinic}
+          >
+            <ArrowLeftRight size={18} />
+            <span className="nav-label">Trocar de clínica</span>
+          </Button>
+        )}
         <div className="user-block">
           <span className="avatar">{user.name.slice(0, 2).toUpperCase()}</span>
           <div>

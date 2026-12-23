@@ -60,6 +60,10 @@ export const kinua = {
   login: (body: LoginInput) => create(s.ignoredSchema, "/auth/login", body),
   logout: () => create(s.ignoredSchema, "/auth/logout"),
   me: () => read(s.userSchema, "/auth/me"),
+  chooseClinic: (clinic_id: string) =>
+    create(s.ignoredSchema, "/auth/clinic", { clinic_id }),
+  answerInvite: (clinic_id: string, accept: boolean) =>
+    create(s.ignoredSchema, "/auth/invite", { clinic_id, accept }),
   dashboard: () => read(s.dashboardSchema, "/dashboard"),
 
   patient: (id: string) => read(s.patientSchema, `/patients/${id}`),

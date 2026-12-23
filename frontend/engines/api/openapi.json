@@ -237,6 +237,21 @@
         "title": "CaptureStart",
         "type": "object"
       },
+      "ClinicChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "clinic_id": {
+            "maxLength": 36,
+            "title": "Clinic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clinic_id"
+        ],
+        "title": "ClinicChoice",
+        "type": "object"
+      },
       "ClinicCreate": {
         "additionalProperties": false,
         "properties": {
@@ -501,6 +516,26 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InviteAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "clinic_id": {
+            "maxLength": 36,
+            "title": "Clinic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clinic_id",
+          "accept"
+        ],
+        "title": "InviteAnswer",
         "type": "object"
       },
       "Landmark": {
@@ -2113,6 +2148,78 @@
           }
         },
         "summary": "Upload Video"
+      }
+    },
+    "/auth/clinic": {
+      "post": {
+        "operationId": "choose_clinic_auth_clinic_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose Clinic"
+      }
+    },
+    "/auth/invite": {
+      "post": {
+        "operationId": "answer_invite_auth_invite_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Invite"
       }
     },
     "/auth/login": {

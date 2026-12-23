@@ -30,7 +30,9 @@ export default function AccessBlocked({
               ? "Seu acesso ao KINUA foi cancelado"
               : status.code === "access_not_started"
                 ? "Seu acesso ainda não iniciou"
-                : "Seu acesso está temporariamente suspenso."}
+                : status.code === "no_clinic"
+                  ? "Sua conta não está ligada a nenhuma clínica"
+                  : "Seu acesso está temporariamente suspenso."}
         </h1>
         {status.plan && (
           <p>

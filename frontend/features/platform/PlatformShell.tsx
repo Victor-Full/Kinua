@@ -23,7 +23,7 @@ export default function PlatformShell({
   children: React.ReactNode;
 }) {
   const path = usePathname();
-  const { logout } = useSession();
+  const { user, logout, switchClinic } = useSession();
   const { run, error } = useApiAction();
   return (
     <main className="platform-shell">
@@ -33,6 +33,11 @@ export default function PlatformShell({
           <span className="eyebrow">ADMINISTRAÇÃO DA PLATAFORMA</span>
           <h1>Gestão de acessos</h1>
         </div>
+        {user.clinics.length > 1 && (
+          <Button variant="secondary" onClick={switchClinic}>
+            Trocar de clínica
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => void run(logout)}>
           Sair
         </Button>

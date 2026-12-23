@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, literal, select
 from sqlalchemy.orm import Session
 
 from . import models as m
+from .accounts import Actor, new_account
 from .core.access import access_state, utc
 from .core.database import get_db
 from .core.search import contains
@@ -92,28 +93,34 @@ def event(db, actor, action, target, changes=None):
     )
 
 
-def user_view(u, clinic):
+def user_view(member, user, clinic):
 
     fields = [
         "id",
         "clinic_id",
-        "name",
-        "email",
         "role",
         "is_active",
         "access_starts_at",
         "access_expires_at",
         "suspended_at",
         "suspension_reason",
-        "last_login_at",
         "created_at",
         "updated_at",
     ]
     result = {
-        f: utc(getattr(u, f)) if isinstance(getattr(u, f), datetime) else getattr(u, f)
+        f: utc(getattr(member, f))
+        if isinstance(getattr(member, f), datetime)
+        else getattr(member, f)
         for f in fields
     }
-    result["access"] = access_state(u, clinic)
+    pending = member.invite_pending
+    # Antes do aceite, a clínica não vê o nome nem o uso de quem já tem conta.
+    result["name"] = user.email if pending else user.name
+    result["email"] = user.email
+    result["last_login_at"] = (
+        None if pending or not user.last_login_at else utc(user.last_login_at)
+    )
+    result["access"] = access_state(member, clinic)
     return result
 
 
@@ -138,12 +145,12 @@ def clinic_view(c):
         f: utc(getattr(c, f)) if isinstance(getattr(c, f), datetime) else getattr(c, f)
         for f in fields
     }
-    proxy = m.User(role="physiotherapist", is_active=True)
+    proxy = m.ClinicMember(role="physiotherapist", is_active=True)
     result["access"] = access_state(proxy, c)
     return result
 
 
-def managed_actor(request: Request, user: m.User = Depends(current_user)):
+def managed_actor(request: Request, user: Actor = Depends(current_user)):
 
     if request.url.path.startswith("/platform/") and user.role != "platform_admin":
         raise HTTPException(403, "Acesso restrito à plataforma.")
@@ -169,11 +176,13 @@ def check_capacity(db, clinic, exclude=None):
 
     query = (
         select(func.count())
-        .select_from(m.User)
-        .where(m.User.clinic_id == clinic.id, m.User.is_active.is_(True))
+        .select_from(m.ClinicMember)
+        .where(
+            m.ClinicMember.clinic_id == clinic.id, m.ClinicMember.is_active.is_(True)
+        )
     )
     if exclude:
-        query = query.where(m.User.id != exclude)
+        query = query.where(m.ClinicMember.id != exclude)
     if clinic.max_users is not None and db.scalar(query) >= clinic.max_users:
         raise HTTPException(409, "Limite de usuários ativos da clínica atingido.")
 
@@ -182,7 +191,7 @@ def check_capacity(db, clinic, exclude=None):
 def clinics(
     q: str = "",
     mode: Literal["all", "production", "demo"] = "all",
-    actor: m.User = Depends(platform_admin),
+    actor: Actor = Depends(platform_admin),
     db: Session = Depends(get_db, scope="function"),
 ):
 
@@ -197,7 +206,7 @@ def clinics(
 @router.post("/platform/clinics", status_code=201)
 def create_clinic(
     body: ClinicCreate,
-    actor: m.User = Depends(platform_admin),
+    actor: Actor = Depends(platform_admin),
     db: Session = Depends(get_db, scope="function"),
 ):
 
@@ -228,7 +237,7 @@ def create_clinic(
 def update_clinic(
     identifier: str,
     body: ClinicPatch,
-    actor: m.User = Depends(platform_admin),
+    actor: Actor = Depends(platform_admin),
     db: Session = Depends(get_db, scope="function"),
 ):
 
@@ -256,9 +265,10 @@ def update_clinic(
     if blocked:
         db.execute(
             delete(m.Session).where(
-                m.Session.user_id.in_(
-                    select(m.User.id).where(
-                        m.User.clinic_id == c.id, m.User.role != "platform_admin"
+                m.Session.member_id.in_(
+                    select(m.ClinicMember.id).where(
+                        m.ClinicMember.clinic_id == c.id,
+                        m.ClinicMember.role != "platform_admin",
                     )
                 )
             )
@@ -283,7 +293,7 @@ def update_clinic(
 def extend(
     identifier: str,
     body: Extension,
-    actor: m.User = Depends(platform_admin),
+    actor: Actor = Depends(platform_admin),
     db: Session = Depends(get_db, scope="function"),
 ):
 
@@ -323,26 +333,29 @@ def users(
     q: str = "",
     clinic_id: str | None = None,
     status: str | None = None,
-    actor: m.User = Depends(managed_actor),
+    actor: Actor = Depends(managed_actor),
     db: Session = Depends(get_db, scope="function"),
 ):
 
     query = (
-        select(m.User, m.Clinic)
-        .join(m.Clinic, m.User.clinic_id == m.Clinic.id)
+        select(m.ClinicMember, m.User, m.Clinic)
+        .join(m.User, m.User.id == m.ClinicMember.user_id)
+        .join(m.Clinic, m.Clinic.id == m.ClinicMember.clinic_id)
         .order_by(m.User.name)
     )
     if actor.role == "admin":
         query = query.where(
-            m.User.clinic_id == actor.clinic_id, m.User.role != "platform_admin"
+            m.ClinicMember.clinic_id == actor.clinic_id,
+            m.ClinicMember.role != "platform_admin",
         )
     if clinic_id:
-        query = query.where(m.User.clinic_id == clinic_id)
+        query = query.where(m.ClinicMember.clinic_id == clinic_id)
     if q:
         query = query.where(
-            contains(m.User.name, q[:160]) | contains(m.User.email, q[:160])
+            (contains(m.User.name, q[:160]) & m.ClinicMember.invite_pending.is_(False))
+            | contains(m.User.email, q[:160])
         )
-    values = [user_view(u, c) for u, c in db.execute(query)]
+    values = [user_view(*found) for found in db.execute(query)]
     return [
         v
         for v in values
@@ -352,11 +365,32 @@ def users(
     ]
 
 
+def invite(db, person, clinic, access):
+    """Quem já tem conta mantém a própria senha e decide se entra na clínica."""
+    linked = db.execute(
+        select(m.ClinicMember.clinic_id, m.Clinic.is_demo)
+        .join(m.Clinic, m.Clinic.id == m.ClinicMember.clinic_id)
+        .where(m.ClinicMember.user_id == person.id)
+    ).all()
+    if (
+        access["role"] == "platform_admin"
+        or clinic.is_demo
+        or any(demo or identifier == clinic.id for identifier, demo in linked)
+    ):
+        raise HTTPException(409, "Não foi possível cadastrar este e-mail.")
+    member = m.ClinicMember(
+        user_id=person.id, clinic_id=clinic.id, invite_pending=True, **access
+    )
+    db.add(member)
+    db.flush()
+    return member
+
+
 @router.post("/platform/users", status_code=201)
 @router.post("/admin/users", status_code=201)
 def create_user(
     body: UserCreate,
-    actor: m.User = Depends(managed_actor),
+    actor: Actor = Depends(managed_actor),
     db: Session = Depends(get_db, scope="function"),
 ):
 
@@ -370,37 +404,42 @@ def create_user(
         raise HTTPException(403, "Administrador global não pertence à demonstração.")
     if body.is_active:
         check_capacity(db, clinic)
-    if db.scalar(select(m.User.id).where(m.User.email == body.email.lower())):
-        raise HTTPException(409, "Não foi possível cadastrar este e-mail.")
     if (
         body.access_starts_at
         and body.access_expires_at
         and utc(body.access_starts_at) >= utc(body.access_expires_at)
     ):
         raise HTTPException(422, "Início deve anteceder vencimento.")
-    u = m.User(
-        name=body.name,
-        email=body.email.lower(),
-        role=body.role,
-        clinic_id=clinic.id,
-        password_hash=hasher.hash(body.password),
-        is_active=body.is_active,
-        access_starts_at=body.access_starts_at,
-        access_expires_at=body.access_expires_at,
-    )
-    db.add(u)
-    db.flush()
-    if u.role != "platform_admin":
-        db.add(m.Professional(user_id=u.id))
+    access = {
+        "role": body.role,
+        "is_active": body.is_active,
+        "access_starts_at": body.access_starts_at,
+        "access_expires_at": body.access_expires_at,
+    }
+    person = db.scalar(select(m.User).where(m.User.email == body.email.lower()))
+    if person:
+        u = invite(db, person, clinic, access)
+    else:
+        u = new_account(
+            db,
+            clinic.id,
+            name=body.name,
+            email=body.email,
+            password_hash=hasher.hash(body.password),
+            **access,
+        )
+        person = db.get(m.User, u.user_id)
+        if u.role != "platform_admin":
+            db.add(m.Professional(user_id=person.id))
     event(
         db,
         actor,
-        "platform.user_created",
+        "platform.user_invited" if u.invite_pending else "platform.user_created",
         u.id,
         {"clinic_id": clinic.id, "role": u.role},
     )
     db.commit()
-    return user_view(u, clinic)
+    return user_view(u, person, clinic)
 
 
 @router.patch("/platform/users/{identifier}")
@@ -408,21 +447,21 @@ def create_user(
 def update_user(
     identifier: str,
     body: UserPatch,
-    actor: m.User = Depends(managed_actor),
+    actor: Actor = Depends(managed_actor),
     db: Session = Depends(get_db, scope="function"),
 ):
 
     # Serialize platform account changes by locking all global admins in stable order.
     globals = list(
         db.scalars(
-            select(m.User)
-            .where(m.User.role == "platform_admin")
-            .order_by(m.User.id)
+            select(m.ClinicMember)
+            .where(m.ClinicMember.role == "platform_admin")
+            .order_by(m.ClinicMember.id)
             .with_for_update()
             .execution_options(populate_existing=True)
         )
     )
-    u = db.get(m.User, identifier, populate_existing=True)
+    u = db.get(m.ClinicMember, identifier, populate_existing=True)
     if not u or (
         actor.role == "admin"
         and (u.clinic_id != actor.clinic_id or u.role == "platform_admin")
@@ -455,7 +494,7 @@ def update_user(
     if u.is_active:
         u.suspension_reason = None
     if not u.is_active or old_role != u.role:
-        db.execute(delete(m.Session).where(m.Session.user_id == u.id))
+        db.execute(delete(m.Session).where(m.Session.member_id == u.id))
     if old_role != u.role:
         event(
             db,
@@ -475,12 +514,12 @@ def update_user(
     )
     event(db, actor, action, u.id, body.model_dump(mode="json", exclude_unset=True))
     db.commit()
-    return user_view(u, clinic)
+    return user_view(u, db.get(m.User, u.user_id), clinic)
 
 
 @router.get("/platform/dashboard")
 def dashboard(
-    actor: m.User = Depends(platform_admin),
+    actor: Actor = Depends(platform_admin),
     db: Session = Depends(get_db, scope="function"),
 ):
 
@@ -489,23 +528,25 @@ def dashboard(
     cs = [c for c in all_clinics if not c["is_demo"]]
     # O banco agrupa as contas na mesma situação; a regra de acesso continua uma só.
     situation = (
-        m.User.clinic_id,
-        m.User.role,
-        m.User.is_active,
-        m.User.access_starts_at,
-        m.User.access_expires_at,
+        m.ClinicMember.clinic_id,
+        m.ClinicMember.role,
+        m.ClinicMember.is_active,
+        m.ClinicMember.invite_pending,
+        m.ClinicMember.access_starts_at,
+        m.ClinicMember.access_expires_at,
     )
     users_by_code = Counter()
     for *group, amount in db.execute(
         select(*situation, func.count()).group_by(*situation)
     ):
-        clinic_id, role, is_active, starts_at, expires_at = group
+        clinic_id, role, is_active, pending, starts_at, expires_at = group
         clinic = clinics[clinic_id]
         if clinic.is_demo:
             continue
-        account = m.User(
+        account = m.ClinicMember(
             role=role,
             is_active=is_active,
+            invite_pending=pending,
             access_starts_at=starts_at,
             access_expires_at=expires_at,
         )
@@ -541,7 +582,7 @@ def dashboard(
 
 @router.get("/platform/audit")
 def logs(
-    actor: m.User = Depends(platform_admin),
+    actor: Actor = Depends(platform_admin),
     db: Session = Depends(get_db, scope="function"),
     limit: int = Query(200, ge=1, le=1000),
 ):
@@ -560,7 +601,7 @@ def logs(
 @router.get("/platform/clinics/{identifier}")
 def clinic_detail(
     identifier: str,
-    actor: m.User = Depends(platform_admin),
+    actor: Actor = Depends(platform_admin),
     db: Session = Depends(get_db, scope="function"),
 ):
     clinic = db.get(m.Clinic, identifier)

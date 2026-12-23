@@ -16,18 +16,19 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from sqlalchemy import delete, func, literal, select
+from sqlalchemy import func, literal, select
 from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 from sqlalchemy.orm import Session as DBSession
 from starlette.background import BackgroundTask
 
 from . import models as m
 from . import schemas as s
+from .accounts import Actor, clinic_choices, memberships
 from .api_admin import router as admin_router
 from .api_protocols import router as protocol_router
 from .api_video import router as video_router
 from .clinical.engine import RULESET
-from .core.access import enforce_access
+from .core.access import access_state
 from .core.body_limit import BodyLimitMiddleware
 from .core.config import settings
 from .core.database import get_db
@@ -39,14 +40,16 @@ from .core.login_limit import (
 from .core.search import contains
 from .core.security import (
     DUMMY_HASH,
+    SignedIn,
     admin,
     current_user,
     digest,
+    signed_in,
     verify_password,
 )
 from .report_brand import report_filename
 from .reports import make_pdf
-from .repositories import assessment_for, audit, patient_for
+from .repositories import assessment_for, audit, patient_for, record
 from .services.analysis import analyze
 from .services.comparison import compare
 from .services.serialization import analysis_series, assessment_result, row
@@ -62,7 +65,7 @@ app.include_router(protocol_router)
 def comparison(
     a: str,
     b: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     return compare(db, user, a, b)
@@ -186,17 +189,19 @@ def login(
     if not user:
         raise HTTPException(401, "E-mail ou senha inválidos.")
     forget_login_attempts(db, key)
-    enforce_access(user, db.get(m.Clinic, user.clinic_id))
+    member = opening_membership(db, user.id)
     user.last_login_at = m.now()
     token = secrets.token_urlsafe(48)
     db.add(
         m.Session(
             token_hash=digest(token),
             user_id=user.id,
+            member_id=member.id if member else None,
             expires_at=m.now() + timedelta(hours=settings().session_hours),
         )
     )
-    audit(db, user, "auth.login", user.id)
+    if member:
+        record(db, member.clinic_id, user.id, "auth.login", user.id)
     db.commit()
     response.set_cookie(
         "biometria_session",
@@ -207,37 +212,109 @@ def login(
         max_age=settings().session_hours * 3600,
         path="/",
     )
-    return {"id": user.id, "name": user.name, "role": user.role}
+    return {
+        "id": user.id,
+        "name": user.name,
+        "role": member.role if member else None,
+    }
+
+
+def opening_membership(db, user_id):
+    """Clínica aberta logo após a senha. Vazio quando a pessoa precisa escolher."""
+    linked = memberships(db, user_id)
+    states = [(member, access_state(member, clinic)) for member, clinic in linked]
+    allowed = [member for member, state in states if state["allowed"]]
+    invited = any(member.invite_pending for member, _ in linked)
+    if not allowed and not invited:
+        raise HTTPException(
+            403,
+            states[0][1] if states else {"allowed": False, "code": "no_clinic"},
+        )
+    return allowed[0] if len(allowed) == 1 and not invited else None
 
 
 @app.get("/auth/me")
 def me(
-    user: m.User = Depends(current_user),
+    current: SignedIn = Depends(signed_in),
     db: DBSession = Depends(get_db, scope="function"),
 ):
+    user, member, clinic = current.user, current.member, current.clinic
     return {
         "id": user.id,
         "name": user.name,
         "email": user.email,
-        "role": user.role,
-        "clinic_id": user.clinic_id,
-        "is_demo": db.get(m.Clinic, user.clinic_id).is_demo,
+        "role": member.role if member else None,
+        "clinic_id": clinic.id if clinic else None,
+        "clinic_name": clinic.name if clinic else None,
+        "is_demo": bool(clinic and clinic.is_demo),
+        "clinics": clinic_choices(db, user.id),
     }
+
+
+@app.post("/auth/clinic")
+def choose_clinic(
+    body: s.ClinicChoice,
+    current: SignedIn = Depends(signed_in),
+    db: DBSession = Depends(get_db, scope="function"),
+):
+    found = next(
+        (
+            member
+            for member, clinic in memberships(db, current.user.id)
+            if clinic.id == body.clinic_id and access_state(member, clinic)["allowed"]
+        ),
+        None,
+    )
+    if not found:
+        raise HTTPException(404, "Clínica não encontrada.")
+    current.session.member_id = found.id
+    record(db, found.clinic_id, current.user.id, "auth.login", current.user.id)
+    db.commit()
+    return {"ok": True}
+
+
+@app.post("/auth/invite")
+def answer_invite(
+    body: s.InviteAnswer,
+    current: SignedIn = Depends(signed_in),
+    db: DBSession = Depends(get_db, scope="function"),
+):
+    member = db.scalar(
+        select(m.ClinicMember)
+        .where(
+            m.ClinicMember.user_id == current.user.id,
+            m.ClinicMember.clinic_id == body.clinic_id,
+            m.ClinicMember.invite_pending.is_(True),
+        )
+        .with_for_update()
+    )
+    if not member:
+        raise HTTPException(404, "Convite não encontrado.")
+    action = "clinic.invite_accepted" if body.accept else "clinic.invite_refused"
+    record(db, member.clinic_id, current.user.id, action, member.id)
+    if body.accept:
+        member.invite_pending = False
+    else:
+        db.delete(member)
+    db.commit()
+    return {"ok": True}
 
 
 @app.post("/auth/logout")
 def logout(
-    request: Request,
     response: Response,
-    user: m.User = Depends(current_user),
+    current: SignedIn = Depends(signed_in),
     db: DBSession = Depends(get_db, scope="function"),
 ):
-    db.execute(
-        delete(m.Session).where(
-            m.Session.token_hash == digest(request.cookies.get("biometria_session", ""))
+    db.delete(current.session)
+    if current.member:
+        record(
+            db,
+            current.member.clinic_id,
+            current.user.id,
+            "auth.logout",
+            current.user.id,
         )
-    )
-    audit(db, user, "auth.logout", user.id)
     db.commit()
     response.delete_cookie("biometria_session", path="/")
     return {"ok": True}
@@ -245,7 +322,7 @@ def logout(
 
 @app.get("/dashboard")
 def dashboard(
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     scope = m.Assessment.clinic_id == user.clinic_id
@@ -285,7 +362,7 @@ def dashboard(
 @app.post("/patients/search")
 def search_patients(
     body: s.PatientSearch,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     where = [m.Patient.clinic_id == user.clinic_id]
@@ -313,7 +390,7 @@ def search_patients(
 @app.get("/patients/{patient_id}")
 def get_patient(
     patient_id: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     return row(patient_for(db, patient_id, user))
@@ -322,7 +399,7 @@ def get_patient(
 @app.post("/patients", status_code=201)
 def create_patient(
     body: s.PatientInput,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     data = body.model_dump(mode="json", exclude={"birth_date"})
@@ -343,7 +420,7 @@ def create_patient(
 def update_patient(
     patient_id: str,
     body: s.PatientUpdate,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     patient = patient_for(db, patient_id, user, lock=True)
@@ -365,7 +442,7 @@ def update_patient(
 @app.get("/patients/{patient_id}/assessments")
 def history(
     patient_id: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     patient_for(db, patient_id, user)
@@ -385,7 +462,7 @@ def history(
 @app.post("/assessments", status_code=201)
 def create_assessment(
     body: s.AssessmentInput,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     patient_for(db, body.patient_id, user)
@@ -402,7 +479,7 @@ def create_assessment(
 @app.get("/assessments/{assessment_id}")
 def get_assessment(
     assessment_id: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     return assessment_result(db, assessment_for(db, assessment_id, user))
@@ -411,7 +488,7 @@ def get_assessment(
 @app.get("/analyses/{analysis_id}/series")
 def get_analysis_series(
     analysis_id: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     analysis = db.get(m.Analysis, analysis_id)
@@ -425,7 +502,7 @@ def get_analysis_series(
 def update_assessment(
     assessment_id: str,
     body: s.AssessmentUpdate,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user, lock=True)
@@ -492,7 +569,7 @@ async def upload(
     assessment_id: str,
     file: UploadFile = File(...),
     view: Literal["anterior", "posterior", "lateral_right", "lateral_left"] = Form(...),
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user)
@@ -545,7 +622,7 @@ async def upload(
 @app.get("/media/{media_id}")
 def media_file(
     media_id: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     media = db.get(m.AssessmentMedia, media_id)
@@ -572,7 +649,7 @@ def media_file(
 def process(
     assessment_id: str,
     body: s.AnalyzeInput,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     analyze(db, assessment_id, body, user)
@@ -583,7 +660,7 @@ def process(
 def review(
     finding_id: str,
     body: s.ReviewInput,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     finding = db.get(m.AttentionFinding, finding_id)
@@ -632,7 +709,7 @@ def report(
     assessment_id: str,
     compare_to: str | None = None,
     analysis_id: str | None = None,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user)
@@ -691,13 +768,13 @@ def report(
 
 
 @app.get("/settings/rules")
-def rules(user: m.User = Depends(current_user)):
+def rules(user: Actor = Depends(current_user)):
     return RULESET
 
 
 @app.get("/admin/audit")
 def audit_log(
-    user: m.User = Depends(admin), db: DBSession = Depends(get_db, scope="function")
+    user: Actor = Depends(admin), db: DBSession = Depends(get_db, scope="function")
 ):
     return [
         row(item)

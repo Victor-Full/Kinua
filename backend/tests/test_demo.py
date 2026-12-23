@@ -116,7 +116,7 @@ def test_demo_subscription_exception_is_explicit(db, demo):
         c = s.get(m.Clinic, demo)
         c.subscription_status = "expired"
         c.access_expires_at = m.now() - timedelta(days=2)
-        u = s.scalar(select(m.User).where(m.User.clinic_id == demo))
+        u = s.scalar(select(m.ClinicMember).where(m.ClinicMember.clinic_id == demo))
         assert access_state(u, c)["allowed"]
         c.is_active = False
         assert access_state(u, c)["code"] == "clinic_suspended"
@@ -203,9 +203,12 @@ def test_demo_reset_preserves_other_tenant_and_media(
                     continue
                 # baseline included bootstrap demo data; only compare production ownership.
                 if (
-                    t.name in ("users", "patients", "assessments", "audit_logs")
+                    t.name
+                    in ("clinic_members", "patients", "assessments", "audit_logs")
                     and row.get("clinic_id") == demo
                 ):
+                    continue
+                if t.name == "users" and row["email"] == "demo@test.local":
                     continue
                 if t.name == "professionals" and row["registration"] == "DEMONSTRAÇÃO":
                     continue
@@ -258,7 +261,7 @@ def test_pdf_tenant_mark(db, auth, demo, demo_mark):
 
 def test_metrics_and_filters_exclude_demo(db, demo, client):
     with db() as s:
-        u = s.get(m.User, "user-1")
+        u = s.get(m.ClinicMember, "user-1")
         u.role = "platform_admin"
         s.commit()
     client.post(
@@ -330,7 +333,7 @@ def test_reset_prefix_rejects_foreign_objects(key):
 
 def test_reset_refuses_global_admin(db, demo):
     with db() as s:
-        u = s.scalar(select(m.User).where(m.User.clinic_id == demo))
+        u = s.scalar(select(m.ClinicMember).where(m.ClinicMember.clinic_id == demo))
         u.role = "platform_admin"
         s.commit()
     with pytest.raises(ValueError):
@@ -349,11 +352,11 @@ def test_cli_validation_does_not_echo_password(db, monkeypatch):
 
 def test_reset_refuses_cross_tenant_reference(db, demo):
     with db() as s:
-        demo_user = s.scalar(select(m.User).where(m.User.clinic_id == demo))
+        demo_user = s.scalar(select(m.ClinicMember).where(m.ClinicMember.clinic_id == demo))
         s.add(
             m.AuditLog(
                 clinic_id="clinic-1",
-                actor_id=demo_user.id,
+                actor_id=demo_user.user_id,
                 action="test.reference",
                 resource_id="fixture",
             )
@@ -366,4 +369,4 @@ def test_reset_refuses_cross_tenant_reference(db, demo):
             len(list(s.scalars(select(m.Patient).where(m.Patient.clinic_id == demo))))
             == 3
         )
-        assert s.get(m.User, demo_user.id)
+        assert s.get(m.User, demo_user.user_id)
