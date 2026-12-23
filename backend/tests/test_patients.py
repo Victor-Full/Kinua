@@ -1,5 +1,7 @@
 from datetime import date
 
+from sqlalchemy import select
+
 from app import models as m
 
 
@@ -67,3 +69,42 @@ def test_lists_carry_the_patient_name(auth, catalog):
 
 def test_search_requires_login(client):
     assert client.post("/patients/search", json={}).status_code == 401
+
+
+def test_archived_patient_leaves_the_lists_and_comes_back(auth, db):
+    kept, gone = create(auth, "Fica"), create(auth, "Sai")
+    url = f"/patients/{gone['id']}"
+    archived = auth.post(url + "/archive", json={"archived": True}).json()
+    assert archived["archived_at"]
+    # Repetir não muda a data nem registra de novo.
+    again = auth.post(url + "/archive", json={"archived": True}).json()
+    assert again["archived_at"] == archived["archived_at"]
+
+    assert [i["id"] for i in search(auth)["items"]] == [kept["id"]]
+    assert search(auth)["total"] == auth.get("/dashboard").json()["patients"] == 1
+    assert [i["id"] for i in search(auth, archived=True)["items"]] == [gone["id"]]
+
+    # A ficha continua legível, e nada novo entra nela.
+    assert auth.get(url).status_code == 200
+    assert auth.get(url + "/assessments").status_code == 200
+    edited = {"name": "Outro nome", "birth_date": "1990-01-01"}
+    assert auth.patch(url, json=edited).status_code == 409
+    new = {"patient_id": gone["id"]}
+    assert auth.post("/assessments", json=new).status_code == 409
+
+    auth.post(url + "/archive", json={"archived": False})
+    assert search(auth)["total"] == 2
+    assert auth.patch(url, json=edited).status_code == 200
+    with db() as session:
+        actions = set(session.scalars(select(m.AuditLog.action)))
+    assert {"patient.archived", "patient.restored"} <= actions
+
+
+def test_only_the_clinic_admin_archives(auth, client):
+    patient = create(auth, "Da clínica 1")
+    client.post(
+        "/auth/login",
+        json={"email": "user2@test.local", "password": "Test-password-123"},
+    )
+    refused = client.post(f"/patients/{patient['id']}/archive", json={"archived": True})
+    assert refused.status_code == 403

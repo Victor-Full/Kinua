@@ -203,7 +203,14 @@ class Patient(Base):
         UniqueConstraint("id", "clinic_id", name="uq_patients_id_clinic_id"),
         one_of("patients", "biological_sex", "", "female", "male", "intersex"),
         one_of("patients", "dominance", "", "right", "left", "both"),
-        Index("ix_patients_list", "clinic_id", text("created_at DESC"), "id"),
+        # Com `archived_at` no índice, contar a lista não abre nenhuma ficha.
+        Index(
+            "ix_patients_list",
+            "clinic_id",
+            text("created_at DESC"),
+            "id",
+            postgresql_include=["archived_at"],
+        ),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"))
@@ -220,6 +227,8 @@ class Patient(Base):
     notes: Mapped[str] = mapped_column(Text, **EMPTY)
     history: Mapped[str] = mapped_column(Text, **EMPTY)
     complaint: Mapped[str] = mapped_column(Text, **EMPTY)
+    # Arquivado sai das listas e não recebe avaliação nova. Nada é apagado.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

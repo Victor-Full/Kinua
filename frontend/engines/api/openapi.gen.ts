@@ -552,6 +552,23 @@ export interface paths {
     patch: operations["update_patient_patients__patient_id__patch"];
     trace?: never;
   };
+  "/patients/{patient_id}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Archive Patient */
+    post: operations["archive_patient_patients__patient_id__archive_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/patients/{patient_id}/assessments": {
     parameters: {
       query?: never;
@@ -1036,6 +1053,11 @@ export interface components {
       /** Password */
       password: string;
     };
+    /** PatientArchive */
+    PatientArchive: {
+      /** Archived */
+      archived: boolean;
+    };
     /** PatientInput */
     PatientInput: {
       /**
@@ -1099,6 +1121,11 @@ export interface components {
     };
     /** PatientSearch */
     PatientSearch: {
+      /**
+       * Archived
+       * @default false
+       */
+      archived?: boolean;
       /**
        * Limit
        * @default 50
@@ -2431,6 +2458,41 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["PatientUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  archive_patient_patients__patient_id__archive_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        patient_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PatientArchive"];
       };
     };
     responses: {
