@@ -1,12 +1,15 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -20,6 +23,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .core import search  # noqa: F401 -- função de busca usada em um índice
 from .core.database import Base
+from .core.guards import one_of
+
+REVIEW_STATES = (
+    "detected",
+    "needs_review",
+    "professional_confirmed",
+    "professional_rejected",
+)
 
 
 def uid() -> str:
@@ -35,6 +46,28 @@ class Clinic(Base):
         Boolean, default=False, server_default="false"
     )
     __tablename__ = "clinics"
+    __table_args__ = (
+        one_of(
+            "clinics",
+            "plan_code",
+            "trial",
+            "monthly",
+            "quarterly",
+            "annual",
+            "custom",
+            "lifetime",
+        ),
+        one_of(
+            "clinics",
+            "subscription_status",
+            "trial",
+            "active",
+            "suspended",
+            "expired",
+            "cancelled",
+        ),
+        CheckConstraint("max_users >= 1", name="ck_clinics_max_users"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     name: Mapped[str] = mapped_column(String(160))
 
@@ -72,6 +105,10 @@ class Clinic(Base):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        one_of("users", "role", "admin", "physiotherapist", "platform_admin"),
+        CheckConstraint("email = lower(email)", name="ck_users_email"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"), index=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
@@ -125,6 +162,8 @@ class LoginAttempt(Base):
 class Patient(Base):
     __tablename__ = "patients"
     __table_args__ = (
+        # Alvo da ligação com a avaliação, que exige a mesma clínica.
+        UniqueConstraint("id", "clinic_id", name="uq_patients_id_clinic_id"),
         Index("ix_patients_list", "clinic_id", text("created_at DESC"), "id"),
         # Busca por parte do nome, sem ligar para acento ou maiúscula.
         Index(
@@ -137,7 +176,7 @@ class Patient(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"))
     name: Mapped[str] = mapped_column(String(160))
-    birth_date: Mapped[str] = mapped_column(String(10))
+    birth_date: Mapped[date] = mapped_column(Date)
     details: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -145,6 +184,24 @@ class Patient(Base):
 class Assessment(Base):
     __tablename__ = "assessments"
     __table_args__ = (
+        # Paciente de uma clínica não entra em avaliação de outra.
+        ForeignKeyConstraint(
+            ["patient_id", "clinic_id"],
+            ["patients.id", "patients.clinic_id"],
+            name="fk_assessments_patient_same_clinic",
+        ),
+        one_of(
+            "assessments",
+            "kind",
+            "postural",
+            "functional",
+            "movement",
+            "sports",
+            "followup",
+        ),
+        one_of("assessments", "mode", "photo", "camera", "video"),
+        one_of("assessments", "side", "bilateral", "left", "right"),
+        one_of("assessments", "status", "draft", "review", "completed"),
         Index(
             "ix_assessments_patient_clinic_created_at",
             "patient_id",
@@ -161,7 +218,7 @@ class Assessment(Base):
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"))
-    patient_id: Mapped[str] = mapped_column(ForeignKey("patients.id"))
+    patient_id: Mapped[str] = mapped_column(String(36))
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     kind: Mapped[str] = mapped_column(String(40))
     mode: Mapped[str] = mapped_column(String(20))
@@ -226,6 +283,15 @@ class PoseFrame(Base):
 class ProcessingJob(Base):
     __tablename__ = "processing_jobs"
     __table_args__ = (
+        one_of(
+            "processing_jobs",
+            "state",
+            "pending",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+        ),
         Index("ix_processing_jobs_state_created_at", "state", "created_at"),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
@@ -284,6 +350,7 @@ class ClinicalRule(Base):
 
 class AttentionFinding(Base):
     __tablename__ = "attention_findings"
+    __table_args__ = (one_of("attention_findings", "state", *REVIEW_STATES),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     analysis_id: Mapped[str] = mapped_column(ForeignKey("analyses.id"), index=True)
     measurement_id: Mapped[str] = mapped_column(
@@ -300,6 +367,7 @@ class AttentionFinding(Base):
 
 class ProfessionalReview(Base):
     __tablename__ = "professional_reviews"
+    __table_args__ = (one_of("professional_reviews", "state", *REVIEW_STATES),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     finding_id: Mapped[str] = mapped_column(
         ForeignKey("attention_findings.id"), index=True
@@ -387,7 +455,17 @@ class AssessmentProtocol(Base):
 
 class AssessmentStepResult(Base):
     __tablename__ = "assessment_step_results"
-    __table_args__ = (UniqueConstraint("assessment_protocol_id", "step_key"),)
+    __table_args__ = (
+        UniqueConstraint("assessment_protocol_id", "step_key"),
+        one_of(
+            "assessment_step_results",
+            "state",
+            "not_started",
+            "in_progress",
+            "completed",
+            "skipped",
+        ),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     assessment_protocol_id: Mapped[str] = mapped_column(
         ForeignKey("assessment_protocols.id")

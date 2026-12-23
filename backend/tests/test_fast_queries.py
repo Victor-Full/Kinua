@@ -1,7 +1,7 @@
 """Busca sem acento e número de consultas que não cresce com a clínica."""
 
 import os
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from sqlalchemy import event
@@ -38,7 +38,7 @@ def test_search_ignores_accents(auth, typed):
 
 def test_search_never_shows_another_clinic(auth, db):
     with db() as session:
-        session.add(m.Patient(clinic_id="clinic-2", name="João", birth_date="1990"))
+        session.add(m.Patient(clinic_id="clinic-2", name="João", birth_date=date(1990, 1, 1)))
         session.commit()
     assert auth.post("/patients/search", json={"q": "joao"}).json()["total"] == 0
 
@@ -127,4 +127,5 @@ def test_no_index_repeats_the_start_of_another(db):
         repeated += [
             (table, a) for a in full for b in full if a != b and b[: len(a)] == a
         ]
-    assert repeated == []
+    # O índice de id + clínica existe para a ligação paciente e avaliação.
+    assert repeated == [("patients", ("id",))]

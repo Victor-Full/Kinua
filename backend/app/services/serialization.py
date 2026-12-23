@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import inspect, select
 
@@ -22,6 +22,8 @@ def row(item):
         value = getattr(item, column.key)
         if isinstance(value, datetime):
             value = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+            data[column.key] = value.isoformat()
+        elif isinstance(value, date):
             data[column.key] = value.isoformat()
         else:
             data[column.key] = value
@@ -99,7 +101,9 @@ def analysis_result(db, analysis, include_video_series=False):
         if include_video_series or not media.mime.startswith("video/")
         else []
     )
-    result["series_deferred"] = media.mime.startswith("video/") and not include_video_series
+    result["series_deferred"] = (
+        media.mime.startswith("video/") and not include_video_series
+    )
     return result
 
 

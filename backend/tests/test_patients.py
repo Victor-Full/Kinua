@@ -1,3 +1,5 @@
+from datetime import date
+
 from app import models as m
 
 
@@ -39,7 +41,7 @@ def test_other_clinic_is_invisible(auth, db):
     mine = create(auth, "Da minha clínica")
     with db() as session:
         stranger = m.Patient(
-            clinic_id="clinic-2", name="De outra", birth_date="1990-01-01"
+            clinic_id="clinic-2", name="De outra", birth_date=date(1990, 1, 1)
         )
         session.add(stranger)
         session.commit()

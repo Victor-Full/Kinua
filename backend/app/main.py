@@ -325,11 +325,11 @@ def create_patient(
     user: m.User = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
-    data = body.model_dump(mode="json")
+    data = body.model_dump(mode="json", exclude={"birth_date"})
     patient = m.Patient(
         clinic_id=user.clinic_id,
         name=data.pop("name"),
-        birth_date=data.pop("birth_date"),
+        birth_date=body.birth_date,
         details=data,
     )
     db.add(patient)
@@ -354,8 +354,8 @@ def update_patient(
         raise HTTPException(
             409, "Paciente alterado em outra janela. Reabra o cadastro antes de salvar."
         )
-    data = body.model_dump(mode="json", exclude={"expected_revision"})
-    patient.name, patient.birth_date = data.pop("name"), data.pop("birth_date")
+    data = body.model_dump(mode="json", exclude={"expected_revision", "birth_date"})
+    patient.name, patient.birth_date = data.pop("name"), body.birth_date
     patient.details = data
     audit(db, user, "patient.updated", patient.id)
     db.commit()
