@@ -1,60 +1,81 @@
 # Backup e recuperação
 
-> **Situação em 22/12/2026:** os scripts do banco existem e são testados no CI. **Fotos e vídeos ainda não têm
-> cópia de segurança**, e falta definir o segundo local. Nenhuma clínica deve usar o sistema antes disso.
+> **Situação em 23/12/2026:** cópia e restauração prontas e testadas, inclusive no CI. **Falta escolher onde guardar**
+> (outro provedor) e quem recebe o aviso de falha. Nenhuma clínica deve usar o sistema antes disso.
 
 Uma recuperação completa precisa de **banco e arquivos**. Um sem o outro não reabre as avaliações.
 
-## Backup do banco
+## Como funciona
 
-`ops/postgres-backup.sh`, na imagem `infra/postgres-ops.Dockerfile`. O script:
+O serviço `backup` do Compose faz uma cópia por dia, com [restic](https://restic.net):
 
-1. gera o `pg_dump` em formato próprio para restauração parcial;
-2. confere a estrutura com `pg_restore --list`, o número de tabelas e a versão do Alembic;
-3. calcula o SHA-256;
-4. envia cópia, SHA-256 e resumo para um armazenamento S3 e confere o tamanho.
+1. copia o banco (`pg_dump`) e confere se a cópia abre;
+2. copia as fotos e os vídeos;
+3. **criptografa antes de enviar**: quem guarda as cópias não consegue ler;
+4. envia só o que mudou desde a última;
+5. lê de volta uma parte sorteada, para achar defeito cedo.
+
+Medido com 3,8 GB fictícios: 38 s e 553 MB na primeira cópia; 9 MB na seguinte.
+
+## Ligar
+
+No `.env` do servidor:
 
 ```env
-BACKUP_DATABASE_URL=...        # o dono das tabelas; com o login do sistema a cópia falha
-BACKUP_PREFIX=backups/postgres
-BACKUP_KEEP_COUNT=30
-BACKUP_PRUNE_ENABLED=false     # só ligar depois de aprovar por quanto tempo guardar
-S3_ENDPOINT_URL=...
-S3_REGION=...
-S3_BUCKET=...                  # outro local, com senha própria; não o das fotos e vídeos
-S3_ACCESS_KEY_ID=...
-S3_SECRET_ACCESS_KEY=...
+RESTIC_REPOSITORY=s3:https://endereco/balde   # em OUTRO provedor, com conta própria
+RESTIC_PASSWORD=...                           # openssl rand -base64 32
+BACKUP_S3_ACCESS_KEY_ID=...
+BACKUP_S3_SECRET_ACCESS_KEY=...
+BACKUP_HOUR=6                                 # UTC: 3h da manhã em Brasília
+BACKUP_KEEP=                                  # vazio nunca apaga; ex.: --keep-daily 30 --keep-monthly 12
 ```
+
+```sh
+docker compose --profile backup up -d --build
+docker compose logs backup            # procure PASS
+docker compose exec backup kinua-backup   # uma cópia agora
+```
+
+- **Sem a senha, as cópias não abrem, e ninguém recupera.** Guarde `RESTIC_PASSWORD` também fora do servidor, com duas pessoas.
+- Ligue no provedor a proteção contra exclusão (versões ou bloqueio de objeto): protege de invasor que tente apagar as cópias.
+- Sem cópia nas últimas 26 horas, `docker compose ps` mostra o serviço como `unhealthy`.
+- Com `STORAGE_BACKEND=s3`, as fotos e os vídeos não ficam no servidor e este serviço não os alcança. Se o
+  servidor escolhido usar S3, a cópia entre provedores precisa ser definida junto.
 
 ## Teste de restauração
 
-`ops/postgres-restore-drill.sh` **apaga e recria** o banco de destino. Ele só roda com
-`RESTORE_DRILL_CONFIRM=KINUA_DISPOSABLE_ONLY` e recusa se origem e destino forem iguais.
+`kinua-restore-drill` restaura tudo em lugar descartável e confere o SHA-256 de **cada** foto e vídeo citado no banco.
+Ele **apaga** o banco de destino: só roda com a confirmação e recusa se o destino for o banco em uso.
 
-1. Prepare um PostgreSQL descartável e aponte `RESTORE_DATABASE_URL` para ele.
-2. Rode o script. Ele confere o SHA-256, restaura e verifica versão e tabelas essenciais.
-3. Procure `KINUA_RESTORE_DRILL overall=PASS`.
-4. Para usar o banco restaurado, rode `python -m alembic upgrade head` nele: a cópia não traz as permissões do sistema, e esse comando as refaz.
-5. Anote a data abaixo e descarte o banco.
+```sh
+docker compose exec db createdb -U biometria restauracao
+docker compose exec backup sh -c 'RESTORE_DRILL_CONFIRM=KINUA_DISPOSABLE_ONLY \
+  RESTORE_DATABASE_URL="${BACKUP_DATABASE_URL%/*}/restauracao" kinua-restore-drill'
+docker compose exec db dropdb -U biometria restauracao
+```
+
+Procure `PASS` e anote a data. Faça a cada três meses e antes de toda mudança grande no banco.
 
 | Data | Estrutura | Resultado |
 |---|---|---|
-| 22/12/2026 | `a91809260001` | Cópia e restauração com `pg_dump` e `pg_restore` em ambiente local, 3,9 GB fictícios: 16 s e 24 s, tabelas principais idênticas. O envio ao S3 não fez parte |
-| 16/09/2026 | `9e1609260000` | Script completo aprovado no Railway |
+| 23/12/2026 | `b12230260004` | Banco e arquivos fictícios, em ambiente local: todos os arquivos conferidos. Arquivo estragado de propósito foi percebido. Envio ao S3 não fez parte |
+| 22/12/2026 | `a91809260001` | Só o banco, 3,9 GB fictícios: 16 s para copiar e 24 s para restaurar |
+
+## Recuperar de verdade
+
+1. Servidor novo com o mesmo código, `.env` com a mesma `RESTIC_PASSWORD`, e só o banco no ar: `docker compose up -d db`.
+2. Entre no serviço de cópia: `docker compose run --rm --entrypoint sh -v kinua_media:/novo backup`
+   (confira o nome do volume com `docker volume ls`).
+3. `restic restore latest --host kinua --tag banco --target /tmp/r` e
+   `pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error -d "$BACKUP_DATABASE_URL" /tmp/r/kinua/banco.custom`.
+4. `restic restore latest --host kinua --tag arquivos --target /novo/media` e `chown -R 10001:10001 /novo/media`.
+5. Suba o resto e rode `python -m alembic upgrade head` no backend. A cópia não traz as permissões do sistema, e esse comando as refaz.
 
 ## A definir antes da entrega
 
-- Segundo local, para banco e arquivos.
-- Quanto se aceita perder (hoje seria até um dia) e em quanto tempo o sistema precisa voltar.
-- Por quanto tempo guardar as cópias.
+- Onde guardar as cópias, em outro provedor.
+- Quanto se aceita perder (hoje, até um dia) e em quanto tempo o sistema precisa voltar.
+- Por quanto tempo guardar as cópias (`BACKUP_KEEP`).
 - Quem recebe o aviso de falha.
-
-Sugestão: teste de restauração a cada três meses e antes de toda mudança grande no banco.
-
-## Segurança
-
-- A cópia tem os mesmos dados sensíveis do banco: mesma proteção.
-- Credencial de backup separada e com o menor acesso possível.
-- Nunca registrar senha, URL com credencial ou segredo.
 
 A operação antiga está em [`historico/backup-railway-2026-09.md`](historico/backup-railway-2026-09.md).
