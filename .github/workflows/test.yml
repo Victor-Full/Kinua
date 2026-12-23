@@ -106,8 +106,10 @@ jobs:
           retention-days: 7
 
   e2e-safari:
-    # macOS: o WebKit do Linux não roda o detector corporal.
-    runs-on: macos-15
+    # macOS: o WebKit do Linux não roda o detector corporal. Precisa ser Apple
+    # Silicon: o MediaPipe não tem versão para Mac Intel. No macos-15, o GitHub
+    # cancelou o teste várias vezes por falta de máquina.
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
