@@ -6,6 +6,8 @@ const actions: Readonly<Record<string, string>> = {
   "bootstrap.created": "Primeiro administrador criado",
   "patient.created": "Paciente cadastrado",
   "patient.updated": "Paciente alterado",
+  "patient.archived": "Paciente arquivado",
+  "patient.restored": "Paciente reativado",
   "assessment.created": "Avaliação iniciada",
   "assessment.updated": "Avaliação alterada",
   "media.uploaded": "Foto enviada",

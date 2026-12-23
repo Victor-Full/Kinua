@@ -74,6 +74,8 @@ export const kinua = {
     create(s.patientSchema, "/patients", body),
   updatePatient: (id: string, body: PatientUpdate) =>
     change(s.patientSchema, `/patients/${id}`, body),
+  archivePatient: (id: string, archived: boolean) =>
+    create(s.patientSchema, `/patients/${id}/archive`, { archived }),
   patientAssessments: (id: string) =>
     read(z.array(s.assessmentSummarySchema), `/patients/${id}/assessments`),
   patientROM: (id: string) =>

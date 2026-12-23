@@ -37,6 +37,7 @@ export const patientSchema = z.object({
   name: text,
   birth_date: text,
   revision: z.optional(text),
+  archived_at: z.optional(z.nullable(text)),
   details: z.record(text, z.nullable(z.union([text, number]))),
 });
 

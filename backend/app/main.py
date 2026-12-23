@@ -50,7 +50,13 @@ from .core.security import (
 )
 from .report_brand import report_filename
 from .reports import make_pdf
-from .repositories import assessment_for, audit, patient_for, record
+from .repositories import (
+    active_patient_for,
+    assessment_for,
+    audit,
+    patient_for,
+    record,
+)
 from .services.analysis import analyze
 from .services.comparison import compare
 from .services.serialization import analysis_series, assessment_result, row
@@ -341,7 +347,9 @@ def dashboard(
         "patients": db.scalar(
             select(func.count())
             .select_from(m.Patient)
-            .where(m.Patient.clinic_id == user.clinic_id)
+            .where(
+                m.Patient.clinic_id == user.clinic_id, m.Patient.archived_at.is_(None)
+            )
         ),
         "assessments": db.scalar(
             select(func.count()).select_from(m.Assessment).where(scope)
@@ -369,7 +377,11 @@ def search_patients(
     user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
-    where = [m.Patient.clinic_id == user.clinic_id]
+    archived = m.Patient.archived_at
+    where = [
+        m.Patient.clinic_id == user.clinic_id,
+        archived.is_not(None) if body.archived else archived.is_(None),
+    ]
     if body.q:
         where.append(contains(m.Patient.name, body.q))
     order = (m.Patient.created_at.desc(), m.Patient.id)
@@ -426,7 +438,7 @@ def update_patient(
     user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
-    patient = patient_for(db, patient_id, user, lock=True)
+    patient = active_patient_for(db, patient_id, user, lock=True)
     if (
         body.expected_revision is not None
         and body.expected_revision != row(patient)["revision"]
@@ -440,6 +452,22 @@ def update_patient(
         setattr(patient, field, value)
     audit(db, user, "patient.updated", patient.id)
     db.commit()
+    return row(patient)
+
+
+@app.post("/patients/{patient_id}/archive")
+def archive_patient(
+    patient_id: str,
+    body: s.PatientArchive,
+    user: Actor = Depends(admin),
+    db: DBSession = Depends(get_db, scope="function"),
+):
+    patient = patient_for(db, patient_id, user, lock=True)
+    if bool(patient.archived_at) != body.archived:
+        patient.archived_at = m.now() if body.archived else None
+        action = "patient.archived" if body.archived else "patient.restored"
+        audit(db, user, action, patient.id)
+        db.commit()
     return row(patient)
 
 
@@ -469,7 +497,7 @@ def create_assessment(
     user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
-    patient_for(db, body.patient_id, user)
+    active_patient_for(db, body.patient_id, user)
     assessment = m.Assessment(
         clinic_id=user.clinic_id, created_by=user.id, **body.model_dump()
     )

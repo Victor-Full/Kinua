@@ -12,6 +12,7 @@ import { useNavigate } from "@/shared/providers/UnsavedChanges";
 import { routes } from "@/shared/routes";
 import { Button } from "@/shared/ui/Button";
 import { Loading, LoadError } from "@/shared/ui/feedback";
+import ArchivePatient from "./ArchivePatient";
 import { PatientLoaded } from "./PatientLoaded";
 import { patientsDescription } from "./texts";
 
@@ -37,6 +38,7 @@ function Record({ patient }: { patient: Patient }) {
     error,
     reload,
   } = useApiQuery(queries.history(patient.id));
+  const active = !patient.archived_at;
   const open = (id: string) => navigate(routes.assessment(id));
   return (
     <>
@@ -45,17 +47,24 @@ function Record({ patient }: { patient: Patient }) {
           <ChevronLeft size={17} />
           Todos os pacientes
         </Button>
-        <Button onClick={() => navigate(routes.newAssessment(patient.id))}>
-          <Plus size={17} />
-          Avaliar paciente
-        </Button>
+        {active && (
+          <Button onClick={() => navigate(routes.newAssessment(patient.id))}>
+            <Plus size={17} />
+            Avaliar paciente
+          </Button>
+        )}
       </div>
-      <Button
-        variant="secondary"
-        onClick={() => navigate(routes.editPatient(patient.id))}
-      >
-        Editar paciente
-      </Button>
+      <div className="button-row">
+        {active && (
+          <Button
+            variant="secondary"
+            onClick={() => navigate(routes.editPatient(patient.id))}
+          >
+            Editar paciente
+          </Button>
+        )}
+        <ArchivePatient patient={patient} />
+      </div>
       <section className="panel patient-detail">
         <span className="avatar large">{patient.name[0]}</span>
         <div>
@@ -79,17 +88,19 @@ function Record({ patient }: { patient: Patient }) {
           !error && <Loading>Carregando histórico…</Loading>
         )}
       </section>
-      <div className="button-row">
-        <Button onClick={() => navigate(routes.protocols(patient.id))}>
-          Iniciar protocolo
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() => navigate(routes.rom(patient.id))}
-        >
-          Medir ROM
-        </Button>
-      </div>
+      {active && (
+        <div className="button-row">
+          <Button onClick={() => navigate(routes.protocols(patient.id))}>
+            Iniciar protocolo
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => navigate(routes.rom(patient.id))}
+          >
+            Medir ROM
+          </Button>
+        </div>
+      )}
       <ROMHistory patientId={patient.id} onOpen={open} />
       {history && <Comparison key={history.length} history={history} />}
     </>

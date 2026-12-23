@@ -5,13 +5,14 @@ import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useDebounced } from "@/shared/hooks/useDebounced";
 
 /** Pacientes buscados no servidor, uma página por vez. */
-export function usePatientPage(search: string) {
+export function usePatientPage(search: string, archived = false) {
   const q = useDebounced(search.trim(), 250);
-  const [position, setPosition] = useState({ q, offset: 0 });
+  const list = `${archived}:${q}`;
+  const [position, setPosition] = useState({ list, offset: 0 });
   // Busca nova recomeça da primeira página.
-  const offset = position.q === q ? position.offset : 0;
+  const offset = position.list === list ? position.offset : 0;
   const { data, error, reload } = useApiQuery({
-    ...queries.patientPage(q, offset),
+    ...queries.patientPage(q, offset, archived),
     // A lista anterior fica na tela enquanto a próxima chega.
     placeholderData: keepPreviousData,
   });
@@ -24,7 +25,7 @@ export function usePatientPage(search: string) {
       size: PATIENTS_PER_PAGE,
       total: data?.total ?? 0,
       onMove(next: number) {
-        setPosition({ q, offset: next });
+        setPosition({ list, offset: next });
         window.scrollTo(0, 0);
       },
     },

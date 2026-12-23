@@ -165,13 +165,17 @@ describe("pacientes", () => {
     await screen.findByText("Paciente 0");
     click("Próximos");
     await waitFor(() =>
-      expect(search).toHaveBeenLastCalledWith({ q: "", offset: 50, limit: 50 }),
+      expect(search).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: "", offset: 50, limit: 50 }),
+      ),
     );
     search.mockResolvedValue({ items: [], total: 0 });
     type("Buscar paciente", "Zé");
     await screen.findByText("Nenhum resultado");
     // Busca nova começa da primeira página.
-    expect(search).toHaveBeenLastCalledWith({ q: "Zé", offset: 0, limit: 50 });
+    expect(search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "Zé", offset: 0, limit: 50 }),
+    );
   });
 
   it("escolha para relatórios só mostra a busca quando precisa", async () => {
@@ -186,7 +190,7 @@ describe("pacientes", () => {
     vi.spyOn(kinua, "patientAssessments").mockResolvedValue([assessment]);
     vi.spyOn(kinua, "patientROM").mockResolvedValue([]);
     vi.spyOn(kinua, "romMovements").mockResolvedValue([]);
-    renderScreen(<PatientDetail id="p1" />);
+    openClinic(<PatientDetail id="p1" />);
     await screen.findByText("Nascimento: 02/01/1990");
     for (const [name, path] of [
       ["Avaliar paciente", "/avaliacoes/nova?paciente=p1"],
@@ -199,6 +203,65 @@ describe("pacientes", () => {
       expect(nav.push).toHaveBeenLastCalledWith(path);
     }
     expect(await screen.findByText("Postural")).toBeTruthy();
+  });
+
+  it("arquivar pede confirmação, tira as ações e permite voltar", async () => {
+    const read = vi.spyOn(kinua, "patient").mockResolvedValue(patient);
+    vi.spyOn(kinua, "patientAssessments").mockResolvedValue([]);
+    vi.spyOn(kinua, "patientROM").mockResolvedValue([]);
+    vi.spyOn(kinua, "romMovements").mockResolvedValue([]);
+    const archived = { ...patient, archived_at: "2026-12-23T12:00:00Z" };
+    const archive = vi
+      .spyOn(kinua, "archivePatient")
+      .mockImplementation(async (_, to) => {
+        read.mockResolvedValue(to ? archived : patient);
+        return to ? archived : patient;
+      });
+    openClinic(<PatientDetail id="p1" />);
+    await screen.findByText("Nascimento: 02/01/1990");
+    click("Arquivar paciente");
+    click("Cancelar");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(archive).not.toHaveBeenCalled();
+
+    click("Arquivar paciente");
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByText("Arquivar paciente"),
+    );
+    await screen.findByText(/Paciente arquivado\./);
+    expect(archive).toHaveBeenLastCalledWith("p1", true);
+    for (const name of ["Avaliar paciente", "Editar paciente", "Medir ROM"])
+      expect(screen.queryByRole("button", { name })).toBeNull();
+
+    click("Reativar paciente");
+    await screen.findByText("Avaliar paciente");
+    expect(archive).toHaveBeenLastCalledWith("p1", false);
+  });
+
+  it("só o administrador vê o botão de arquivar", async () => {
+    vi.spyOn(kinua, "patient").mockResolvedValue(patient);
+    vi.spyOn(kinua, "patientAssessments").mockResolvedValue([]);
+    vi.spyOn(kinua, "patientROM").mockResolvedValue([]);
+    vi.spyOn(kinua, "romMovements").mockResolvedValue([]);
+    openClinic(<PatientDetail id="p1" />, {
+      ...user,
+      role: "physiotherapist",
+    });
+    await screen.findByText("Nascimento: 02/01/1990");
+    expect(screen.queryByText("Arquivar paciente")).toBeNull();
+  });
+
+  it("a lista mostra os arquivados à parte", async () => {
+    openClinic(<PatientList />);
+    await screen.findByRole("cell", { name: patient.name });
+    vi.mocked(kinua.searchPatients).mockResolvedValue({ items: [], total: 0 });
+    click("Ver arquivados");
+    await screen.findByText("Nenhum paciente arquivado");
+    expect(kinua.searchPatients).toHaveBeenLastCalledWith(
+      expect.objectContaining({ archived: true, offset: 0 }),
+    );
+    click("Voltar aos pacientes ativos");
+    await screen.findByRole("cell", { name: patient.name });
   });
 
   it("endereço de paciente que não existe explica e oferece saída", async () => {

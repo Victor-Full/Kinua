@@ -34,6 +34,16 @@ def patient_for(
     return item
 
 
+def active_patient_for(
+    db: Session, identifier: str, user: Actor, lock=False
+) -> Patient:
+    """Paciente que pode ser alterado ou avaliado."""
+    patient = patient_for(db, identifier, user, lock)
+    if patient.archived_at:
+        raise HTTPException(409, "Paciente arquivado. Reative para continuar.")
+    return patient
+
+
 def audit(db: Session, user: Actor, action: str, resource_id: str):
     record(db, user.clinic_id, user.id, action, resource_id)
 

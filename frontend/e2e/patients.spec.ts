@@ -70,3 +70,48 @@ test("clínica com muitos pacientes: páginas, busca e escolha do mais antigo", 
   await page.getByRole("button", { name: "Iniciar captura" }).click();
   await expect(page.getByRole("heading", { name: oldest })).toBeVisible();
 });
+
+test("paciente arquivado sai da lista, guarda o histórico e volta", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.E2E_ISOLATED !== "1" || !process.env.E2E_PASSWORD,
+    "Requires isolated QA",
+  );
+  page.setDefaultTimeout(12000);
+  await page.goto("/pacientes");
+  await page.getByLabel("E-mail", { exact: true }).fill(process.env.E2E_EMAIL!);
+  await page
+    .getByLabel("Senha", { exact: true })
+    .fill(process.env.E2E_PASSWORD!);
+  await page.getByRole("button", { name: "Entrar na plataforma" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Pacientes", exact: true }),
+  ).toBeVisible();
+  const name = "Arquivado " + Date.now();
+  const id = await createPatient(page, name);
+
+  await page.goto("/pacientes/" + id);
+  await page.getByRole("button", { name: "Arquivar paciente" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Arquivar paciente" })
+    .click();
+  await expect(page.getByText("Paciente arquivado.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Avaliar paciente" }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Todos os pacientes" }).click();
+  const cell = page.getByRole("cell", { name });
+  await page.getByLabel("Buscar paciente", { exact: true }).fill(name);
+  await expect(page.getByText("Nenhum resultado")).toBeVisible();
+  await page.getByRole("button", { name: "Ver arquivados" }).click();
+  await expect(cell).toBeVisible();
+
+  await page.getByRole("button", { name: "Abrir", exact: true }).click();
+  await page.getByRole("button", { name: "Reativar paciente" }).click();
+  await expect(
+    page.getByRole("button", { name: "Avaliar paciente" }),
+  ).toBeVisible();
+});

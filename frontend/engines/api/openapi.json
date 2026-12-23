@@ -609,6 +609,20 @@
         "title": "Login",
         "type": "object"
       },
+      "PatientArchive": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "archived"
+        ],
+        "title": "PatientArchive",
+        "type": "object"
+      },
       "PatientInput": {
         "additionalProperties": false,
         "properties": {
@@ -724,6 +738,11 @@
       "PatientSearch": {
         "additionalProperties": false,
         "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
           "limit": {
             "default": 50,
             "maximum": 100.0,
@@ -2673,6 +2692,53 @@
           }
         },
         "summary": "Update Patient"
+      }
+    },
+    "/patients/{patient_id}/archive": {
+      "post": {
+        "operationId": "archive_patient_patients__patient_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientArchive"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Archive Patient"
       }
     },
     "/patients/{patient_id}/assessments": {

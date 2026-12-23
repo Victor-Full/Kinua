@@ -6,7 +6,8 @@
 - Sessões opacas, hash SHA-256 no banco, cookies HttpOnly/Secure/SameSite Strict em produção.
 - CORS/origens explícitas e proteção adicional em mutações por `X-Requested-With`.
 - Rate limit de login por conta/janela.
-- Isolamento por `clinic_id` em recursos clínicos.
+- Isolamento por `clinic_id` em recursos clínicos, no código e de novo dentro do banco (row level security).
+- O sistema em uso não é dono das tabelas: não apaga paciente nem altera laudo ou auditoria.
 - `platform_admin` sem acesso clínico automático.
 - Uploads com limite, validação/decodificação e nomes de storage controlados pelo servidor.
 - Imagens normalizadas removem EXIF/localização; storage não é diretório público.
@@ -41,8 +42,8 @@ Fotos/webcam usam MediaPipe no browser. A imagem só é enviada ao backend KINUA
 
 1. segundo fator (MFA) e recuperação de senha;
 2. sessão renovada com o uso;
-3. etapas restantes do plano de segurança e desempenho do banco;
-4. cópia de segurança de banco e arquivos em outro local;
+3. conta do sistema separada da conta dona do banco no servidor das clínicas (ver `deployment.md`);
+4. escolher onde guardar a cópia de segurança de banco e arquivos, que já está pronta;
 5. registros de erro, monitoramento e alertas;
 6. repositório privado na homologação (público de propósito durante o desenvolvimento, só com dados fictícios);
 7. teste de invasão externo;
@@ -59,7 +60,7 @@ resposta a incidentes e contratos.
 
 **Guarda do prontuário, a confirmar com o jurídico:** a [Lei 13.787/2018](https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13787.htm)
 permite eliminar após 20 anos do último registro; a [Resolução COFFITO 414/2012](https://www.legisweb.com.br/legislacao/?id=241547)
-exige no mínimo 5. O sistema ainda não tem exclusão de paciente: a regra precisa ser definida antes.
+exige no mínimo 5. Até a regra ser definida, o sistema arquiva o paciente e não apaga nada.
 
 Servidor fora do Brasil exige avaliar a transferência internacional.
 

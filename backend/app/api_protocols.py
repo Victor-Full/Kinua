@@ -12,7 +12,7 @@ from . import models as m
 from .accounts import Actor
 from .core.database import get_db
 from .core.security import current_user
-from .repositories import assessment_for, audit, patient_for
+from .repositories import active_patient_for, assessment_for, audit, patient_for
 from .rom import DEFINITIONS, VERSION, ROMEngine
 from .rom import definition as rom_definition
 from .schemas import Landmark, StrictModel
@@ -200,7 +200,7 @@ def start(
     user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
-    patient_for(db, body.patient_id, user)
+    active_patient_for(db, body.patient_id, user)
     version = db.get(m.ProtocolVersion, body.version_id)
     if not version:
         raise HTTPException(404, "Versão de protocolo não encontrada.")
@@ -405,7 +405,7 @@ def start_rom(
     user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
-    patient_for(db, body.patient_id, user)
+    active_patient_for(db, body.patient_id, user)
     child = make_rom(db, user, body.patient_id, body.movement, body.side)
     db.commit()
     return {"assessment_id": child.id}
