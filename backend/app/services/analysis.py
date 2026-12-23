@@ -12,8 +12,8 @@ from ..models import (
     AttentionFinding,
     BiomechanicalMeasurement,
     PoseFrame,
-    PoseLandmark,
 )
+from ..pose_points import pack
 from ..repositories import assessment_for, audit
 from ..schemas import AnalyzeInput
 from ..storage import brightness, get_storage, storage_operation
@@ -76,12 +76,12 @@ def analyze(
     db.add(analysis)
     db.flush()
     frame = PoseFrame(
-        analysis_id=analysis.id, frame_index=0, timestamp_ms=body.timestamp_ms
+        analysis_id=analysis.id,
+        frame_index=0,
+        timestamp_ms=body.timestamp_ms,
+        points=pack(body.landmarks),
     )
     db.add(frame)
-    db.flush()
-    for p in body.landmarks:
-        db.add(PoseLandmark(frame_id=frame.id, **p.model_dump()))
     for m in measures:
         measurement = BiomechanicalMeasurement(analysis_id=analysis.id, **m)
         db.add(measurement)
