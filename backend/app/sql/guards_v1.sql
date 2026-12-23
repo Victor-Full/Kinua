@@ -86,6 +86,8 @@ BEGIN
   FOREACH tabela IN ARRAY ARRAY['analyses', 'pose_frames', 'pose_landmarks',
     'biomechanical_measurements', 'rom_measurements', 'professional_reviews',
     'reports', 'audit_logs'] LOOP
+    -- `pose_landmarks` deixou de existir na migração b12230260003.
+    CONTINUE WHEN tabela = 'pose_landmarks' AND to_regclass(tabela) IS NULL;
     EXECUTE format('CREATE TRIGGER immutable BEFORE UPDATE OR TRUNCATE ON %I
       FOR EACH STATEMENT EXECUTE FUNCTION kinua_immutable()', tabela);
   END LOOP;

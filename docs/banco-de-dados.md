@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12230260002`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12230260003`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
@@ -12,7 +12,7 @@ clinics ─┬─ clinic_members
          ├─ audit_logs
          └─ patients ── assessments ─┬─ assessment_media ─┬─ analyses ─┬─ biomechanical_measurements ─┬─ attention_findings ── professional_reviews
                                      │                    │            │                              └─ rom_measurements
-                                     │                    │            └─ pose_frames ── pose_landmarks
+                                     │                    │            └─ pose_frames
                                      │                    └─ processing_jobs
                                      ├─ reports
                                      ├─ rom_sessions
@@ -50,7 +50,7 @@ protocol_categories ── protocols ── protocol_versions
 | Tabela | O que guarda |
 |---|---|
 | `analyses` | Uma análise de uma mídia, com as versões usadas |
-| `pose_frames`, `pose_landmarks` | Cada quadro e seus 33 pontos do corpo. É a maior parte do banco |
+| `pose_frames` | Cada quadro e seus 33 pontos do corpo, em uma lista (`points`). É a maior parte do banco |
 | `biomechanical_measurements` | Medidas calculadas |
 | `rom_measurements` | Amplitude de movimento ligada à medida |
 | `attention_findings`, `professional_reviews` | Registros para revisão e cada decisão do profissional |
@@ -84,6 +84,8 @@ protocol_categories ── protocols ── protocol_versions
   conexões (`DB_CONNECTIONS`, 15 por cópia) e devolve a conexão antes de enviar a resposta. Um teste cobra.
 - Espera máxima: 20 s na fila, 2 s por um registro em uso e 30 s por consulta. Passou disso, responde 503 e a pessoa tenta de novo.
 - A API entrega a ficha do paciente em `details`, mas no banco cada campo é uma coluna, com tamanho e valores conferidos.
+- Os pontos do quadro são 132 números: x, y, z e visibilidade de cada ponto, na ordem de `LANDMARK_NAMES`.
+  Essa ordem nunca muda. Leitura e escrita passam por `app/pose_points.py`. Um teste cobra a ordem e os valores.
 - O `worker` apaga, de hora em hora, sessões vencidas e contagens de senha errada com mais de um dia.
 - A fila de vídeos usa `FOR UPDATE SKIP LOCKED`: dois processadores não pegam o mesmo vídeo.
 - A fila de vídeos é em rodízio: a próxima é a clínica atendida há mais tempo. Uma clínica com muitos vídeos não atrasa as outras.

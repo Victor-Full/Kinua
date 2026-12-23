@@ -2,6 +2,7 @@ import uuid
 from datetime import date, datetime, timezone
 
 from sqlalchemy import (
+    ARRAY,
     JSON,
     Boolean,
     CheckConstraint,
@@ -317,9 +318,18 @@ class Analysis(Base):
 
 class PoseFrame(Base):
     __tablename__ = "pose_frames"
-    __table_args__ = (UniqueConstraint("analysis_id", "frame_index"),)
+    __table_args__ = (
+        UniqueConstraint("analysis_id", "frame_index"),
+        CheckConstraint(
+            "cardinality(points) IN (0, 132)", name="ck_pose_frames_points"
+        ).ddl_if(dialect="postgresql"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     analysis_id: Mapped[str] = mapped_column(ForeignKey("analyses.id"))
+    # Os 33 pontos do corpo do quadro. Ver app/pose_points.py.
+    points: Mapped[list[float | None]] = mapped_column(
+        ARRAY(Float).with_variant(JSON, "sqlite"), default=list, server_default="{}"
+    )
     frame_index: Mapped[int] = mapped_column(Integer)
     timestamp_ms: Mapped[float] = mapped_column(Float)
     measurements: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
@@ -364,18 +374,6 @@ class VideoTurn(Base):
     __tablename__ = "video_turns"
     clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"), primary_key=True)
     served_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
-
-
-class PoseLandmark(Base):
-    __tablename__ = "pose_landmarks"
-    __table_args__ = (UniqueConstraint("frame_id", "name"),)
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
-    frame_id: Mapped[str] = mapped_column(ForeignKey("pose_frames.id"))
-    name: Mapped[str] = mapped_column(String(40))
-    x: Mapped[float] = mapped_column(Float)
-    y: Mapped[float] = mapped_column(Float)
-    z: Mapped[float | None] = mapped_column(Float, nullable=True)
-    visibility: Mapped[float] = mapped_column(Float)
 
 
 class BiomechanicalMeasurement(Base):
