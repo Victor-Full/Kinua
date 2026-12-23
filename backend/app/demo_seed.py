@@ -24,7 +24,6 @@ OWNERSHIP = {
     "patients": ("clinic_id", "clinics"),
     "assessments": ("clinic_id", "clinics"),
     "audit_logs": ("clinic_id", "clinics"),
-    "professionals": ("user_id", "users"),
     "sessions": ("user_id", "users"),
     "assessment_media": ("assessment_id", "assessments"),
     "analyses": ("assessment_id", "assessments"),
@@ -57,7 +56,8 @@ def demo_key(key, clinic_id):
 def reset_rows(db, clinic):
     if not clinic.is_demo:
         raise ValueError("Reset recusado: clínica não é demonstração.")
-    users = list(db.scalars(
+    users = list(
+        db.scalars(
             select(m.User)
             .join(m.ClinicMember, m.ClinicMember.user_id == m.User.id)
             .where(m.ClinicMember.clinic_id == clinic.id)
@@ -234,7 +234,7 @@ def seed_demo(factory, email, password, reset=False):
                 raise RuntimeError(
                     "Falha ao conferir credencial persistida; transação cancelada"
                 )
-            db.add(m.Professional(user_id=user.id, registration="DEMONSTRAÇÃO"))
+            user.registration = "DEMONSTRAÇÃO"
             patients = []
             for name, birth in [
                 ("Ana Demonstração", "1990-05-12"),
@@ -245,9 +245,7 @@ def seed_demo(factory, email, password, reset=False):
                     clinic_id=clinic.id,
                     name=name,
                     birth_date=date.fromisoformat(birth),
-                    details={
-                        "notes": "Registro sintético de demonstração. Não representa pessoa real."
-                    },
+                    notes="Registro sintético de demonstração. Não representa pessoa real.",
                 )
                 db.add(patient)
                 db.flush()

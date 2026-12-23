@@ -10,7 +10,7 @@ from .accounts import new_account
 from .clinical.engine import RULESET
 from .core.database import SessionLocal
 from .core.security import hasher
-from .models import Clinic, ClinicalRule, Professional, User
+from .models import Clinic, ClinicalRule, User
 from .repositories import record
 
 
@@ -60,8 +60,6 @@ def main():
             role="platform_admin" if args.platform_admin else "admin",
             password_hash=hasher.hash(password),
         )
-
-        db.add(Professional(user_id=member.user_id))
 
         for rule in RULESET["rules"]:
             if not db.get(ClinicalRule, rule["id"]):

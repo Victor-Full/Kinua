@@ -405,9 +405,8 @@ def create_patient(
     data = body.model_dump(mode="json", exclude={"birth_date"})
     patient = m.Patient(
         clinic_id=user.clinic_id,
-        name=data.pop("name"),
         birth_date=body.birth_date,
-        details=data,
+        **data,
     )
     db.add(patient)
     db.flush()
@@ -432,8 +431,9 @@ def update_patient(
             409, "Paciente alterado em outra janela. Reabra o cadastro antes de salvar."
         )
     data = body.model_dump(mode="json", exclude={"expected_revision", "birth_date"})
-    patient.name, patient.birth_date = data.pop("name"), body.birth_date
-    patient.details = data
+    patient.birth_date = body.birth_date
+    for field, value in data.items():
+        setattr(patient, field, value)
     audit(db, user, "patient.updated", patient.id)
     db.commit()
     return row(patient)

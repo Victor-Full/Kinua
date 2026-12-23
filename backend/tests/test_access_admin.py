@@ -1,6 +1,6 @@
 import io
-from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from botocore.exceptions import ClientError
@@ -416,32 +416,47 @@ def test_access_policy_distinguishes_user_and_clinic_blocks(platform):
     ).json()
     user = _platform_user(platform, clinic["id"], "states@test.local")
 
-    assert platform.patch(
-        "/platform/users/" + user["id"], json={"is_active": False}
-    ).status_code == 200
+    assert (
+        platform.patch(
+            "/platform/users/" + user["id"], json={"is_active": False}
+        ).status_code
+        == 200
+    )
     denied = _fresh_login("states@test.local")
     assert denied.status_code == 403
     assert denied.json()["detail"]["code"] == "account_disabled"
 
-    assert platform.patch(
-        "/platform/users/" + user["id"], json={"is_active": True}
-    ).status_code == 200
-    assert platform.patch(
-        "/platform/clinics/" + clinic["id"],
-        json={"subscription_status": "suspended"},
-    ).status_code == 200
+    assert (
+        platform.patch(
+            "/platform/users/" + user["id"], json={"is_active": True}
+        ).status_code
+        == 200
+    )
+    assert (
+        platform.patch(
+            "/platform/clinics/" + clinic["id"],
+            json={"subscription_status": "suspended"},
+        ).status_code
+        == 200
+    )
     denied = _fresh_login("states@test.local")
     assert denied.status_code == 403
     assert denied.json()["detail"]["code"] == "clinic_suspended"
 
-    assert platform.patch(
-        "/platform/clinics/" + clinic["id"],
-        json={"subscription_status": "active", "is_active": True},
-    ).status_code == 200
-    assert platform.patch(
-        "/platform/users/" + user["id"],
-        json={"access_expires_at": (m.now() - timedelta(seconds=1)).isoformat()},
-    ).status_code == 200
+    assert (
+        platform.patch(
+            "/platform/clinics/" + clinic["id"],
+            json={"subscription_status": "active", "is_active": True},
+        ).status_code
+        == 200
+    )
+    assert (
+        platform.patch(
+            "/platform/users/" + user["id"],
+            json={"access_expires_at": (m.now() - timedelta(seconds=1)).isoformat()},
+        ).status_code
+        == 200
+    )
     denied = _fresh_login("states@test.local")
     assert denied.status_code == 403
     assert denied.json()["detail"]["code"] == "user_access_expired"

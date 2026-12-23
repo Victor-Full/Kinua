@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import inspect, select
 
 from ..models import (
+    PATIENT_DETAILS,
     Analysis,
     AssessmentMedia,
     AttentionFinding,
@@ -28,6 +29,7 @@ def row(item):
         else:
             data[column.key] = value
     if item.__tablename__ == "patients":
+        data["details"] = {name: data.pop(name) for name in PATIENT_DETAILS}
         content = {k: data[k] for k in ("name", "birth_date", "details")}
         data["revision"] = hashlib.sha256(
             json.dumps(content, sort_keys=True).encode()
