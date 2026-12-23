@@ -60,12 +60,14 @@ def test_unknown_value_is_refused(session, field):
 
 
 @pytest.mark.parametrize(
-    "change", [{"role": "root"}, {"email": "MAIUSCULA@test.local"}]
+    "model, field, value",
+    [
+        (m.ClinicMember, "role", "root"),
+        (m.User, "email", "MAIUSCULA@test.local"),
+    ],
 )
-def test_invalid_account_is_refused(session, change):
-    user = session.get(m.User, "user-1")
-    for name, value in change.items():
-        setattr(user, name, value)
+def test_invalid_account_is_refused(session, model, field, value):
+    setattr(session.get(model, "user-1"), field, value)
     refused(session, lambda: None)
 
 

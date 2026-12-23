@@ -16,7 +16,7 @@ from . import models as m
 from .biomechanics.motion import MotionEngine, summarize
 from .clinical.engine import AttentionEngine, ClinicalRulesEngine
 from .core.database import SessionLocal
-from .repositories import audit
+from .repositories import record as record_audit
 from .rom import ROMEngine
 from .storage import get_storage, storage_operation
 from .vision.provider import MediaPipePoseProvider
@@ -25,6 +25,11 @@ from .vision.video import frames
 
 class Cancelled(Exception):
     pass
+
+
+def audit_job(db, job, action, resource):
+    clinic_id = db.get(m.Assessment, job.assessment_id).clinic_id
+    record_audit(db, clinic_id, job.owner_id, action, resource)
 
 
 def heartbeat(job_id, progress, run_token=None):
@@ -238,7 +243,7 @@ def process_job(job_id, provider_factory=MediaPipePoseProvider, expected_token=N
         job.state = "succeeded"
         job.progress = 1
         job.updated_at = m.now()
-        audit(db, db.get(m.User, job.owner_id), "video.processed", analysis.id)
+        audit_job(db, job, "video.processed", analysis.id)
         db.commit()
 
 
@@ -253,7 +258,7 @@ def fail(job_id, message, run_token=None):
             job.state = "failed"
             job.error = message
             job.updated_at = m.now()
-            audit(db, db.get(m.User, job.owner_id), "video.failed", job.id)
+            audit_job(db, job, "video.failed", job.id)
             db.commit()
 
 
@@ -271,7 +276,7 @@ def claim():
             job.state = "failed"
             job.error = "Processamento interrompido. É possível tentar novamente."
             job.updated_at = m.now()
-            audit(db, db.get(m.User, job.owner_id), "video.interrupted", job.id)
+            audit_job(db, job, "video.interrupted", job.id)
         db.commit()
 
         # Rodízio: a próxima é a clínica atendida há mais tempo. Uma clínica com

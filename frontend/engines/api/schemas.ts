@@ -12,12 +12,24 @@ const flag = z.boolean();
 const maybeText = z.nullable(text);
 const maybeNumber = z.nullable(number);
 
+/** Clínica que a pessoa pode abrir ou, com `invite`, convite à espera dela. */
+export const clinicChoiceSchema = z.object({
+  id: text,
+  name: text,
+  role: text,
+  invite: flag,
+});
+
 export const userSchema = z.object({
   id: text,
   name: text,
   email: text,
-  role: text,
+  // Vazios enquanto a pessoa ainda não escolheu a clínica.
+  role: maybeText,
+  clinic_id: maybeText,
+  clinic_name: maybeText,
   is_demo: z.optional(flag),
+  clinics: z.array(clinicChoiceSchema),
 });
 
 export const patientSchema = z.object({

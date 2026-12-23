@@ -165,6 +165,13 @@ describe("operações", () => {
     ["login", () => kinua.login(nothing), "POST", "/auth/login"],
     ["logout", () => kinua.logout(), "POST", "/auth/logout"],
     ["me", () => kinua.me(), "GET", "/auth/me"],
+    ["chooseClinic", () => kinua.chooseClinic("c"), "POST", "/auth/clinic"],
+    [
+      "answerInvite",
+      () => kinua.answerInvite("c", true),
+      "POST",
+      "/auth/invite",
+    ],
     ["dashboard", () => kinua.dashboard(), "GET", "/dashboard"],
     ["createPatient", () => kinua.createPatient(nothing), "POST", "/patients"],
     [

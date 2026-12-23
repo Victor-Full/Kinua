@@ -29,7 +29,7 @@ def test_cli_seed_login_reset_password_post_again(db, client, monkeypatch, capsy
     a, b, c = [secrets.token_urlsafe(24) + "!$" for _ in range(3)]
     email = "demo@test.local"
     with db() as session:
-        session.get(m.User, "user-2").role = "platform_admin"
+        session.get(m.ClinicMember, "user-2").role = "platform_admin"
         normal_hash = session.get(m.User, "user-1").password_hash
         session.commit()
     run_cli(monkeypatch, db, "  DEMO@test.local  ", a)

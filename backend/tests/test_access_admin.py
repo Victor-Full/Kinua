@@ -7,6 +7,7 @@ from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
 
 from app import models as m
+from app.accounts import new_account
 from app.core.access import access_state
 from app.core.security import hasher
 from app.main import app
@@ -43,7 +44,7 @@ NOW = datetime(2026, 9, 14, tzinfo=timezone.utc)
     ],
 )
 def test_central_access(user_data, clinic_data, code):
-    u = m.User(**({"role": "physiotherapist", "is_active": True} | user_data))
+    u = m.ClinicMember(**({"role": "physiotherapist", "is_active": True} | user_data))
     c = m.Clinic(
         **(
             {"is_active": True, "plan_code": "custom", "subscription_status": "active"}
@@ -56,15 +57,14 @@ def test_central_access(user_data, clinic_data, code):
 @pytest.fixture
 def platform(client, db):
     with db() as session:
-        session.add(
-            m.User(
-                id="global",
-                clinic_id="clinic-1",
-                email="global@test.local",
-                name="Global QA",
-                role="platform_admin",
-                password_hash=hasher.hash("Test-password-123"),
-            )
+        new_account(
+            session,
+            "clinic-1",
+            identifier="global",
+            email="global@test.local",
+            name="Global QA",
+            role="platform_admin",
+            password_hash=hasher.hash("Test-password-123"),
         )
         session.commit()
     assert (
@@ -292,7 +292,7 @@ def test_administration_flow(platform, db):
 
 def test_individual_expiry_existing_session(auth, db):
     with db() as session:
-        u = session.get(m.User, "user-1")
+        u = session.get(m.ClinicMember, "user-1")
         u.access_expires_at = m.now()
         session.commit()
     assert auth.get("/dashboard").json()["detail"]["code"] == "user_access_expired"
@@ -449,7 +449,7 @@ def test_access_policy_distinguishes_user_and_clinic_blocks(platform):
 
 def test_access_start_timezone_boundary_is_compared_once():
     local = timezone(timedelta(hours=-3))
-    user = m.User(
+    user = m.ClinicMember(
         role="physiotherapist",
         is_active=True,
         access_starts_at=datetime(2026, 9, 16, 0, 30, tzinfo=local),
@@ -466,7 +466,7 @@ def test_access_start_timezone_boundary_is_compared_once():
 
 
 def test_platform_admin_and_demo_access_regressions():
-    global_admin = m.User(role="platform_admin", is_active=True)
+    global_admin = m.ClinicMember(role="platform_admin", is_active=True)
     blocked_clinic = m.Clinic(
         is_active=False,
         plan_code="monthly",
@@ -475,7 +475,7 @@ def test_platform_admin_and_demo_access_regressions():
     )
     assert access_state(global_admin, blocked_clinic, NOW)["allowed"] is True
 
-    demo_user = m.User(role="physiotherapist", is_active=True)
+    demo_user = m.ClinicMember(role="physiotherapist", is_active=True)
     demo = m.Clinic(
         is_demo=True,
         is_active=True,

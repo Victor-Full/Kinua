@@ -7,6 +7,7 @@ import type { User } from "@/engines/api/types";
 import { onAccessDenied, type AccessStatus } from "@/engines/session/access";
 import { openSessionTabs, type SessionTabs } from "@/engines/session/tabs";
 import AccessBlocked from "./AccessBlocked";
+import ChooseClinic from "./ChooseClinic";
 import LoadingScreen from "./LoadingScreen";
 import Login from "./Login";
 import { queries, setSession } from "@/shared/api/queries";
@@ -15,7 +16,12 @@ import { useContrast } from "@/shared/hooks/useContrast";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { homeFor, routes } from "@/shared/routes";
 
-type Session = { user: User; logout: () => Promise<void> };
+type Session = {
+  user: User;
+  logout: () => Promise<void>;
+  /** Abre a escolha de clínica sem sair da conta. */
+  switchClinic: () => void;
+};
 
 const SessionContext = createContext<Session | null>(null);
 
@@ -26,7 +32,7 @@ export function useSession(): Session {
 }
 
 /**
- * Decide o que cada pessoa vê: login, acesso bloqueado ou as telas. O endereço não muda enquanto a pessoa entra
+ * Decide o que cada pessoa vê: login, acesso bloqueado, escolha da clínica ou as telas. O endereço não muda enquanto a pessoa entra
  * de novo, então ela volta para onde estava.
  */
 export default function SessionGate({
@@ -39,19 +45,22 @@ export default function SessionGate({
   const router = useRouter();
   const client = useQueryClient();
   const [blocked, setBlocked] = useState<AccessStatus | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const { data, loading } = useApiQuery(queries.me());
   const user = data ?? null;
-  const lastUserId = useRef<string | null>(null);
+  // A mesma pessoa em outra clínica recomeça as telas, como outra pessoa.
+  const identity = user?.clinic_id ? `${user.id}:${user.clinic_id}` : null;
+  const lastIdentity = useRef<string | null>(null);
 
   const tabs = useRef<SessionTabs | null>(null);
 
   useEffect(() => {
-    if (!user) return;
-    // Outra pessoa entrou neste aparelho: não abre a tela da anterior.
-    if (lastUserId.current && lastUserId.current !== user.id)
+    if (!user || !identity) return;
+    // Outra pessoa ou outra clínica: não abre a tela da anterior.
+    if (lastIdentity.current && lastIdentity.current !== identity)
       router.replace(homeFor(user));
-    lastUserId.current = user.id;
-  }, [user, router]);
+    lastIdentity.current = identity;
+  }, [user, identity, router]);
   useEffect(() => {
     tabs.current = openSessionTabs(() => {
       setBlocked(null);
@@ -69,11 +78,13 @@ export default function SessionGate({
   );
 
   function enter(next: User) {
+    setChoosing(false);
     setSession(client, next);
     tabs.current?.announce();
   }
   async function logout() {
     await kinua.logout();
+    setChoosing(false);
     router.replace(routes.home);
     setSession(client, null);
     tabs.current?.announce();
@@ -83,9 +94,21 @@ export default function SessionGate({
   if (blocked)
     return <AccessBlocked status={blocked} onBack={() => setBlocked(null)} />;
   if (!user) return <Login onLogin={enter} />;
-  // A chave recomeça as telas do zero quando a pessoa conectada muda.
+  if (choosing || !identity)
+    return (
+      <ChooseClinic
+        user={user}
+        onEnter={enter}
+        onCancel={identity ? () => setChoosing(false) : undefined}
+        onLogout={logout}
+      />
+    );
+  // A chave recomeça as telas do zero quando a pessoa ou a clínica muda.
   return (
-    <SessionContext key={user.id} value={{ user, logout }}>
+    <SessionContext
+      key={identity}
+      value={{ user, logout, switchClinic: () => setChoosing(true) }}
+    >
       {children}
     </SessionContext>
   );

@@ -1,13 +1,15 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12220260003`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12230260001`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
 
 ```text
-clinics ─┬─ users ─┬─ professionals
-         │         └─ sessions
+users ─┬─ professionals
+       └─ clinic_members ── sessions
+
+clinics ─┬─ clinic_members
          ├─ audit_logs
          └─ patients ── assessments ─┬─ assessment_media ─┬─ analyses ─┬─ biomechanical_measurements ─┬─ attention_findings ── professional_reviews
                                      │                    │            │                              └─ rom_measurements
@@ -27,9 +29,10 @@ protocol_categories ── protocols ── protocol_versions ── protocol_st
 | Tabela | O que guarda |
 |---|---|
 | `clinics` | Clínica, plano, prazos, limite de usuários, suspensão e marca de demonstração |
-| `users` | Conta, perfil, senha em hash (Argon2) e prazos individuais. E-mail único |
+| `users` | A pessoa: nome, e-mail único e senha em hash (Argon2) |
+| `clinic_members` | Vínculo da pessoa com cada clínica: perfil, prazos, suspensão e convite à espera |
 | `professionals` | Registro profissional do usuário |
-| `sessions` | Sessões abertas. Guarda só o hash do código, nunca o código |
+| `sessions` | Sessões abertas e a clínica em uso. Guarda só o hash do código, nunca o código |
 | `login_attempts` | Contagem de senhas erradas, com o e-mail em hash |
 | `audit_logs` | Quem fez o quê e quando, sem conteúdo clínico |
 

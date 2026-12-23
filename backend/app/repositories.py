@@ -2,11 +2,12 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models import Assessment, AuditLog, Patient, User
+from .accounts import Actor
+from .models import Assessment, AuditLog, Patient
 
 
 def assessment_for(
-    db: Session, identifier: str, user: User, lock: bool = False
+    db: Session, identifier: str, user: Actor, lock: bool = False
 ) -> Assessment:
     query = select(Assessment).where(
         Assessment.id == identifier, Assessment.clinic_id == user.clinic_id
@@ -20,7 +21,7 @@ def assessment_for(
 
 
 def patient_for(
-    db: Session, identifier: str, user: User, lock: bool = False
+    db: Session, identifier: str, user: Actor, lock: bool = False
 ) -> Patient:
     query = select(Patient).where(
         Patient.id == identifier, Patient.clinic_id == user.clinic_id
@@ -33,11 +34,15 @@ def patient_for(
     return item
 
 
-def audit(db: Session, user: User, action: str, resource_id: str):
+def audit(db: Session, user: Actor, action: str, resource_id: str):
+    record(db, user.clinic_id, user.id, action, resource_id)
+
+
+def record(db: Session, clinic_id: str, actor_id: str, action: str, resource_id: str):
     db.add(
         AuditLog(
-            clinic_id=user.clinic_id,
-            actor_id=user.id,
+            clinic_id=clinic_id,
+            actor_id=actor_id,
             action=action,
             resource_id=resource_id,
         )

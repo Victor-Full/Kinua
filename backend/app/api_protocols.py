@@ -9,6 +9,7 @@ from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session
 
 from . import models as m
+from .accounts import Actor
 from .core.database import get_db
 from .core.security import current_user
 from .repositories import assessment_for, audit, patient_for
@@ -39,7 +40,7 @@ class ROMPreview(StrictModel):
 
 
 @router.post("/rom/preview")
-def preview(body: ROMPreview, user: m.User = Depends(current_user)):
+def preview(body: ROMPreview, user: Actor = Depends(current_user)):
     if body.movement not in DEFINITIONS:
         raise HTTPException(422, "Movimento não suportado.")
     measures, quality = ROMEngine(rom_definition(body.movement)).measure(
@@ -172,7 +173,7 @@ def make_rom(db, user, patient_id, movement, side):
 
 @router.get("/protocols")
 def catalog(
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     return {
@@ -196,7 +197,7 @@ def catalog(
 @router.post("/assessment-protocols", status_code=201)
 def start(
     body: StartProtocol,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     patient_for(db, body.patient_id, user)
@@ -232,7 +233,7 @@ def start(
 @router.get("/assessment-protocols/{assessment_id}")
 def get_protocol(
     assessment_id: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     assessment_for(db, assessment_id, user)
@@ -247,7 +248,7 @@ def update_step(
     assessment_id: str,
     key: str,
     body: StepUpdate,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     parent, run, step, config = mutable_step(db, assessment_id, key, user)
@@ -328,7 +329,7 @@ def capture_step(
     assessment_id: str,
     key: str,
     body: CaptureStart,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     parent, run, step, config = mutable_step(db, assessment_id, key, user)
@@ -370,7 +371,7 @@ def capture_step(
 def complete(
     assessment_id: str,
     body: ProtocolComplete,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     parent, run, _, _ = mutable_step(db, assessment_id, "review", user)
@@ -394,14 +395,14 @@ def complete(
 
 
 @router.get("/rom/movements")
-def movements(user: m.User = Depends(current_user)):
+def movements(user: Actor = Depends(current_user)):
     return [rom_definition(key) for key in DEFINITIONS]
 
 
 @router.post("/rom/assessments", status_code=201)
 def start_rom(
     body: ROMStart,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     patient_for(db, body.patient_id, user)
@@ -413,7 +414,7 @@ def start_rom(
 @router.get("/patients/{patient_id}/rom")
 def rom_history(
     patient_id: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     patient_for(db, patient_id, user)
@@ -457,7 +458,7 @@ def rom_history(
 
 @router.get("/protocols/pending")
 def pending(
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     return [

@@ -13,6 +13,7 @@ _test_dir = tempfile.TemporaryDirectory(prefix="biometria-tests-")
 os.environ["DATABASE_URL"] = "sqlite:///" + str(Path(_test_dir.name) / "bootstrap.db")
 os.environ["STORAGE_DIR"] = str(Path(_test_dir.name) / "media")
 from app import models as m  # noqa: E402
+from app.accounts import new_account  # noqa: E402
 from app.core.database import Base, get_db  # noqa: E402
 from app.core.security import hasher  # noqa: E402
 from app.main import app  # noqa: E402
@@ -50,15 +51,14 @@ def db(tmp_path):
             clinic = m.Clinic(id=f"clinic-{index}", name=f"Clinic {index}")
             session.add(clinic)
             session.flush()
-            session.add(
-                m.User(
-                    id=f"user-{index}",
-                    clinic_id=clinic.id,
-                    name=f"Professional {index}",
-                    email=f"user{index}@test.local",
-                    password_hash=hasher.hash("Test-password-123"),
-                    role="admin" if index == 1 else "physiotherapist",
-                )
+            new_account(
+                session,
+                clinic.id,
+                identifier=f"user-{index}",
+                name=f"Professional {index}",
+                email=f"user{index}@test.local",
+                password_hash=hasher.hash("Test-password-123"),
+                role="admin" if index == 1 else "physiotherapist",
             )
         session.commit()
 

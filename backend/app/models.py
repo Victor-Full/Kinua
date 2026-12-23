@@ -104,18 +104,46 @@ class Clinic(Base):
 
 
 class User(Base):
+    """A pessoa. O que ela pode fazer em cada clínica fica em `ClinicMember`."""
+
     __tablename__ = "users"
-    __table_args__ = (
-        one_of("users", "role", "admin", "physiotherapist", "platform_admin"),
-        CheckConstraint("email = lower(email)", name="ck_users_email"),
-    )
+    __table_args__ = (CheckConstraint("email = lower(email)", name="ck_users_email"),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
-    clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"), index=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
     name: Mapped[str] = mapped_column(String(160))
     password_hash: Mapped[str] = mapped_column(Text)
-    role: Mapped[str] = mapped_column(String(20), default="physiotherapist")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=now,
+        server_default=func.now(),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=now,
+        onupdate=now,
+        server_default=func.now(),
+    )
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+
+class ClinicMember(Base):
+    """Vínculo de uma pessoa com uma clínica: perfil, prazos e suspensão."""
+
+    __tablename__ = "clinic_members"
+    __table_args__ = (
+        UniqueConstraint("user_id", "clinic_id", name="uq_clinic_members_user_clinic"),
+        one_of(
+            "clinic_members", "role", "admin", "physiotherapist", "platform_admin"
+        ),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    role: Mapped[str] = mapped_column(String(20), default="physiotherapist")
+    # Quem já tem conta só entra na clínica nova depois de aceitar.
+    invite_pending: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true"
     )
@@ -134,7 +162,6 @@ class User(Base):
         onupdate=now,
         server_default=func.now(),
     )
-    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Professional(Base):
@@ -149,6 +176,10 @@ class Session(Base):
     __table_args__ = (Index("ix_sessions_expires_at", "expires_at"),)
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    # Clínica em uso. Vazio enquanto a pessoa ainda não escolheu.
+    member_id: Mapped[str | None] = mapped_column(
+        ForeignKey("clinic_members.id", ondelete="CASCADE"), index=True
+    )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

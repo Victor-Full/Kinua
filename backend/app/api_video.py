@@ -6,6 +6,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from . import models as m
+from .accounts import Actor
 from .core.config import settings
 from .core.database import get_db
 from .core.security import current_user
@@ -25,7 +26,7 @@ def upload_video(
     assessment_id: str,
     file: UploadFile = File(...),
     view: str = Form(...),
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user)
@@ -107,7 +108,7 @@ def upload_video(
 def enqueue(
     assessment_id: str,
     body: VideoJobInput,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     assessment = assessment_for(db, assessment_id, user, lock=True)
@@ -154,7 +155,7 @@ def enqueue(
 @router.get("/assessments/{assessment_id}/jobs")
 def jobs(
     assessment_id: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     assessment_for(db, assessment_id, user)
@@ -171,7 +172,7 @@ def jobs(
 @router.post("/jobs/{job_id}/cancel")
 def cancel(
     job_id: str,
-    user: m.User = Depends(current_user),
+    user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
 ):
     job = db.get(m.ProcessingJob, job_id)

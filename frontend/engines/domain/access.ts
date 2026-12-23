@@ -5,6 +5,7 @@ export function accessLabel(
   access: Access,
   { trial = false, unlimited = false } = {},
 ): string {
+  if (access.code === "invite_pending") return "CONVIDADO";
   if (access.code === "subscription_cancelled") return "CANCELADO";
   if (access.code?.includes("expired")) return "EXPIRADO";
   if (access.code === "access_not_started") return "NÃO INICIADO";

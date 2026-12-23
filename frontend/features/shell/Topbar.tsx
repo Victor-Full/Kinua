@@ -22,7 +22,7 @@ export default function Topbar({ user }: { user: User }) {
   return (
     <header className="topbar">
       <span>
-        Clínica{" "}
+        {user.clinic_name || "Clínica"}{" "}
         <span className="breadcrumb">/ {current?.title ?? current?.label}</span>
       </span>
       <div className="header-tools">

@@ -6,11 +6,12 @@ import os
 
 from sqlalchemy import select
 
+from .accounts import new_account
 from .clinical.engine import RULESET
 from .core.database import SessionLocal
 from .core.security import hasher
 from .models import Clinic, ClinicalRule, Professional, User
-from .repositories import audit
+from .repositories import record
 
 
 def main():
@@ -51,19 +52,16 @@ def main():
 
         db.flush()
 
-        user = User(
-            clinic_id=clinic.id,
-            email=args.email.lower(),
+        member = new_account(
+            db,
+            clinic.id,
+            email=args.email,
             name="Administrador",
             role="platform_admin" if args.platform_admin else "admin",
             password_hash=hasher.hash(password),
         )
 
-        db.add(user)
-
-        db.flush()
-
-        db.add(Professional(user_id=user.id))
+        db.add(Professional(user_id=member.user_id))
 
         for rule in RULESET["rules"]:
             if not db.get(ClinicalRule, rule["id"]):
@@ -73,7 +71,7 @@ def main():
                     )
                 )
 
-        audit(db, user, "bootstrap.created", clinic.id)
+        record(db, clinic.id, member.user_id, "bootstrap.created", clinic.id)
 
         db.commit()
 

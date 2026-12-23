@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from argon2 import PasswordHasher
@@ -8,7 +9,8 @@ from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DBSession
 
-from ..models import Clinic, Session, User
+from ..accounts import Actor
+from ..models import Clinic, ClinicMember, Session, User
 from .access import enforce_access
 from .database import get_db
 
@@ -36,46 +38,64 @@ def utc(value: datetime) -> datetime:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 
 
-def current_user(
-    request: Request, db: DBSession = Depends(get_db, scope="function")
-) -> User:
+@dataclass(frozen=True)
+class SignedIn:
+    """Sessão válida. `member` fica vazio enquanto a clínica não foi escolhida."""
 
-    token = request.cookies.get("biometria_session", "")
+    session: Session
+    user: User
+    member: ClinicMember | None
+    clinic: Clinic | None
 
-    session = db.get(Session, digest(token)) if token else None
 
-    if not session or utc(session.expires_at) <= datetime.now(timezone.utc):
-        raise HTTPException(401, "Sessão expirada. Entre novamente.")
-
-    user = db.get(User, session.user_id)
-
-    if not user:
-        raise HTTPException(401, "Sessão inválida.")
-
-    clinic = db.get(Clinic, user.clinic_id)
-    if clinic and clinic.is_demo:
-        # Coordinate all demo requests with reset; recheck session after the lock.
-        clinic = db.scalar(
-            select(Clinic)
-            .where(Clinic.id == clinic.id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
+def _load(db: DBSession, token: str) -> SignedIn | None:
+    found = db.execute(
+        select(Session, User, ClinicMember, Clinic)
+        .join(User, User.id == Session.user_id)
+        .outerjoin(
+            ClinicMember,
+            (ClinicMember.id == Session.member_id) & (ClinicMember.user_id == User.id),
         )
-        user = db.get(User, session.user_id, populate_existing=True)
-        if not user or not db.get(Session, digest(token), populate_existing=True):
-            raise HTTPException(401, "Sessão da demonstração encerrada.")
-    enforce_access(user, clinic)
+        .outerjoin(Clinic, Clinic.id == ClinicMember.clinic_id)
+        .where(Session.token_hash == digest(token))
+        .execution_options(populate_existing=True)
+    ).first()
+    return SignedIn(*found) if found else None
 
-    if user.role == "platform_admin" and not (
+
+def signed_in(
+    request: Request, db: DBSession = Depends(get_db, scope="function")
+) -> SignedIn:
+    token = request.cookies.get("biometria_session", "")
+    current = _load(db, token) if token else None
+    if not current or utc(current.session.expires_at) <= datetime.now(timezone.utc):
+        raise HTTPException(401, "Sessão expirada. Entre novamente.")
+    if current.clinic and current.clinic.is_demo:
+        # Coordinate all demo requests with reset; recheck session after the lock.
+        db.scalar(
+            select(Clinic).where(Clinic.id == current.clinic.id).with_for_update()
+        )
+        current = _load(db, token)
+        if not current:
+            raise HTTPException(401, "Sessão da demonstração encerrada.")
+    if current.member:
+        enforce_access(current.member, current.clinic)
+    return current
+
+
+def current_user(request: Request, current: SignedIn = Depends(signed_in)) -> Actor:
+    if not current.member:
+        raise HTTPException(409, "Escolha a clínica antes de continuar.")
+    actor = Actor(current.user, current.member, current.clinic)
+    if actor.role == "platform_admin" and not (
         request.url.path.startswith("/platform/")
         or request.url.path.startswith("/auth/")
     ):
         raise HTTPException(403, "Administração global não concede acesso clínico.")
+    return actor
 
-    return user
 
-
-def platform_admin(user: User = Depends(current_user)) -> User:
+def platform_admin(user: Actor = Depends(current_user)) -> Actor:
 
     if user.role != "platform_admin":
         raise HTTPException(403, "Acesso restrito à administração da plataforma.")
@@ -83,7 +103,7 @@ def platform_admin(user: User = Depends(current_user)) -> User:
     return user
 
 
-def admin(user: User = Depends(current_user)) -> User:
+def admin(user: Actor = Depends(current_user)) -> Actor:
 
     if user.role != "admin":
         raise HTTPException(403, "Acesso restrito ao administrador.")

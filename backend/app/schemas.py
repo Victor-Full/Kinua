@@ -29,6 +29,14 @@ class Login(StrictModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class ClinicChoice(StrictModel):
+    clinic_id: str = Field(max_length=36)
+
+
+class InviteAnswer(ClinicChoice):
+    accept: bool
+
+
 class PatientSearch(StrictModel):
     q: str = Field(default="", max_length=160)
     offset: int = Field(default=0, ge=0)

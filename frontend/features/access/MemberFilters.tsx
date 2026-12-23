@@ -43,6 +43,7 @@ export default function MemberFilters({
       >
         <option value="">Todos</option>
         <option value="active">Ativos</option>
+        <option value="invite_pending">Convites à espera</option>
         <option value="account_disabled">Usuários suspensos</option>
         <option value="user_access_expired">Expiração individual</option>
         <option value="subscription_expired">Assinatura expirada</option>
