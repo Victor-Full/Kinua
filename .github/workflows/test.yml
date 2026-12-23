@@ -156,9 +156,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: sh -n ops/postgres-backup.sh
-      - run: sh -n ops/postgres-restore-drill.sh
-      - run: docker build -f infra/postgres-ops.Dockerfile -t kinua-postgres-ops:test .
+      - run: docker build -f infra/backup.Dockerfile -t kinua-backup:test .
+      - name: Copia, restaura e confere cada arquivo
+        run: .github/scripts/testar-backup.sh kinua-backup:test
 
   frontend-image:
     runs-on: ubuntu-latest

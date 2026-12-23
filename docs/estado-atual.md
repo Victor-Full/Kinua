@@ -46,7 +46,7 @@ Não há clínica usando esta versão. Todos os dados usados no desenvolvimento 
 1. Banco: concluir as etapas do plano.
 2. Backend: segundo fator, recuperação de senha, renovação de sessão, limites e tratamento de erros.
 3. Operação: registros de erro (inclusive do processador de vídeos), monitoramento e alertas.
-4. Backup de banco **e arquivos** em outro local, com restauração testada.
+4. Escolher onde guardar o backup (a cópia de banco e arquivos já está pronta) e quem recebe o aviso de falha.
 5. Servidor escolhido, repositório privado e homologação.
 6. Roteiro em aparelhos reais, teste de invasão externo e clínica piloto.
 7. LGPD e enquadramento regulatório, com apoio jurídico.

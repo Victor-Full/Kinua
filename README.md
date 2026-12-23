@@ -63,7 +63,7 @@ Detalhes: [`docs/architecture.md`](docs/architecture.md). Frontend: [`docs/front
 - ambiente demo isolado;
 - auditoria comercial/clínica;
 - fotos e vídeos em armazenamento privado (disco ou S3);
-- scripts de backup e de teste de restauração do banco.
+- cópia de segurança diária e criptografada de banco e arquivos, com teste de restauração;
 
 ## Instalação local
 
@@ -142,8 +142,8 @@ com todas as verificações verdes. Pendências, como segundo fator e recuperaç
 
 ## Backup
 
-Há scripts para copiar e restaurar o banco. Fotos e vídeos ainda não têm cópia: isso precisa estar pronto antes da
-entrega. Veja [`docs/backup-recovery.md`](docs/backup-recovery.md).
+O serviço `backup` do Compose copia banco e arquivos uma vez por dia, com criptografia. Falta escolher onde guardar
+antes da entrega. Veja [`docs/backup-recovery.md`](docs/backup-recovery.md).
 
 ## Limites clínicos
 
