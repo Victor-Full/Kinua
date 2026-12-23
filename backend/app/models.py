@@ -17,7 +17,6 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
-    literal_column,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -205,13 +204,6 @@ class Patient(Base):
         one_of("patients", "biological_sex", "", "female", "male", "intersex"),
         one_of("patients", "dominance", "", "right", "left", "both"),
         Index("ix_patients_list", "clinic_id", text("created_at DESC"), "id"),
-        # Busca por parte do nome, sem ligar para acento ou maiúscula.
-        Index(
-            "ix_patients_name_search",
-            literal_column("sem_acento(name)").label("busca"),
-            postgresql_using="gin",
-            postgresql_ops={"busca": "public.gin_trgm_ops"},
-        ).ddl_if(dialect="postgresql"),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"))

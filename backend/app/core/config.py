@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     allow_demo_seed: bool = False
     environment: Literal["development", "production"] = "development"
     database_url: str = "sqlite:///./data/app.db"
+    # Dono das tabelas: migração, carga inicial e backup. Vazio: o mesmo de DATABASE_URL.
+    owner_database_url: str | None = None
     # Conexões por cópia do backend. A soma das cópias precisa caber no max_connections.
     db_connections: int = Field(default=15, ge=2, le=100)
     db_wait_seconds: float = Field(default=20, gt=0, le=120)
@@ -43,14 +45,14 @@ class Settings(BaseSettings):
     def empty_s3_value(cls, value):
         return value or None
 
-    @field_validator("database_url", mode="before")
+    @field_validator("database_url", "owner_database_url", mode="before")
     @classmethod
     def postgres_driver(cls, value):
         if isinstance(value, str):
             for prefix in ("postgresql://", "postgres://"):
                 if value.startswith(prefix):
                     return "postgresql+psycopg://" + value[len(prefix) :]
-        return value
+        return value or None
 
     @model_validator(mode="after")
     def deployment_constraints(self):
@@ -79,6 +81,10 @@ class Settings(BaseSettings):
             if not self.database_url.startswith("postgresql"):
                 raise ValueError("Produção exige PostgreSQL.")
         return self
+
+    @property
+    def owner_url(self) -> str:
+        return self.owner_database_url or self.database_url
 
     @property
     def origins(self) -> list[str]:

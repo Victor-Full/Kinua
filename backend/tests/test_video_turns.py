@@ -11,7 +11,7 @@ from app import models as m
 
 @pytest.fixture
 def queue(db, monkeypatch):
-    monkeypatch.setattr(jobs, "SessionLocal", db)
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
     start = m.now()
 
     def add(clinic, name, minute):

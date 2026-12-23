@@ -130,8 +130,8 @@ if [ "$status" -ne 0 ]; then
   (cd "$ROOT/backend" && "$PYTHON" -c "
 from sqlalchemy import select
 from app import models as m
-from app.core.database import SessionLocal
-with SessionLocal() as db:
+from app.core.database import owner_sessions
+with owner_sessions()() as db:
     for j in db.scalars(select(m.ProcessingJob).order_by(m.ProcessingJob.created_at)):
         print(j.state, round(j.progress, 2), j.created_at, j.updated_at, j.error)
 ") || true

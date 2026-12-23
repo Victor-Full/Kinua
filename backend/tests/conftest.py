@@ -15,6 +15,7 @@ os.environ["STORAGE_DIR"] = str(Path(_test_dir.name) / "media")
 from app import models as m  # noqa: E402
 from app.accounts import new_account  # noqa: E402
 from app.core.database import Base, get_db  # noqa: E402
+from app.core.isolation import APP_ROLE  # noqa: E402
 from app.core.security import hasher  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -33,6 +34,11 @@ def db(tmp_path):
         engine = create_engine(
             test_url, connect_args={"options": "-csearch_path=" + schema}
         )
+        # O sistema em uso não é o dono das tabelas, como em produção.
+        app_engine = create_engine(
+            test_url,
+            connect_args={"options": f"-csearch_path={schema} -crole={APP_ROLE}"},
+        )
     else:
         engine = create_engine(
             "sqlite:///" + str(tmp_path / "test.db"),
@@ -44,8 +50,12 @@ def db(tmp_path):
         def keys(conn, _):
             conn.execute("PRAGMA foreign_keys=ON")
 
+        app_engine = engine
+
     Base.metadata.create_all(engine)
+    # `db()` prepara e confere os dados; `db.app_sessions()` é o sistema em uso.
     factory = sessionmaker(bind=engine, expire_on_commit=False)
+    factory.app_sessions = sessionmaker(bind=app_engine, expire_on_commit=False)
     with factory() as session:
         for index in (1, 2):
             clinic = m.Clinic(id=f"clinic-{index}", name=f"Clinic {index}")
@@ -63,12 +73,13 @@ def db(tmp_path):
         session.commit()
 
     def override():
-        with factory() as session:
+        with factory.app_sessions() as session:
             yield session
 
     app.dependency_overrides[get_db] = override
     yield factory
     app.dependency_overrides.clear()
+    app_engine.dispose()
     engine.dispose()
     if admin_engine:
         from sqlalchemy.schema import DropSchema
@@ -166,9 +177,7 @@ def mov_video(tmp_path):
     import numpy as np
 
     path = tmp_path / "iphone.mov"
-    writer = cv2.VideoWriter(
-        str(path), cv2.VideoWriter_fourcc(*"mp4v"), 10, (640, 480)
-    )
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 10, (640, 480))
     assert writer.isOpened()
     for _ in range(20):
         writer.write(np.full((480, 640, 3), 180, dtype=np.uint8))
