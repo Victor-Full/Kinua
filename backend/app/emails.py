@@ -21,6 +21,7 @@ from .account_links import new_link
 from .core.config import settings
 from .core.database import SessionLocal
 from .core.log import event, failure
+from .core.pulse import pulse
 
 # Com espera dobrando a cada falha, até 6 horas: a última tentativa sai cerca de um dia depois.
 MAX_ATTEMPTS = 12
@@ -185,7 +186,9 @@ def send_next(db: Session) -> bool:
         if message := compose(db, email):
             deliver(message)
         db.delete(email)
-    except (OSError, smtplib.SMTPException, ValueError) as error:
+    except SQLAlchemyError:
+        raise
+    except Exception as error:
         email.attempts += 1
         refused = isinstance(error, smtplib.SMTPRecipientsRefused) and all(
             code >= 500 for code, _ in error.recipients.values()
@@ -214,9 +217,11 @@ def send_forever() -> None:
         return
     while True:
         try:
+            pulse("emails")
             with SessionLocal() as db:
                 sent = send_next(db)
-        except SQLAlchemyError as error:
+        except Exception as error:
+            # Uma mensagem com defeito não pode parar o envio das outras.
             failure("email_queue_unavailable", error, logging.WARNING)
             sent = False
         if not sent:

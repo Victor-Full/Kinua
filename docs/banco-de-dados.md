@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12280260005`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12280260006`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
@@ -47,6 +47,7 @@ protocol_categories ── protocols ── protocol_versions
 | `assessments` | Avaliação: modo, situação, notas e conclusão. Repete `clinic_id` de propósito, para o filtro por clínica |
 | `assessment_media` | Chave, tipo, tamanho, vista e impressão digital (SHA-256) de cada foto ou vídeo |
 | `processing_jobs` | Fila de vídeos: situação, progresso e tentativa (`run_token`) |
+| `pulses` | Último sinal de vida do processador, um para vídeos e um para e-mails |
 | `video_turns` | Última vez que um vídeo de cada clínica foi processado. Base do rodízio da fila |
 | `reports` | Cópia do que saiu em cada laudo e seu SHA-256 |
 

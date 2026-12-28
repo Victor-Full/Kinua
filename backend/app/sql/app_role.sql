@@ -22,7 +22,7 @@ END $$;
 
 -- Só leitura: catálogo de protocolos, regras e versão da estrutura.
 GRANT INSERT, UPDATE ON
-  clinics, users, clinic_members, sessions, login_attempts, emails, account_links, recovery_codes, video_turns,
+  clinics, users, clinic_members, sessions, login_attempts, emails, account_links, recovery_codes, video_turns, pulses,
   patients, assessments, processing_jobs, attention_findings,
   rom_sessions, assessment_protocols, assessment_step_results
 TO kinua_app;

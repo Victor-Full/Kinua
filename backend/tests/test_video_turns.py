@@ -94,6 +94,7 @@ def test_worker_waits_when_database_is_down(monkeypatch):
             raise answer
 
     monkeypatch.setattr(jobs, "claim", claim)
+    monkeypatch.setattr(jobs, "pulse", lambda _part: None)
     monkeypatch.setattr(jobs.time, "sleep", waits.append)
     monkeypatch.setattr("sys.argv", ["jobs", "--once"])
     jobs.main()

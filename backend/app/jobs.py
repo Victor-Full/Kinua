@@ -11,15 +11,15 @@ from datetime import timedelta
 import cv2
 from fastapi import HTTPException
 from sqlalchemy import delete, not_, select, update
-from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from . import models as m
 from .biomechanics.motion import MotionEngine, summarize
 from .clinical.engine import AttentionEngine, ClinicalRulesEngine
-from .core.database import SessionLocal
+from .core.database import SessionLocal, insert_into
 from .core.isolation import use_clinic, use_worker
 from .core.log import event, failure, setup
+from .core.pulse import pulse
 from .core.sessions import still_open
 from .emails import KEEP_FAILED, send_forever
 from .pose_points import pack
@@ -304,12 +304,9 @@ def claim():
         if not found:
             return None
         candidate, clinic_id = found
-        insert = (
-            postgresql.insert if db.bind.dialect.name == "postgresql" else sqlite.insert
-        )
         turn = {"served_at": m.now()}
         db.execute(
-            insert(m.VideoTurn)
+            insert_into(db, m.VideoTurn)
             .values(clinic_id=clinic_id, **turn)
             .on_conflict_do_update(index_elements=[m.VideoTurn.clinic_id], set_=turn)
         )
@@ -383,6 +380,7 @@ def main():
     cleaned_at = None
     while True:
         try:
+            pulse("videos")
             job_id = claim()
             cleaned_at = clean_up_hourly(cleaned_at)
         except OperationalError as error:

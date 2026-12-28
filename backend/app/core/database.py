@@ -11,6 +11,7 @@ from weakref import WeakKeyDictionary
 
 from fastapi import Depends, HTTPException
 from sqlalchemy import create_engine, event
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import settings
@@ -61,6 +62,12 @@ def owner_sessions() -> sessionmaker:
     return sessionmaker(
         bind=create_engine(settings().owner_url), expire_on_commit=False
     )
+
+
+def insert_into(db, model):
+    """INSERT que aceita `on_conflict_do_update`, no PostgreSQL e no SQLite."""
+    dialect = postgresql if db.bind.dialect.name == "postgresql" else sqlite
+    return dialect.insert(model)
 
 
 class ConnectionSlots:

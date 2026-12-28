@@ -71,7 +71,7 @@ A 6.7 fica para depois da clínica piloto (escolha do José em 28/12).
 **Fase 7: operação (plano aprovado pelo José em 28/12)**
 
 - [x] 7.1 Registros em JSON, sem dado de ninguém, com o código que a pessoa vê na tela (`app/core/log.py` e `app/core/failures.py`).
-- [ ] 7.2 Saúde do processador.
+- [x] 7.2 Sinal de vida do processador, no Docker e no banco (`app/core/pulse.py`). Mensagem com defeito não para o envio das outras.
 - [ ] 7.3 Vigia e avisos.
 - [ ] 7.4 Backup fora do servidor.
 - [ ] 7.5 Atualizar com um comando.

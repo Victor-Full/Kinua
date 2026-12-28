@@ -452,6 +452,14 @@ class VideoTurn(Base):
     served_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class Pulse(Base):
+    """Último sinal de vida de cada parte do processador."""
+
+    __tablename__ = "pulses"
+    part: Mapped[str] = mapped_column(String(20), primary_key=True)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class BiomechanicalMeasurement(Base):
     __tablename__ = "biomechanical_measurements"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)

@@ -145,7 +145,8 @@ Para corrigir um problema, publique uma nova versão. Não use `downgrade` do ba
 | `/health/ready` e `/health` | A API alcança o banco. Falha até a primeira migração |
 | `/version` | Versão publicada |
 
-São endereços internos da API. O processador de vídeos ainda não tem verificação própria: veja os registros do serviço `worker`.
+São endereços internos da API. O processador não tem endereço: ele marca um sinal de vida a cada
+30 segundos, e `docker compose ps` mostra o `worker` como `unhealthy` depois de 5 minutos sem sinal da fila de vídeos ou de e-mails.
 
 ## Registros
 
