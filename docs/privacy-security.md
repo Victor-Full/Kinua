@@ -40,7 +40,7 @@ Fotos/webcam usam MediaPipe no browser. A imagem só é enviada ao backend KINUA
 
 ## Pendências
 
-1. segundo fator (MFA) e recuperação de senha;
+1. segundo fator (MFA);
 2. sessão renovada com o uso;
 3. conta do sistema separada da conta dona do banco no servidor das clínicas (ver `deployment.md`);
 4. escolher onde guardar a cópia de segurança de banco e arquivos, que já está pronta;

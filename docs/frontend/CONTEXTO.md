@@ -50,7 +50,7 @@ Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às cl�
 - [x] 5.3 Plano de 7 etapas, no doc "KINUA: validação e plano do banco de dados". Aprovado pelo José em 22/12. Critérios: segurança
       primeiro, depois otimização e escala, com o menor custo. Decidido: um login pode ter várias clínicas (etapa 4).
 - [x] 5.4 Etapa 1, não travar: fila de conexões (`core/database.py`), espera máxima, senhas erradas contadas de forma atômica
-      (`core/login_limit.py`) e caractere nulo recusado com 422.
+      (`core/attempts.py`) e caractere nulo recusado com 422.
 - [x] 5.5 Demais etapas: 7 (várias cópias), 2 (índices), 3 (proteções e separação por clínica), 4 (login em várias clínicas e
       limpeza), 5 (pontos do vídeo) e 6 (backup e arquivar paciente). Como ficou: [`../banco-de-dados.md`](../banco-de-dados.md).
 - [ ] Antes de paciente real: local da cópia externa do backup, quem recebe o aviso de falha, prazo de guarda do prontuário
@@ -60,7 +60,7 @@ Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às cl�
 
 - [x] 6.1 Base de e-mail: fila na mesma transação (`app/emails.py`), envio no `worker` e caixa de teste local.
 - [x] 6.2 Convite por link: a pessoa cria a própria senha em `/convite`. Senha vazada ou óbvia é recusada (`app/core/passwords.py`).
-- [ ] 6.3 Recuperação e troca de senha, com avisos por e-mail.
+- [x] 6.3 Recuperação (`/senha`) e troca de senha, com aviso por e-mail. Links de uso único em um lugar só (`app/account_links.py` e `useEmailLink`).
 - [ ] 6.4 Segundo fator obrigatório para todos.
 - [ ] 6.5 Sessão, aviso antes de encerrar e aparelhos conectados. Os tempos esperam a decisão do José com o sócio.
 - [ ] 6.6 Formato das respostas declarado nas rotas.

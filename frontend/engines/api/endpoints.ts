@@ -14,6 +14,8 @@ import type {
   LoginInput,
   PatientInput,
   PatientSearch,
+  PasswordChange,
+  PasswordReset,
   PatientUpdate,
   ReviewInput,
   ROMPreviewInput,
@@ -70,6 +72,14 @@ export const kinua = {
     create(s.inviteSchema, "/auth/activate/check", { token }),
   activate: (body: Activation) =>
     create(s.ignoredSchema, "/auth/activate", body),
+  forgotPassword: (email: string) =>
+    create(s.ignoredSchema, "/auth/password/forgot", { email }),
+  checkReset: (token: string) =>
+    create(s.resetSchema, "/auth/password/reset/check", { token }),
+  resetPassword: (body: PasswordReset) =>
+    create(s.ignoredSchema, "/auth/password/reset", body),
+  changePassword: (body: PasswordChange) =>
+    create(s.ignoredSchema, "/auth/password", body),
   dashboard: () => read(s.dashboardSchema, "/dashboard"),
 
   patient: (id: string) => read(s.patientSchema, `/patients/${id}`),

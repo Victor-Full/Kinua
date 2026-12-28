@@ -201,7 +201,7 @@ class AccountLink(Base):
     """Link de uso único enviado por e-mail. O banco só conhece o resumo dele."""
 
     __tablename__ = "account_links"
-    __table_args__ = (one_of("account_links", "kind", "invite"),)
+    __table_args__ = (one_of("account_links", "kind", "invite", "password_reset"),)
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     kind: Mapped[str] = mapped_column(String(20))
     user_id: Mapped[str] = mapped_column(
@@ -217,10 +217,16 @@ class Email(Base):
     """Mensagem à espera de envio. Sai da tabela quando é entregue."""
 
     __tablename__ = "emails"
-    __table_args__ = (one_of("emails", "kind", "clinic_invite"),)
+    __table_args__ = (
+        one_of("emails", "kind", "clinic_invite", "password_reset", "password_changed"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     kind: Mapped[str] = mapped_column(String(30))
-    member_id: Mapped[str] = mapped_column(
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # Só quando a mensagem é sobre uma clínica.
+    member_id: Mapped[str | None] = mapped_column(
         ForeignKey("clinic_members.id", ondelete="CASCADE"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

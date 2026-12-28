@@ -14,8 +14,8 @@ from sqlalchemy.exc import OperationalError
 
 from app import models as m
 from app.core import database
+from app.core.attempts import count_attempt
 from app.core.config import settings
-from app.core.login_limit import count_login_attempt
 from app.core.security import digest
 from app.main import app
 
@@ -109,7 +109,7 @@ def test_simultaneous_wrong_passwords_are_all_counted(db):
 
     def attempt(_):
         with db() as session:
-            return count_login_attempt(session, key)
+            return count_attempt(session, key)
 
     with ThreadPoolExecutor(8) as pool:
         counts = sorted(pool.map(attempt, range(24)))

@@ -38,6 +38,19 @@ class Activation(LinkToken):
     password: str = Field(min_length=12, max_length=128)
 
 
+class EmailAddress(StrictModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class PasswordReset(LinkToken):
+    password: str = Field(min_length=12, max_length=128)
+
+
+class PasswordChange(StrictModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    password: str = Field(min_length=12, max_length=128)
+
+
 class ClinicChoice(StrictModel):
     clinic_id: str = Field(max_length=36)
 

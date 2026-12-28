@@ -14,6 +14,7 @@ const tabs = [
   { label: "Clínicas", href: routes.platformClinics },
   { label: "Usuários e acessos", href: routes.platformUsers },
   { label: "Auditoria", href: routes.platformAudit },
+  { label: "Minha conta", href: routes.platformAccount },
 ];
 
 /** Moldura da administração da plataforma. */

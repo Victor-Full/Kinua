@@ -6,6 +6,7 @@ const withPatient = (path: string, patientId?: string) =>
 
 export const routes = {
   home: "/",
+  password: "/senha",
   patients: "/pacientes",
   newPatient: "/pacientes/novo",
   patient: (id: string) => `/pacientes/${encodeURIComponent(id)}`,
@@ -22,6 +23,7 @@ export const routes = {
   platformClinics: "/plataforma/clinicas",
   platformUsers: "/plataforma/usuarios",
   platformAudit: "/plataforma/auditoria",
+  platformAccount: "/plataforma/conta",
 };
 
 /** Primeira tela de cada perfil. */

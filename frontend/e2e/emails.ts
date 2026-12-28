@@ -2,9 +2,15 @@ import { expect, type APIRequestContext } from "@playwright/test";
 
 const MAIL = process.env.E2E_MAIL_URL ?? "";
 
-/** Espera o e-mail chegar à caixa de teste e devolve o link do convite. */
-export async function inviteLink(api: APIRequestContext, email: string) {
-  const query = new URLSearchParams({ query: `to:"${email}"` });
+/** Espera o e-mail com este assunto e devolve o link de uso único dele. */
+async function emailLink(
+  api: APIRequestContext,
+  email: string,
+  subject: string,
+) {
+  const query = new URLSearchParams({
+    query: `to:"${email}" subject:"${subject}"`,
+  });
   let id = "";
   await expect
     .poll(
@@ -18,8 +24,13 @@ export async function inviteLink(api: APIRequestContext, email: string) {
     )
     .not.toBe("");
   const message = await (await api.get(`${MAIL}/api/v1/message/${id}`)).json();
-  return /\S+\/convite#\S+/.exec(message.Text)![0];
+  return /https?:\S+#\S+/.exec(message.Text)![0];
 }
+
+export const inviteLink = (api: APIRequestContext, email: string) =>
+  emailLink(api, email, "Convite");
+export const resetLink = (api: APIRequestContext, email: string) =>
+  emailLink(api, email, "senha nova");
 
 /** Cria a senha pelo link, como a pessoa convidada. */
 export async function acceptInvite(

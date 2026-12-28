@@ -10,7 +10,7 @@ import {
   type APIRequestContext,
   type Page,
 } from "@playwright/test";
-import { acceptInvite, inviteLink } from "./convites";
+import { acceptInvite, inviteLink, resetLink } from "./emails";
 
 const BASE = process.env.E2E_BASE_URL ?? "";
 const PASSWORD = process.env.E2E_PASSWORD!;
@@ -684,6 +684,55 @@ test("link de convite: adulterado, repetido, retirado ou usado para tomar conta 
     expect((await answer("", { ...account, token: removed })).status()).toBe(
       410,
     );
+  } finally {
+    await guest.dispose();
+  }
+});
+
+test("senha esquecida não revela contas, não aceita link de outro tipo e não é gasta por terceiros", async ({
+  page,
+  playwright,
+}) => {
+  await login(page.request);
+  const guest = await playwright.request.newContext({ baseURL: BASE });
+  const answer = (path: string, data: object) =>
+    guest.post("/api/auth/" + path, { headers, data });
+  try {
+    const email = `esquecida${Date.now()}@qa.local`;
+    await create(page.request, "admin/users", { name: "Esquecida", email });
+    const invite = (await inviteLink(page.request, email)).split("#")[1];
+    expect(
+      (
+        await answer("password/reset", { token: invite, password: PASSWORD })
+      ).status(),
+    ).toBe(410);
+    await acceptInvite(page.request, email, PASSWORD);
+
+    const replies = await Promise.all(
+      [email, "ninguem@qa.local"].map((address) =>
+        // O endereço do link vem da configuração, não do pedido.
+        guest.post("/api/auth/password/forgot", {
+          headers: { ...headers, "X-Forwarded-Host": "malicioso.example" },
+          data: { email: address },
+        }),
+      ),
+    );
+    const bodies = await Promise.all(replies.map((reply) => reply.text()));
+    expect(replies.map((reply) => reply.status())).toEqual([200, 200]);
+    expect(bodies[0]).toBe(bodies[1]);
+
+    const link = await resetLink(page.request, email);
+    expect(link.startsWith(BASE + "/senha#")).toBe(true);
+    const token = link.split("#")[1];
+    // Pedir a recuperação não derruba a senha atual.
+    await login(guest, email);
+    const both = await Promise.all(
+      ["primeira", "segunda"].map((word) =>
+        answer("password/reset", { token, password: word + "-frase-ficticia" }),
+      ),
+    );
+    expect(both.map((reply) => reply.status()).sort()).toEqual([200, 410]);
+    expect((await guest.get("/api/auth/me")).status()).toBe(401);
   } finally {
     await guest.dispose();
   }

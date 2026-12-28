@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, Page } from "@playwright/test";
-import { acceptInvite, inviteLink } from "./convites";
+import { acceptInvite, inviteLink } from "./emails";
 
 test.use({ timezoneId: "America/Bahia" });
 

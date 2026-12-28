@@ -292,6 +292,30 @@ describe("operações", () => {
       "/auth/activate/check",
     ],
     ["activate", () => kinua.activate(nothing), "POST", "/auth/activate"],
+    [
+      "forgotPassword",
+      () => kinua.forgotPassword("a"),
+      "POST",
+      "/auth/password/forgot",
+    ],
+    [
+      "checkReset",
+      () => kinua.checkReset("x"),
+      "POST",
+      "/auth/password/reset/check",
+    ],
+    [
+      "resetPassword",
+      () => kinua.resetPassword(nothing),
+      "POST",
+      "/auth/password/reset",
+    ],
+    [
+      "changePassword",
+      () => kinua.changePassword(nothing),
+      "POST",
+      "/auth/password",
+    ],
     ["clinicAudit", () => kinua.clinicAudit(), "GET", "/admin/audit"],
     ["clinics", () => kinua.clinics(), "GET", "/platform/clinics"],
     [

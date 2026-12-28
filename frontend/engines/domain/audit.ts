@@ -37,6 +37,8 @@ const actions: Readonly<Record<string, string>> = {
   subscription_expired: "Assinatura expirada",
   subscription_extended: "Prazo da clínica estendido",
   "auth.password_created": "Senha criada",
+  "auth.password_changed": "Senha trocada",
+  "auth.password_reset": "Senha recuperada por e-mail",
   user_created: "Usuário cadastrado",
   user_invited: "Convite enviado",
   invite_resent: "Convite reenviado",

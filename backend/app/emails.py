@@ -4,7 +4,6 @@ O texto é escrito só na hora do envio e nunca leva dado de paciente. Se o sist
 cair entre o envio e o registro, a mensagem sai de novo com o mesmo Message-ID.
 """
 
-import secrets
 import smtplib
 import ssl
 import time
@@ -17,74 +16,91 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from . import models as m
+from .account_links import new_link
 from .core.config import settings
 from .core.database import SessionLocal
-from .core.security import digest
 
 # Com espera dobrando a cada falha, até 6 horas: a última tentativa sai cerca de um dia depois.
 MAX_ATTEMPTS = 12
 KEEP_FAILED = timedelta(days=30)
-INVITE_LASTS = timedelta(hours=72)
 
 
-def queue_email(db: Session, kind: str, member: m.ClinicMember) -> None:
-    db.add(m.Email(kind=kind, member_id=member.id))
-
-
-def _invite_link(db: Session, user: m.User, member: m.ClinicMember) -> str:
-    """O link nasce no envio: não fica guardado, e o prazo conta da chegada."""
-    db.execute(delete(m.AccountLink).where(m.AccountLink.member_id == member.id))
-    token = secrets.token_urlsafe(32)
-    db.add(
-        m.AccountLink(
-            token_hash=digest(token),
-            kind="invite",
-            user_id=user.id,
-            member_id=member.id,
-            expires_at=m.now() + INVITE_LASTS,
+def queue_email(
+    db: Session, kind: str, user_id: str, member_id: str | None = None
+) -> None:
+    """Uma mensagem de cada tipo por vez: pedir de novo não acumula."""
+    same_member = (
+        m.Email.member_id == member_id if member_id else m.Email.member_id.is_(None)
+    )
+    db.execute(
+        delete(m.Email).where(
+            m.Email.kind == kind, m.Email.user_id == user_id, same_member
         )
     )
-    # Depois do `#`, o navegador não manda o código ao servidor nem aos registros.
-    return f"{settings().public_url}/convite#{token}"
+    db.add(m.Email(kind=kind, user_id=user_id, member_id=member_id))
 
 
-def _clinic_invite(db: Session, user: m.User, member: m.ClinicMember, clinic: m.Clinic):
+def _clinic_invite(db: Session, user: m.User, email: m.Email):
+    member, clinic = db.execute(
+        select(m.ClinicMember, m.Clinic)
+        .join(m.Clinic, m.Clinic.id == m.ClinicMember.clinic_id)
+        .where(m.ClinicMember.id == email.member_id)
+    ).one()
     if not member.invite_pending:
         return None  # já respondeu
+    subject = "Convite para uma clínica no KINUA"
     if not user.password_hash:
         # Sem o nome da pessoa: quem o digitou foi outra, e o texto seria dela.
-        return (
-            "Convite para uma clínica no KINUA",
+        return subject, (
             "Olá.\n\n"
             f"A clínica {clinic.name} convidou você para a equipe dela no KINUA.\n\n"
             "Crie a sua senha para entrar:\n"
-            f"{_invite_link(db, user, member)}\n\n"
+            f"{new_link(db, 'invite', user.id, member.id)}\n\n"
             "O link vale por 3 dias e só funciona uma vez. Se ele vencer, peça outro"
             " à clínica.\n\n"
-            "Se você não conhece essa clínica, ignore esta mensagem.\n",
+            "Se você não conhece essa clínica, ignore esta mensagem.\n"
         )
-    return (
-        "Convite para uma clínica no KINUA",
+    return subject, (
         f"Olá, {user.name}.\n\n"
         f"A clínica {clinic.name} convidou você para a equipe dela no KINUA.\n\n"
         "Entre com o e-mail e a senha que você já usa para aceitar ou recusar:\n"
         f"{settings().public_url}\n\n"
-        "Se você não conhece essa clínica, recuse o convite.\n",
+        "Se você não conhece essa clínica, recuse o convite.\n"
+    )
+
+
+def _password_reset(db: Session, user: m.User, _email: m.Email):
+    return "Crie uma senha nova no KINUA", (
+        f"Olá, {user.name}.\n\n"
+        "Recebemos um pedido para trocar a sua senha do KINUA. Crie a nova aqui:\n"
+        f"{new_link(db, 'password_reset', user.id)}\n\n"
+        "O link vale por 30 minutos e só funciona uma vez.\n\n"
+        "Se não foi você, ignore esta mensagem: a sua senha continua a mesma.\n"
+    )
+
+
+def _password_changed(_db: Session, user: m.User, _email: m.Email):
+    return "A sua senha do KINUA foi trocada", (
+        f"Olá, {user.name}.\n\n"
+        "A sua senha do KINUA acabou de ser trocada, e as sessões abertas em outros"
+        " aparelhos foram encerradas.\n\n"
+        "Se não foi você, crie uma senha nova agora e avise o administrador da"
+        " clínica:\n"
+        f"{settings().public_url}/senha\n"
     )
 
 
 # Cada tipo devolve assunto e texto, ou nada quando a mensagem perdeu o sentido.
-MESSAGES = {"clinic_invite": _clinic_invite}
+MESSAGES = {
+    "clinic_invite": _clinic_invite,
+    "password_reset": _password_reset,
+    "password_changed": _password_changed,
+}
 
 
 def compose(db: Session, email: m.Email) -> EmailMessage | None:
-    user, member, clinic = db.execute(
-        select(m.User, m.ClinicMember, m.Clinic)
-        .join(m.ClinicMember, m.ClinicMember.user_id == m.User.id)
-        .join(m.Clinic, m.Clinic.id == m.ClinicMember.clinic_id)
-        .where(m.ClinicMember.id == email.member_id)
-    ).one()
-    written = MESSAGES[email.kind](db, user, member, clinic)
+    user = db.get_one(m.User, email.user_id)
+    written = MESSAGES[email.kind](db, user, email)
     if not written:
         return None
     message = EmailMessage()

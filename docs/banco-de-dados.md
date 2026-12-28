@@ -1,12 +1,13 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12280260002`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12280260003`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
 
 ```text
-users ── clinic_members ── sessions
+users ─┬─ clinic_members ── sessions
+       └─ emails, account_links
 
 clinics ─┬─ clinic_members ─┬─ emails
          │                  └─ account_links
@@ -93,7 +94,7 @@ protocol_categories ── protocols ── protocol_versions
 - O `worker` apaga, de hora em hora, sessões e links vencidos, contagens de senha errada com mais de um dia
   e e-mails que não saíram há mais de 30 dias.
 - O e-mail entra na fila na mesma transação da ação que o causou, com `queue_email` (`app/emails.py`). O texto é escrito na
-  hora do envio, só com nome da pessoa, nome da clínica e link. Nunca dado de paciente.
+  hora do envio, só com nome da pessoa, nome da clínica e link. Os links de uso único saem de `app/account_links.py`. Nunca dado de paciente.
 - A fila de vídeos usa `FOR UPDATE SKIP LOCKED`: dois processadores não pegam o mesmo vídeo.
 - A fila de vídeos é em rodízio: a próxima é a clínica atendida há mais tempo. Uma clínica com muitos vídeos não atrasa as outras.
 

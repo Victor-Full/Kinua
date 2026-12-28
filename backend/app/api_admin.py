@@ -479,7 +479,7 @@ def create_user(
         "access_expires_at": body.access_expires_at,
     }
     u = invite(db, body, clinic, access)
-    queue_email(db, "clinic_invite", u)
+    queue_email(db, "clinic_invite", u.user_id, u.id)
     event(
         db,
         actor,
@@ -502,8 +502,7 @@ def resend_invite(
     lock_clinic(db, actor.clinic_id)
     member = pending_member(db, actor, identifier)
     check_invites(db, actor, member)
-    db.execute(delete(m.Email).where(m.Email.member_id == member.id))
-    queue_email(db, "clinic_invite", member)
+    queue_email(db, "clinic_invite", member.user_id, member.id)
     event(db, actor, "platform.invite_resent", member.id)
     db.commit()
     return {"ok": True}

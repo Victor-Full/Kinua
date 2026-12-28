@@ -368,6 +368,9 @@ export const inviteSchema = z.object({
   name: text,
 });
 
+/** De quem é o link de senha nova. */
+export const resetSchema = z.object({ email: text });
+
 export const memberSchema = z.object({
   id: text,
   name: text,
