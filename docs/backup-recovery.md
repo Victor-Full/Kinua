@@ -1,21 +1,37 @@
 # Backup e recuperação
 
-> **Situação em 23/12/2026:** cópia e restauração prontas e testadas, inclusive no CI. **Falta escolher onde guardar**
+> **Situação em 28/12/2026:** cópia e restauração prontas e testadas, inclusive no CI. **Falta escolher onde guardar**
 > (outro provedor) e quais e-mails recebem os avisos. Nenhuma clínica deve usar o sistema antes disso.
 
 Uma recuperação completa precisa de **banco e arquivos**. Um sem o outro não reabre as avaliações.
 
 ## Como funciona
 
-O serviço `backup` do Compose faz uma cópia por dia, com [restic](https://restic.net):
+O serviço `backup` do Compose faz uma cópia a cada 24 horas (`BACKUP_EVERY_HOURS`), com [restic](https://restic.net):
 
 1. copia o banco (`pg_dump`) e confere se a cópia abre;
 2. copia as fotos e os vídeos;
 3. **criptografa antes de enviar**: quem guarda as cópias não consegue ler;
 4. envia só o que mudou desde a última;
-5. lê de volta uma parte sorteada, para achar defeito cedo.
+5. lê de volta uma parte sorteada, para achar defeito cedo;
+6. uma vez por mês, restaura o banco e 300 arquivos sorteados em um banco à parte, confere e apaga.
+
+Se falhar, tenta de novo em uma hora.
 
 Medido com 3,8 GB fictícios: 38 s e 553 MB na primeira cópia; 9 MB na seguinte.
+
+## Preparar o lugar das cópias
+
+Sugestão do plano de operação: [Backblaze B2](https://www.backblaze.com/docs/en/cloud-storage-integrate-restic-with-backblaze-b2),
+em conta separada da do servidor, com verificação em duas etapas.
+
+1. Crie um balde **privado**, por exemplo `kinua-copias`, com a regra de guardar as versões anteriores por 90 dias.
+2. Crie uma chave só para ele **sem a permissão `deleteFiles`**. O painel não oferece essa opção; é pela linha de comando do B2:
+   `b2 key create --bucket kinua-copias kinua-servidor listBuckets,listFiles,readFiles,writeFiles`
+3. No `.env`: `RESTIC_REPOSITORY=s3:https://ENDPOINT-DO-BALDE/kinua-copias`.
+
+Com essa chave, quem invadir o servidor consegue no máximo esconder cópias, e elas voltam pelo painel durante os 90 dias.
+A chave ainda não foi testada com uma conta de verdade: confira no dia de ligar, com uma cópia e uma restauração.
 
 ## Ligar
 
@@ -27,6 +43,7 @@ RESTIC_PASSWORD=...                           # openssl rand -base64 32
 BACKUP_S3_ACCESS_KEY_ID=...
 BACKUP_S3_SECRET_ACCESS_KEY=...
 BACKUP_HOUR=6                                 # UTC: 3h da manhã em Brasília
+BACKUP_EVERY_HOURS=24                         # 6 reduz a perda máxima para 6 horas
 BACKUP_KEEP=                                  # vazio nunca apaga; ex.: --keep-daily 30 --keep-monthly 12
 ```
 
@@ -38,12 +55,17 @@ docker compose exec backup kinua-backup   # uma cópia agora
 
 - **Sem a senha, as cópias não abrem, e ninguém recupera.** Guarde `RESTIC_PASSWORD` também fora do servidor, com duas pessoas.
 - **Guarde `SECRETS_KEY` no mesmo lugar.** Ela não vai na cópia. Sem ela, a plataforma precisa liberar a segunda etapa de cada pessoa.
-- Ligue no provedor a proteção contra exclusão (versões ou bloqueio de objeto): protege de invasor que tente apagar as cópias.
-- Sem cópia nas últimas 26 horas, `docker compose ps` mostra o serviço como `unhealthy`, e o vigia manda um e-mail (ver `deployment.md`).
+- Duas horas além do intervalo sem cópia, `docker compose ps` mostra o serviço como `unhealthy`, e o vigia manda um e-mail (ver `deployment.md`).
 - Com `STORAGE_BACKEND=s3`, as fotos e os vídeos não ficam no servidor e este serviço não os alcança. Se o
   servidor escolhido usar S3, a cópia entre provedores precisa ser definida junto.
 
 ## Teste de restauração
+
+**Todo mês, sozinho.** O serviço cria um banco à parte, restaura, confere e apaga. O vigia avisa se o teste passar de 35 dias sem
+dar certo. Para rodar na hora: `docker compose exec backup kinua-restore-drill --monthly`. Precisa de espaço livre de três vezes
+o tamanho do banco, mais 2 GB; sem espaço, ele não começa.
+
+**Completo, à mão.** Confere todos os arquivos. Faça antes de uma mudança grande no banco e ao trocar de servidor.
 
 `kinua-restore-drill` restaura tudo em lugar descartável e confere o SHA-256 de **cada** foto e vídeo citado no banco.
 Ele **apaga** o banco de destino: só roda com a confirmação e recusa se o destino for o banco em uso.
@@ -55,7 +77,7 @@ docker compose exec backup sh -c 'RESTORE_DRILL_CONFIRM=KINUA_DISPOSABLE_ONLY \
 docker compose exec db dropdb -U biometria restauracao
 ```
 
-Procure `PASS` e anote a data. Faça a cada três meses e antes de toda mudança grande no banco.
+Procure `PASS` e anote a data.
 
 | Data | Estrutura | Resultado |
 |---|---|---|
@@ -75,7 +97,7 @@ Procure `PASS` e anote a data. Faça a cada três meses e antes de toda mudança
 ## A definir antes da entrega
 
 - Onde guardar as cópias, em outro provedor.
-- Quanto se aceita perder (hoje, até um dia) e em quanto tempo o sistema precisa voltar.
+- Quanto se aceita perder (hoje, até um dia; ver `BACKUP_EVERY_HOURS`) e em quanto tempo o sistema precisa voltar.
 - Por quanto tempo guardar as cópias (`BACKUP_KEEP`).
 - Quem recebe os avisos (`ALERT_EMAILS`).
 

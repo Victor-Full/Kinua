@@ -108,7 +108,8 @@ services:
       WATCH_URL: http://frontend:3000/api/health/ready
       WATCH_ENTRY: ${KINUA_HOST:+entrada:8443}
       KINUA_HOST: ${KINUA_HOST:-}
-      WATCH_BACKUP_FILE: ${RESTIC_REPOSITORY:+/backup/last-success}
+      WATCH_BACKUP_DIR: ${RESTIC_REPOSITORY:+/backup}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
     volumes:
       - media:/app/data:ro
       - backup_state:/backup:ro
@@ -151,7 +152,7 @@ services:
     security_opt: ['no-new-privileges:true']
     restart: unless-stopped
     logging: *registros
-  # Cópia diária, criptografada, do banco e dos arquivos. Sobe com:
+  # Cópia criptografada do banco e dos arquivos, e uma restauração de teste por mês. Sobe com:
   # docker compose --profile backup up -d --build
   backup:
     profiles: [backup]
@@ -162,6 +163,7 @@ services:
       BACKUP_DATABASE_URL: postgresql://${POSTGRES_USER:-biometria}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-biometria}
       MEDIA_DIR: /data/media
       BACKUP_HOUR: ${BACKUP_HOUR:-6}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
       BACKUP_KEEP: ${BACKUP_KEEP:-}
       RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-}
       RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}

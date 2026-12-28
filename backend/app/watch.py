@@ -43,7 +43,8 @@ VIDEO_WAIT = timedelta(minutes=30)
 EMAIL_WAIT = timedelta(hours=1)
 FAILURES, FAILURES_IN = 10, timedelta(minutes=10)
 DISK_FULL = 0.80
-BACKUP_AGE = timedelta(hours=26)
+BACKUP_SLACK = timedelta(hours=2)
+DRILL_AGE = timedelta(days=35)
 CERTIFICATE_LEFT = timedelta(days=14)
 
 
@@ -59,7 +60,9 @@ class WatchSettings(BaseSettings):
     # Porta de entrada (servidor:porta) e o nome do site no certificado.
     watch_entry: str = ""
     kinua_host: str = ""
-    watch_backup_file: str = ""
+    # Pasta onde o backup anota a última cópia e a última restauração de teste.
+    watch_backup_dir: str = ""
+    backup_every_hours: int = 24
 
     @property
     def recipients(self) -> list[str]:
@@ -73,7 +76,10 @@ def config() -> WatchSettings:
 
 def ago(moment: datetime) -> str:
     minutes = int((m.now() - utc(moment)).total_seconds() // 60)
-    return f"{minutes} min" if minutes < 120 else f"{minutes // 60} h"
+    if minutes < 120:
+        return f"{minutes} min"
+    hours = minutes // 60
+    return f"{hours} h" if hours < 72 else f"{hours // 24} dias"
 
 
 # Cada conferência devolve o problema em uma frase, ou nada quando está tudo certo.
@@ -169,16 +175,32 @@ def disk():
         return f"{used:.0%} do disco em uso, {usage.free / 1e9:.0f} GB livres."
 
 
-def backup():
-    if not config().watch_backup_file:
-        return None
+def noted(name: str) -> datetime | None:
     try:
-        last = datetime.fromtimestamp(
-            int(Path(config().watch_backup_file).read_text()), UTC
-        )
+        text = (Path(config().watch_backup_dir) / name).read_text()
+        return datetime.fromtimestamp(int(text), UTC)
     except (OSError, ValueError):
+        return None
+
+
+def backup():
+    if not config().watch_backup_dir:
+        return None
+    last = noted("last-success")
+    if not last:
         return "Nenhuma cópia foi concluída neste servidor."
-    return f"Última cópia há {ago(last)}." if m.now() - last > BACKUP_AGE else None
+    allowed = timedelta(hours=config().backup_every_hours) + BACKUP_SLACK
+    return f"Última cópia há {ago(last)}." if m.now() - last > allowed else None
+
+
+def drill():
+    if not (config().watch_backup_dir and noted("last-success")):
+        return None  # Sem cópia, o aviso é o de cima.
+    last = noted("last-drill")
+    if not last:
+        return "Nenhuma restauração de teste deu certo neste servidor."
+    if m.now() - last > DRILL_AGE:
+        return f"A última restauração de teste que deu certo foi há {ago(last)}."
 
 
 @dataclass(frozen=True)
@@ -218,6 +240,12 @@ CHECKS = (
         "docker compose logs --tail 50 backup",
         # Em um servidor novo, a primeira cópia leva um tempo.
         wait=timedelta(hours=1),
+    ),
+    Check(
+        "Restauração de teste falhando",
+        drill,
+        "docker compose exec backup kinua-restore-drill --monthly",
+        wait=timedelta(hours=3),
     ),
 )
 
