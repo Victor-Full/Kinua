@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { ArrowUpRight, Plus, Users } from "lucide-react";
 import { formatCalendarDate } from "@/engines/domain/formatters";
 import PageHeading from "@/features/shell/PageHeading";
@@ -15,7 +16,8 @@ import { usePatientPage } from "./usePatientPage";
 export default function PatientList() {
   const navigate = useNavigate();
   const { search, setSearch } = usePatientSearch();
-  const { page, error, reload, pagination } = usePatientPage(search);
+  const [archived, setArchived] = useState(false);
+  const { page, error, reload, pagination } = usePatientPage(search, archived);
   return (
     <>
       <PageHeading title="Pacientes" description={patientsDescription} />
@@ -30,8 +32,15 @@ export default function PatientList() {
               Cadastrar paciente
             </Button>
           </div>
+          <Button
+            variant="text"
+            aria-pressed={archived}
+            onClick={() => setArchived(!archived)}
+          >
+            {archived ? "Voltar aos pacientes ativos" : "Ver arquivados"}
+          </Button>
           <DataTable
-            label="Pacientes"
+            label={archived ? "Pacientes arquivados" : "Pacientes"}
             columns={[
               "Paciente",
               "Nascimento",
@@ -64,9 +73,15 @@ export default function PatientList() {
               <h3>
                 {search
                   ? "Nenhum resultado"
-                  : "Seu primeiro movimento começa aqui."}
+                  : archived
+                    ? "Nenhum paciente arquivado"
+                    : "Seu primeiro movimento começa aqui."}
               </h3>
-              <p>Os prontuários cadastrados aparecerão aqui.</p>
+              <p>
+                {archived
+                  ? "Quem for arquivado sai das listas e aparece aqui."
+                  : "Os prontuários cadastrados aparecerão aqui."}
+              </p>
             </div>
           )}
         </section>

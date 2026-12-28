@@ -51,7 +51,10 @@ Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às cl�
       primeiro, depois otimização e escala, com o menor custo. Decidido: um login pode ter várias clínicas (etapa 4).
 - [x] 5.4 Etapa 1, não travar: fila de conexões (`core/database.py`), espera máxima, senhas erradas contadas de forma atômica
       (`core/login_limit.py`) e caractere nulo recusado com 422.
-- [ ] Etapas seguintes: 7 (várias cópias), 2 (índices), 3 (proteções), 4 (tabelas), 5 (pontos do vídeo), 6 (backup e exclusão).
+- [x] 5.5 Demais etapas: 7 (várias cópias), 2 (índices), 3 (proteções e separação por clínica), 4 (login em várias clínicas e
+      limpeza), 5 (pontos do vídeo) e 6 (backup e arquivar paciente). Como ficou: [`../banco-de-dados.md`](../banco-de-dados.md).
+- [ ] Antes de paciente real: local da cópia externa do backup, quem recebe o aviso de falha, prazo de guarda do prontuário
+      e as duas contas do banco no servidor ([`../deployment.md`](../deployment.md)).
 
 **Em paralelo:** o UI/UX trabalha no visual e no manual guiado, com o [`GUIA-VISUAL.md`](GUIA-VISUAL.md).
 
@@ -264,9 +267,9 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Etapas do plano do banco, em partes pequenas.
+- Segurança do backend: verificação em duas etapas, recuperação de senha e convites por e-mail.
 - Revisar os PRs do UI/UX.
-- Roteiro nos aparelhos reais. Depois, segurança do backend e operação. Lista completa: [`../roadmap.md`](../roadmap.md).
+- Roteiro nos aparelhos reais. Depois, operação. Lista completa: [`../roadmap.md`](../roadmap.md).
 
 ## Como rodar
 
@@ -300,3 +303,4 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 22/12/2026 | Fase 4.7 | Opção de alto contraste (AAA) no menu e menu inteiro visível em notebook; 333 testes unitários |
 | 22/12/2026 | Fase 4.8 | Preparação para o UI/UX: estilos por área, variáveis de letra, espaço e canto, catálogo em `/catalogo` e modo ao vivo; aparência idêntica em 42 telas (estilo calculado de cada elemento); 339 testes unitários, 64 cenários E2E |
 | 22/12/2026 | Fases 5.1 e 5.2 | Varredura do banco com testes de carga e segurança; plano enviado para aprovação; documentação reorganizada e atualizada |
+| 28/12/2026 | Fase 5 | Plano do banco concluído em 7 etapas (PRs 30 em diante) |

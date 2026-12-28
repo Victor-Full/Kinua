@@ -27,9 +27,10 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 | Método | Rota | Função |
 |---|---|---|
 | GET | `/dashboard` | números da tela Início |
-| POST | `/patients/search` | lista em páginas, com total. A busca ignora acento e maiúscula. POST para o nome não aparecer no endereço |
+| POST | `/patients/search` | lista em páginas, com total. A busca ignora acento e maiúscula; `archived` traz só os arquivados. POST para o nome não aparecer no endereço |
 | POST | `/patients` | cadastro |
 | GET, PATCH | `/patients/{id}` | ficha e edição, com `expected_revision` |
+| POST | `/patients/{id}/archive` | arquiva ou reativa (`archived`). Só o administrador da clínica |
 | GET | `/patients/{id}/assessments` | histórico |
 | GET | `/patients/{id}/rom` | evolução da amplitude |
 | POST | `/assessments` | cria avaliação |

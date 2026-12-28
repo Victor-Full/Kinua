@@ -37,11 +37,11 @@ export const queries = {
   /** Raiz de tudo o que lista ou mostra paciente; serve para invalidar. */
   patients: () => ({ queryKey: ["patients"] }) as const,
   // Os mais recentes primeiro, uma página por vez.
-  patientPage: (q = "", offset = 0) =>
+  patientPage: (q = "", offset = 0, archived = false) =>
     queryOptions({
-      queryKey: ["patients", "page", q, offset],
+      queryKey: ["patients", "page", q, offset, archived],
       queryFn: () =>
-        kinua.searchPatients({ q, offset, limit: PATIENTS_PER_PAGE }),
+        kinua.searchPatients({ q, offset, archived, limit: PATIENTS_PER_PAGE }),
     }),
   // null: não existe nesta clínica.
   patient: (id: string) =>
