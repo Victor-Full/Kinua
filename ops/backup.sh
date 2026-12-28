@@ -49,10 +49,15 @@ backup() (
 
   run="$(date -u +%Y%m%dT%H%M%SZ)"
   (cd "$work" && restic backup --quiet --host kinua --tag banco --tag "$run" kinua)
-  if [ -d "$MEDIA_DIR" ]; then
-    (cd "$MEDIA_DIR" && restic backup --quiet --host kinua --tag arquivos --tag "$run" .)
-  else
+  if [ ! -d "$MEDIA_DIR" ]; then
     log "pasta de arquivos não encontrada: $MEDIA_DIR" >&2
+    exit 1
+  elif [ -n "$(find "$MEDIA_DIR" -type f | head -n 1)" ]; then
+    (cd "$MEDIA_DIR" && restic backup --quiet --host kinua --tag arquivos --tag "$run" .)
+  elif [ "$(psql "$DB_URL" -Atc 'SELECT count(*) FROM assessment_media')" = 0 ]; then
+    log "sistema ainda sem fotos e vídeos: só o banco foi copiado"
+  else
+    log "a pasta de arquivos está vazia, mas o banco cita fotos ou vídeos: $MEDIA_DIR" >&2
     exit 1
   fi
 

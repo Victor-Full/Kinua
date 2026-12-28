@@ -60,4 +60,11 @@ for mode in "" --monthly; do
     exit 1
   fi
 done
+
+# Pasta que não foi montada: não pode passar por sistema sem fotos.
+rm "$work/media/production/a.jpg"
+if run kinua-backup; then
+  echo "A cópia aceitou a pasta de arquivos vazia." >&2
+  exit 1
+fi
 echo "Cópia e restauração conferidas."
