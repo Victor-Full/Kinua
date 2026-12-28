@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app import emails, jobs
 from app import models as m
 from app.core.config import Settings, settings
+from app.core.security import digest
 from tests.test_clinic_members import invite
 
 
@@ -180,3 +181,23 @@ def test_production_refuses_unsafe_settings(wrong):
     assert Settings(**production).public_url == "https://kinua.example"
     with pytest.raises(ValidationError):
         Settings(**production | wrong)
+
+
+def test_link_works_as_soon_as_the_message_leaves(db, monkeypatch):
+    with db() as session:
+        emails.queue_email(session, "password_reset", "user-2")
+        session.commit()
+    seen = []
+
+    def deliver(message):
+        with db() as other:  # Outra conexão, como a de quem abre o e-mail na hora.
+            token = message.get_content().split("#")[1].split()[0]
+            link = other.scalar(select(m.AccountLink))
+            seen.append(link and link.token_hash == digest(token))
+            # Pediu de novo no mesmo instante: a mensagem nova continua na fila.
+            emails.queue_email(other, "password_reset", "user-2")
+            other.commit()
+
+    monkeypatch.setattr(emails, "deliver", deliver)
+    assert send(db)
+    assert seen == [True] and len(waiting(db)) == 1
