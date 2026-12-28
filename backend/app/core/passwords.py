@@ -5,11 +5,13 @@ empurraria a pessoa para variações fáceis de adivinhar.
 """
 
 import hashlib
+import logging
 
 import httpx
 from fastapi import HTTPException
 
 from .config import settings
+from .log import failure
 
 LEAKED_PASSWORDS = "https://api.pwnedpasswords.com/range/"
 
@@ -36,7 +38,7 @@ def _leaked(password: str) -> bool:
         ).raise_for_status()
     except httpx.HTTPError as error:
         # Lista fora do ar não impede ninguém de criar a senha.
-        print(f"Lista de senhas vazadas: {type(error).__name__}.", flush=True)
+        failure("leaked_passwords_unavailable", error, logging.WARNING)
         return False
     found = dict(line.split(":") for line in answer.text.split() if ":" in line)
     # As linhas com zero só escondem o tamanho da resposta.

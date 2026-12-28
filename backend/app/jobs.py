@@ -1,6 +1,7 @@
 """Durable database queue. One subprocess per job, bounded by a watchdog."""
 
 import argparse
+import logging
 import subprocess
 import sys
 import threading
@@ -18,6 +19,7 @@ from .biomechanics.motion import MotionEngine, summarize
 from .clinical.engine import AttentionEngine, ClinicalRulesEngine
 from .core.database import SessionLocal
 from .core.isolation import use_clinic, use_worker
+from .core.log import event, failure, setup
 from .core.sessions import still_open
 from .emails import KEEP_FAILED, send_forever
 from .pose_points import pack
@@ -283,6 +285,7 @@ def claim():
             job.error = "Processamento interrompido. É possível tentar novamente."
             job.updated_at = m.now()
             audit_job(db, job, "video.interrupted", job.id)
+            event("video_interrupted", logging.WARNING, job=job.id)
         db.commit()
 
         # Rodízio: a próxima é a clínica atendida há mais tempo. Uma clínica com
@@ -343,12 +346,13 @@ def clean_up_hourly(last=None):
         return last
     try:
         clean_up()
-    except SQLAlchemyError:
-        print("Limpeza de sessões vencidas adiada.", flush=True)
+    except SQLAlchemyError as error:
+        failure("clean_up_postponed", error, logging.WARNING)
     return time.monotonic()
 
 
 def main():
+    setup()
     parser = argparse.ArgumentParser()
     parser.add_argument("--job")
     parser.add_argument("--token")
@@ -360,13 +364,18 @@ def main():
         except Cancelled:
             pass
         except ValueError as exc:
+            # O próprio vídeo tem o problema: a mensagem explica à pessoa.
+            failure("video_refused", exc, logging.WARNING, job=args.job)
             fail(args.job, str(exc), args.token)
         except HTTPException as exc:
+            failure("video_refused", exc, logging.WARNING, job=args.job)
             fail(args.job, str(exc.detail), args.token)
-        except Exception:
+        except Exception as exc:
+            code = failure("video_failed", exc, job=args.job)
             fail(
                 args.job,
-                "Falha no processamento. Confira o modelo e o arquivo, depois tente novamente.",
+                "Falha no processamento. Tente novamente. "
+                f"Se continuar, informe o código {code} ao suporte.",
                 args.token,
             )
         return
@@ -376,9 +385,9 @@ def main():
         try:
             job_id = claim()
             cleaned_at = clean_up_hourly(cleaned_at)
-        except OperationalError:
+        except OperationalError as error:
             # Banco reiniciando ou ocupado: o processador espera, em vez de cair.
-            print("Banco indisponível. Nova tentativa em 5 segundos.", flush=True)
+            failure("database_unavailable", error, logging.WARNING)
             time.sleep(5)
             continue
         if job_id:
@@ -397,15 +406,25 @@ def main():
                         run_token,
                     ],
                     timeout=240,
-                    capture_output=True,
+                    # Os nossos registros saem na saída comum. Na de erros só há
+                    # os avisos do MediaPipe.
+                    stderr=subprocess.DEVNULL,
                 )
                 if result.returncode:
+                    # Negativo: o sistema encerrou o processo (-9 é falta de memória).
+                    event(
+                        "video_process_died",
+                        logging.ERROR,
+                        job=job_id,
+                        exit_code=result.returncode,
+                    )
                     fail(
                         job_id,
                         "O processo de análise terminou inesperadamente.",
                         run_token,
                     )
             except subprocess.TimeoutExpired:
+                event("video_too_slow", logging.WARNING, job=job_id)
                 fail(
                     job_id,
                     "Tempo limite de quatro minutos excedido. Use um vídeo menor.",

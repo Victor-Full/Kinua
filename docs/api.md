@@ -134,6 +134,7 @@ Planos incluem `trial`, `monthly`, `quarterly`, `annual`, `custom`, `lifetime`. 
 - `413`: payload acima do limite;
 - `422`: validação;
 - `429`: excesso de tentativas de login;
+- `500`: falha inesperada. A mensagem traz um código que também está nos registros do servidor (ver `deployment.md`).
 - `503`: muitos acessos ou registro em uso. Tentar de novo em instantes.
 
 ## Concorrência

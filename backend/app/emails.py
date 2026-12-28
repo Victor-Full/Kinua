@@ -4,6 +4,7 @@ O texto é escrito só na hora do envio e nunca leva dado de paciente. Se o sist
 cair entre o envio e o registro, a mensagem sai de novo com o mesmo Message-ID.
 """
 
+import logging
 import smtplib
 import ssl
 import time
@@ -19,6 +20,7 @@ from . import models as m
 from .account_links import new_link
 from .core.config import settings
 from .core.database import SessionLocal
+from .core.log import event, failure
 
 # Com espera dobrando a cada falha, até 6 horas: a última tentativa sai cerca de um dia depois.
 MAX_ATTEMPTS = 12
@@ -191,11 +193,15 @@ def send_next(db: Session) -> bool:
         given_up = refused or email.attempts >= MAX_ATTEMPTS
         wait = timedelta(minutes=min(2**email.attempts, 360))
         email.next_attempt_at = None if given_up else m.now() + wait
-        # Sem o endereço da pessoa: o registro só diz qual mensagem e por quê.
-        print(
-            f"E-mail {email.id} ({email.kind}) não saiu: {type(error).__name__}."
-            + (" Desistiu." if given_up else ""),
-            flush=True,
+        failure(
+            "email_not_sent",
+            error,
+            logging.ERROR if given_up else logging.WARNING,
+            email=email.id,
+            kind=email.kind,
+            attempts=email.attempts,
+            smtp_code=getattr(error, "smtp_code", None),
+            given_up=given_up,
         )
     db.commit()
     return True
@@ -204,14 +210,14 @@ def send_next(db: Session) -> bool:
 def send_forever() -> None:
     """Roda à parte da fila de vídeos: um vídeo longo não atrasa o e-mail."""
     if not settings().smtp_host:
-        print("SMTP_HOST vazio: os e-mails ficam na fila, sem envio.", flush=True)
+        event("email_disabled", logging.WARNING, reason="SMTP_HOST vazio")
         return
     while True:
         try:
             with SessionLocal() as db:
                 sent = send_next(db)
-        except SQLAlchemyError:
-            print("Banco indisponível para a fila de e-mails.", flush=True)
+        except SQLAlchemyError as error:
+            failure("email_queue_unavailable", error, logging.WARNING)
             sent = False
         if not sent:
             time.sleep(5)

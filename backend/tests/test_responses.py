@@ -54,7 +54,7 @@ def test_internal_columns_are_in_no_answer():
 
 
 def test_wrong_answer_is_refused_without_patient_data_in_the_log(
-    auth, monkeypatch, caplog
+    auth, monkeypatch, logged
 ):
     created = auth.post(
         "/patients", json={"name": "Paciente Sigiloso", "birth_date": "1990-01-01"}
@@ -64,8 +64,10 @@ def test_wrong_answer_is_refused_without_patient_data_in_the_log(
     )
     answer = auth.get("/patients/" + created["id"])
     assert answer.status_code == 500
-    assert "Sigiloso" not in answer.text + caplog.text
-    assert "/patients/{patient_id}" in caplog.text and "birth_date" in caplog.text
+    (line,) = logged()
+    assert "Sigiloso" not in answer.text + str(line)
+    assert line["route"] == "/patients/{patient_id}" and "birth_date" in line["fields"]
+    assert line["code"] in answer.json()["detail"]
 
 
 @pytest.mark.parametrize("environment, status", [("production", 404), ("test", 200)])

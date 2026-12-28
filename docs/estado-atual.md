@@ -12,7 +12,7 @@ Ele **não faz diagnóstico** e ainda não tem validação clínica ([`clinical-
 |---|---|
 | Frontend | Desenvolvimento concluído. Visual em trabalho com o UI/UX. Falta o roteiro em aparelhos reais |
 | Banco de dados | Plano de 7 etapas concluído em 28/12. Ver [`banco-de-dados.md`](banco-de-dados.md) |
-| Backend | Funciona e tem testes. Plano de segurança de 7 etapas aprovado em 28/12 e em execução. Andamento no [`CONTEXTO.md`](frontend/CONTEXTO.md) |
+| Backend | Funciona e tem testes. Segurança: 6 de 7 etapas prontas; a chave de acesso fica para depois do piloto. Operação: plano de 5 etapas em execução. Andamento no [`CONTEXTO.md`](frontend/CONTEXTO.md) |
 | Servidor | Escolha pausada. O sistema roda localmente com Docker |
 | Validação clínica e regulatória | Não iniciada |
 
@@ -43,12 +43,11 @@ Não há clínica usando esta versão. Todos os dados usados no desenvolvimento 
 
 ## O que falta para a entrega
 
-1. Backend: concluir as etapas do plano de segurança.
-2. Operação: registros de erro (inclusive do processador de vídeos), monitoramento e alertas.
-3. Escolher onde guardar o backup (a cópia de banco e arquivos já está pronta) e quem recebe o aviso de falha.
-4. Servidor escolhido, repositório privado e homologação.
-5. Roteiro em aparelhos reais, teste de invasão externo e clínica piloto.
-6. LGPD e enquadramento regulatório, com apoio jurídico.
+1. Operação: saúde do processador, vigia com avisos e atualização em um comando. Os registros de erro estão prontos.
+2. Escolher onde guardar o backup (a cópia de banco e arquivos já está pronta) e quem recebe o aviso de falha.
+3. Servidor escolhido, repositório privado e homologação.
+4. Roteiro em aparelhos reais, teste de invasão externo e clínica piloto.
+5. LGPD e enquadramento regulatório, com apoio jurídico.
 
 Detalhes em [`roadmap.md`](roadmap.md).
 
