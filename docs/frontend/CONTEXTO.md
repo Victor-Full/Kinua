@@ -6,7 +6,7 @@ Quem retomar o trabalho (pessoa ou agente) começa lendo este arquivo.
 ## Objetivo
 
 Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às clínicas
-(prazo: fim de janeiro/2027). Ordem: frontend (feito), banco de dados (agora), backend, operação e servidor.
+(prazo: fim de janeiro/2027). Ordem: frontend, banco de dados, segurança do backend e operação (feitos no código); depois, servidor e homologação.
 
 - Tech lead: José Victor (GitHub `Victor-Full`). Repositório oficial: `Victor-Full/Kinua`
   (o `nauR1/KINUA` ficou obsoleto).
@@ -75,6 +75,12 @@ A 6.7 fica para depois da clínica piloto (escolha do José em 28/12).
 - [x] 7.3 Vigia (`app/watch.py`): confere a cada minuto, avisa por e-mail e sinaliza a um serviço externo. Falta José dizer quem recebe.
 - [x] 7.4 Backup com intervalo configurável, nova tentativa em uma hora e restauração de teste por mês (`ops/`). Falta abrir a conta onde ficam as cópias.
 - [x] 7.5 Atualizar com um comando (`ops/atualizar.sh`) e guia de cada aviso (`docs/avisos.md`). O job `atualizar` do CI instala do zero e publica versões quebradas para conferir que ele para sem estragar nada.
+
+**Alertas do GitHub (28/12)**
+
+- [x] CodeQL: 5 alertas conferidos. Um apontava um ponto fraco real: `prepare-vision.mjs` aceitava o modelo sem o hash esperado (PR 44).
+- [x] Dependabot ligado: Pillow 13.0.0 e pypdf 7.4.2, e a foto enviada só passa pelos leitores de JPEG, PNG e WebP (PR 51).
+      Como tratar os próximos: [`../privacy-security.md`](../privacy-security.md).
 
 **Em paralelo:** o UI/UX trabalha no visual e no manual guiado, com o [`GUIA-VISUAL.md`](GUIA-VISUAL.md).
 
@@ -263,22 +269,14 @@ Regras do cache que não podem ser perdidas:
 
 ## Pendências anotadas para o backend
 
-- **Sessão acaba 8 h depois do login, mesmo em uso.** Quem está digitando perde o texto. Renovar
-  com o uso real (não com a consulta automática de `/auth/me`) e avisar antes de encerrar.
-- O worker (`app/jobs.py`) descarta o erro real quando um vídeo falha: nada vai para o log.
-  Na clínica isso deixaria o suporte sem diagnóstico. Resolver na etapa de logs.
-
-- As rotas do FastAPI não declaram o formato da resposta (nenhum `response_model`). Por isso as
-  respostas são descritas à mão em `schemas.ts`. Declarar no backend e gerar também essa parte.
-- `/docs` e `/openapi.json` do FastAPI: o front já não deixa passar. Desligar também no backend.
-- Cookie de sessão sem o prefixo `__Host-`; login sem segundo fator (MFA). O limite de senha por
-  endereço existe só na porta de entrada; no backend é por e-mail.
+As pendências anotadas durante o frontend (sessão que acabava em uso, erro de vídeo sem registro, respostas sem formato declarado, `/docs`
+em produção, cookie `__Host-` e segundo fator) foram resolvidas nas fases 6 e 7.
 
 ## Segurança para a internet
 
 - `engines/security/api-routes.mjs` é a lista do que o navegador pode pedir à API. Rota nova usada em
   `endpoints.ts` precisa entrar ali (há um teste que cobra).
-- `e2e/attacks.spec.ts`: 16 grupos de ataque contra o sistema inteiro no ar. Todo ataque novo que
+- `e2e/attacks.spec.ts`: 19 grupos de ataque contra o sistema inteiro no ar. Todo ataque novo que
   aparecer vira um teste ali.
 - `infra/entrada/`: HTTPS e limites por endereço; ver `docs/deployment.md`.
 - `security.yml`: OWASP ZAP, CodeQL, Trivy na imagem e teste da porta de entrada, toda semana.
@@ -287,9 +285,9 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Etapas da fase 6, uma por PR.
+- Escolher o servidor, onde guardar as cópias e quem recebe os avisos; então ligar a operação lá.
 - Revisar os PRs do UI/UX.
-- Roteiro nos aparelhos reais. Depois, operação. Lista completa: [`../roadmap.md`](../roadmap.md).
+- Roteiro nos aparelhos reais. Lista completa: [`../roadmap.md`](../roadmap.md).
 
 ## Como rodar
 
@@ -324,3 +322,6 @@ E2E_DATABASE_URL=postgresql+psycopg://usuario:senha@127.0.0.1:5432/kinua_e2e scr
 | 22/12/2026 | Fase 4.8 | Preparação para o UI/UX: estilos por área, variáveis de letra, espaço e canto, catálogo em `/catalogo` e modo ao vivo; aparência idêntica em 42 telas (estilo calculado de cada elemento); 339 testes unitários, 64 cenários E2E |
 | 22/12/2026 | Fases 5.1 e 5.2 | Varredura do banco com testes de carga e segurança; plano enviado para aprovação; documentação reorganizada e atualizada |
 | 28/12/2026 | Fase 5 | Plano do banco concluído em 7 etapas (PRs 30 em diante) |
+| 28/12/2026 | Fase 6 | Segurança do backend: convite, senha, segunda etapa, sessão e respostas declaradas (PRs 40 a 43, 45 e 46). A chave de acesso fica para depois do piloto |
+| 28/12/2026 | Fase 7 | Operação: registros, saúde do processador, vigia, restauração de teste e atualização com um comando (PRs 47 a 50 e 52) |
+| 28/12/2026 | Alertas do GitHub | CodeQL e Dependabot conferidos e corrigidos (PRs 44 e 51) |

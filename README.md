@@ -2,7 +2,7 @@
 
 Plataforma web para apoio à avaliação fisioterapêutica com pacientes, foto/webcam, vídeo, MediaPipe, medições geométricas, análise temporal, Assessment Protocols, ROM, revisão profissional, histórico, relatórios PDF e administração comercial multi-tenant.
 
-> **Estado em 22/12/2026:** em desenvolvimento, só com dados fictícios, com entrega às clínicas prevista para o fim de
+> **Estado em 28/12/2026:** em desenvolvimento, só com dados fictícios, com entrega às clínicas prevista para o fim de
 > janeiro de 2027. Sem validação clínica nem liberação regulatória. Detalhes em [`docs/estado-atual.md`](docs/estado-atual.md).
 
 ## Stack
@@ -48,11 +48,11 @@ Detalhes: [`docs/architecture.md`](docs/architecture.md). Frontend: [`docs/front
 
 ## Funcionalidades atuais
 
-- autenticação por sessão e isolamento por clínica;
+- convite por link, recuperação de senha, verificação em duas etapas, controle de sessões e isolamento por clínica;
 - papéis `platform_admin`, `admin`, `physiotherapist`;
 - planos trial/monthly/quarterly/annual/custom/lifetime;
 - início/expiração por clínica e override individual;
-- cadastro/edição/histórico de pacientes;
+- cadastro, edição, arquivamento e histórico de pacientes;
 - captura de foto e câmera com skeleton;
 - upload/processamento de vídeo MP4, WebM e MOV/QuickTime decodificável;
 - análise temporal e movimentos;
@@ -63,7 +63,8 @@ Detalhes: [`docs/architecture.md`](docs/architecture.md). Frontend: [`docs/front
 - ambiente demo isolado;
 - auditoria comercial/clínica;
 - fotos e vídeos em armazenamento privado (disco ou S3);
-- cópia de segurança diária e criptografada de banco e arquivos, com teste de restauração;
+- cópia de segurança diária e criptografada de banco e arquivos, com teste de restauração mensal;
+- vigia que avisa por e-mail quando algo falha, e atualização do servidor com um comando.
 
 ## Instalação local
 
@@ -137,7 +138,7 @@ E2E de escrita devem rodar somente contra banco/tenant sintético e isolado. Nun
 
 Cookies protegidos, separação por clínica, arquivos privados, lista de rotas permitidas, política de conteúdo e porta de
 entrada com HTTPS e limites. O repositório é público só durante o desenvolvimento, e a `main` é protegida: só entra PR
-com todas as verificações verdes. Pendências, como o segundo fator, estão em
+com todas as verificações verdes. O GitHub avisa quando uma dependência tem falha conhecida. Pendências:
 [`docs/privacy-security.md`](docs/privacy-security.md).
 
 ## Backup

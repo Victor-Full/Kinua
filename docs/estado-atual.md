@@ -12,7 +12,7 @@ Ele **não faz diagnóstico** e ainda não tem validação clínica ([`clinical-
 |---|---|
 | Frontend | Desenvolvimento concluído. Visual em trabalho com o UI/UX. Falta o roteiro em aparelhos reais |
 | Banco de dados | Plano de 7 etapas concluído em 28/12. Ver [`banco-de-dados.md`](banco-de-dados.md) |
-| Backend | Funciona e tem testes. Segurança: 6 de 7 etapas prontas; a chave de acesso fica para depois do piloto. Operação: plano de 5 etapas em execução. Andamento no [`CONTEXTO.md`](frontend/CONTEXTO.md) |
+| Backend | Funciona e tem testes. Segurança: 6 de 7 etapas prontas; a chave de acesso fica para depois do piloto. Operação: plano de 5 etapas concluído em 28/12; falta ligar no servidor. Andamento no [`CONTEXTO.md`](frontend/CONTEXTO.md) |
 | Servidor | Escolha pausada. O sistema roda localmente com Docker |
 | Validação clínica e regulatória | Não iniciada |
 

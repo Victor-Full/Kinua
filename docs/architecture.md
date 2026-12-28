@@ -9,7 +9,7 @@ Navegador
                                                    ├─ PostgreSQL: cadastros, medidas, fila, auditoria
                                                    ├─ arquivos privados: fotos e vídeos (disco ou S3)
                                                    ├─ medidas, ROM, revisão e PDF
-                                                   └─ fila → processador de vídeos (Python)
+                                                   └─ fila → processador de vídeos e e-mails (Python)
 ```
 
 - **Foto e câmera:** a detecção roda no navegador. O backend confere a estrutura dos pontos e calcula as medidas.
@@ -27,10 +27,12 @@ Navegador
 | `backend/app/services` | Análise, comparação e montagem das respostas |
 | `backend/app/vision`, `biomechanics`, `clinical`, `rom.py` | Detector no servidor, medidas e regras. **Congelados** |
 | `backend/app/jobs.py` | Fila e processador de vídeos |
+| `backend/app/emails.py` | Fila e envio de e-mails, no mesmo processador |
+| `backend/app/watch.py` | Vigia: confere o sistema a cada minuto e avisa por e-mail ([`avisos.md`](avisos.md)) |
 | `backend/app/storage.py` | Arquivos em disco ou S3 |
 | `backend/app/reports.py` | PDF |
 | `backend/migrations` | Mudanças do banco ([`banco-de-dados.md`](banco-de-dados.md)) |
-| `infra/`, `ops/` | Imagens, porta de entrada HTTPS e backup |
+| `infra/`, `ops/` | Imagens, porta de entrada HTTPS, backup e atualização do servidor |
 
 ## Decisões
 
@@ -47,5 +49,4 @@ Navegador
 
 - Profissionais da mesma clínica veem os mesmos pacientes.
 - Os pontos de foto vêm do navegador, sem conferência completa contra a imagem no servidor.
-- O processador de vídeos não tem verificação de saúde própria.
 - O navegador usa `@mediapipe/tasks-vision` 0.10.32 e o servidor, `mediapipe` 0.10.35, com o mesmo modelo.
