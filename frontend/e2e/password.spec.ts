@@ -86,6 +86,33 @@ test("senha esquecida e troca: link novo, sessões antigas encerradas", async ({
   // Este aparelho continua dentro.
   expect((await page.request.get("/api/auth/me")).status()).toBe(200);
 
+  // Outro aparelho entra com a senha nova e é desconectado daqui.
+  await old.goto("/");
+  await signIn(old, third);
+  await expect(old.getByRole("heading", { name: /Olá,/ })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: /^Desconectar / }).click();
+  await expect(page.getByText("Aparelho desconectado.")).toBeVisible();
+  expect((await old.request.get("/api/auth/me")).status()).toBe(401);
+  await page.screenshot({ path: "test-results/aparelhos.png", fullPage: true });
+
+  // Aviso antes de encerrar: o servidor diria isto depois de quase 2 horas.
+  await page.route("**/api/auth/me", async (route) => {
+    const answer = await route.fetch();
+    const ending = { seconds_left: 240, renewable: true };
+    await route.fulfill({ json: { ...(await answer.json()), ending } });
+  });
+  await page.reload();
+  const warning = page.getByRole("alertdialog", {
+    name: "Você ainda está aí?",
+  });
+  await expect(warning).toBeVisible();
+  await accessible(page);
+  await page.screenshot({ path: "test-results/fim-da-sessao.png" });
+  await page.unroute("**/api/auth/me");
+  await warning.getByRole("button", { name: "Continuar conectado" }).click();
+  await expect(warning).toBeHidden();
+
   await page.goto(link);
   await expect(page.getByText(/^Este link não vale mais/)).toBeVisible();
   await forgotten.close();

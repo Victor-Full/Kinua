@@ -62,7 +62,7 @@ Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às cl�
 - [x] 6.2 Convite por link: a pessoa cria a própria senha em `/convite`. Senha vazada ou óbvia é recusada (`app/core/passwords.py`).
 - [x] 6.3 Recuperação (`/senha`) e troca de senha, com aviso por e-mail. Links de uso único em um lugar só (`app/account_links.py` e `useEmailLink`).
 - [x] 6.4 Segunda etapa obrigatória (`app/two_factor.py`; telas em `features/account/` e `SecondStep`). No computador, `REQUIRE_TWO_FACTOR=false` dispensa.
-- [ ] 6.5 Sessão, aviso antes de encerrar e aparelhos conectados. Os tempos esperam a decisão do José com o sócio.
+- [x] 6.5 Sessão de 2 horas sem uso (decisão do José em 28/12) e 12 no total, aviso cinco minutos antes (`SessionEnding`) e aparelhos conectados (`Devices`).
 - [x] 6.6 Respostas declaradas em `backend/app/responses.py`: campo fora da lista não sai do servidor. `tests/engines/openapi.test.ts` compara com os esquemas da tela.
 - [ ] 6.7 Chave de acesso (passkey).
 

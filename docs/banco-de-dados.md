@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12280260004`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12280260005`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
@@ -33,7 +33,7 @@ protocol_categories ── protocols ── protocol_versions
 | `users` | A pessoa: nome, e-mail único, senha em hash (Argon2), segredo da segunda etapa cifrado e registro no conselho |
 | `recovery_codes` | Códigos de reserva ainda não usados, só o hash |
 | `clinic_members` | Vínculo da pessoa com cada clínica: perfil, prazos, suspensão e convite à espera |
-| `sessions` | Sessões abertas, a clínica em uso e se passou pela segunda etapa. Guarda só o hash do código, nunca o código |
+| `sessions` | Sessões abertas, a clínica em uso, o aparelho, o último uso e se passou pela segunda etapa. Guarda só o hash do código, nunca o código |
 | `login_attempts` | Contagem de senhas e códigos errados, com a pessoa em hash |
 | `account_links` | Links de uso único enviados por e-mail. Guarda só o hash do código, com prazo |
 | `emails` | Mensagens à espera de envio. A linha some quando a mensagem é entregue |

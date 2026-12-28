@@ -80,6 +80,13 @@ export const kinua = {
     create(s.ignoredSchema, "/auth/password/reset", body),
   changePassword: (body: PasswordChange) =>
     create(s.ignoredSchema, "/auth/password", body),
+  // Avisa que a pessoa está usando: as leituras automáticas não contam.
+  keepSession: () => create(s.ignoredSchema, "/auth/session/keep"),
+  devices: () => read(z.array(s.deviceSchema), "/auth/sessions"),
+  closeDevice: (id: string) =>
+    create(s.ignoredSchema, `/auth/sessions/${id}/close`),
+  closeOtherDevices: () =>
+    create(s.ignoredSchema, "/auth/sessions/close-others"),
   twoFactor: () => read(s.twoFactorSchema, "/auth/two-factor"),
   verifyCode: (code: string) =>
     create(s.ignoredSchema, "/auth/two-factor", { code }),

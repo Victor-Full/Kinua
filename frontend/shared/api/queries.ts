@@ -32,6 +32,8 @@ export const queries = {
       refetchIntervalInBackground: true,
       retry: false,
     }),
+  devices: () =>
+    queryOptions({ queryKey: ["devices"], queryFn: kinua.devices }),
   twoFactor: () =>
     queryOptions({ queryKey: ["two-factor"], queryFn: kinua.twoFactor }),
   dashboard: () =>

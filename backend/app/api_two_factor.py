@@ -18,9 +18,10 @@ router = APIRouter()
 
 def renew_session(db: Session, response: Response, current: SignedIn) -> None:
     """Código novo no cookie: o de antes da verificação não serve para nada."""
-    user_id, member_id = current.user.id, current.session.member_id
-    db.delete(current.session)
-    open_session(db, response, user_id, member_id, verified=True)
+    user_id, old = current.user.id, current.session
+    member_id, device = old.member_id, old.device
+    db.delete(old)
+    open_session(db, response, user_id, member_id, device, verified=True)
 
 
 @router.post("/auth/two-factor", response_model=r.Ok)

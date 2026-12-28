@@ -15,6 +15,7 @@ import ChooseClinic from "./ChooseClinic";
 import LoadingScreen from "./LoadingScreen";
 import Login from "./Login";
 import SecondStep from "./SecondStep";
+import SessionEnding from "./SessionEnding";
 import { queries, setSession } from "@/shared/api/queries";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useContrast } from "@/shared/hooks/useContrast";
@@ -128,6 +129,7 @@ export default function SessionGate({
       value={{ user, logout, switchClinic: () => setChoosing(true) }}
     >
       {children}
+      <SessionEnding ending={user.ending} />
     </SessionContext>
   );
 }

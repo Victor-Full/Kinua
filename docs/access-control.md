@@ -51,8 +51,11 @@
 - senha Argon2;
 - sessão aleatória com token opaco;
 - apenas SHA-256 do token é persistido;
-- cookie HttpOnly, SameSite Strict e Secure em produção;
-- duração padrão de 8 horas;
+- cookie HttpOnly e SameSite Strict. Com HTTPS, é Secure e se chama `__Host-kinua`: o navegador recusa um igual plantado por outro endereço;
+- encerra depois de 2 horas sem uso (`SESSION_IDLE_MINUTES`) e, com uso ou não, em 12 horas (`SESSION_HOURS`);
+- uso é o que a pessoa faz: tocar, clicar, digitar ou rolar (`useKeepSession`). As leituras automáticas da tela não contam;
+- cinco minutos antes, a tela avisa. Por falta de uso, um clique continua; no limite total, a pessoa salva e entra de novo;
+- em Configurações, a pessoa vê os aparelhos conectados e desconecta um ou todos os outros. Guarda só navegador e sistema, sem endereço de internet;
 - logout remove a sessão;
 - suspensão/revogação administrativa elimina sessões afetadas conforme a ação.
 

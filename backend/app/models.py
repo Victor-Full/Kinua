@@ -193,6 +193,11 @@ class Session(Base):
     member_id: Mapped[str | None] = mapped_column(
         ForeignKey("clinic_members.id", ondelete="CASCADE"), index=True
     )
+    # Nome público da sessão, para encerrar um aparelho sem conhecer o código.
+    id: Mapped[str] = mapped_column(String(36), unique=True, default=uid)
+    device: Mapped[str] = mapped_column(String(80), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     # Passou pela segunda etapa.
     verified: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default="false"

@@ -49,6 +49,19 @@ class ClinicChoice(BaseModel):
     invite: bool
 
 
+class Ending(BaseModel):
+    seconds_left: int
+    renewable: bool
+
+
+class Device(BaseModel):
+    id: str
+    device: str
+    created_at: Moment
+    last_seen_at: Moment
+    current: bool
+
+
 class Me(BaseModel):
     id: str
     name: str
@@ -58,6 +71,8 @@ class Me(BaseModel):
     clinic_name: str | None
     is_demo: bool
     clinics: list[ClinicChoice]
+    # Preenchido só nos últimos minutos da sessão.
+    ending: Ending | None
 
 
 class Invite(BaseModel):
