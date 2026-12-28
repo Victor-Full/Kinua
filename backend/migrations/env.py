@@ -34,5 +34,5 @@ else:
         with context.begin_transaction():
             context.run_migrations()
             # As permissões citam todas as tabelas: só na estrutura mais nova.
-            if inspect(connection).has_table("pulses"):
+            if inspect(connection).has_table("failures"):
                 install(connection, "app_role.sql")

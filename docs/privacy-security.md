@@ -50,11 +50,10 @@ ou a mensagem original do erro, que costuma trazer o valor. Valem também para a
 
 1. conta do sistema separada da conta dona do banco no servidor das clínicas (ver `deployment.md`);
 2. escolher onde guardar a cópia de segurança de banco e arquivos, que já está pronta;
-3. monitoramento e alertas;
-4. repositório privado na homologação (público de propósito durante o desenvolvimento, só com dados fictícios);
-5. teste de invasão externo;
-6. resposta a incidentes e troca periódica de segredos;
-7. governança da LGPD.
+3. repositório privado na homologação (público de propósito durante o desenvolvimento, só com dados fictícios);
+4. teste de invasão externo;
+5. resposta a incidentes e troca periódica de segredos;
+6. governança da LGPD.
 
 Profissionais da mesma clínica veem os mesmos pacientes. É o comportamento atual, não uma falha.
 

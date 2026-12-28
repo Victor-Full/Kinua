@@ -10,6 +10,7 @@ servidor Linux ou no computador de desenvolvimento.
 | `worker` | a mesma do backend | Processa os vídeos e envia os e-mails (`python -m app.jobs`) |
 | `correio` | `mailpit` | Caixa de teste de e-mail, só no desenvolvimento. Perfil `correio` |
 | `frontend` | `infra/frontend.Dockerfile` | Telas e passagem para a API |
+| `vigia` | a mesma do backend | Confere tudo a cada minuto e avisa por e-mail. Perfil `vigia` |
 | `entrada` | `infra/entrada/` | HTTPS e limites. Só no perfil `entrada` |
 
 Só o frontend, ou a porta de entrada, fica exposto. Banco, API e processador ficam na rede interna.
@@ -170,7 +171,39 @@ docker compose logs --since 24h backend worker | grep '"level": "ERROR"'
 - Cada serviço guarda até 50 MB, compactados. O mais antigo sai sozinho.
 - Erro que acontece só no navegador ainda não chega aqui.
 
+## Vigia e avisos
+
+O serviço `vigia` confere o sistema a cada minuto. Preencha no `.env` do servidor e ligue:
+
+```env
+ALERT_EMAILS=voce@exemplo.com,outra@exemplo.com   # pelo menos duas pessoas
+ALERT_PING_URL=                                   # do serviço externo, abaixo
+```
+
+```sh
+docker compose --profile vigia up -d --build
+docker compose --profile vigia run --rm vigia python -m app.watch --test     # confere se o aviso chega
+```
+
+| Aviso | Quando |
+|---|---|
+| Sistema fora do ar | Tela, API ou banco sem resposta por 3 minutos |
+| Endereço do site com problema | Porta de entrada sem resposta por 3 minutos, ou certificado com 14 dias ou menos |
+| Processador parado | Fila de vídeos ou de e-mails sem sinal por 5 minutos |
+| Vídeos acumulados | Vídeo esperando há mais de 30 minutos |
+| E-mails sem sair | Mensagem parada há mais de 1 hora |
+| Muitos erros | 10 em 10 minutos |
+| Disco enchendo | 80% em uso |
+| Backup atrasado | 26 horas sem cópia, se o backup estiver ligado |
+
+- Um aviso quando começa, um lembrete por dia e um quando resolve. Cada um diz por onde começar, sem dado de paciente.
+- Os avisos não passam pela fila de e-mails: ela depende do banco e do processador, que podem ser o problema.
+- **Servidor inteiro fora do ar:** quem está desligado não avisa. Crie uma verificação em um serviço como o
+  [Healthchecks.io](https://healthchecks.io), com período de 5 minutos e tolerância de 5, e cole o endereço em `ALERT_PING_URL`. O
+  vigia manda um sinal vazio; se ele parar, o serviço avisa. Isso cobre também o e-mail do KINUA com defeito.
+- Os limites ficam em `backend/app/watch.py`.
+
 ## Falta
 
-Escolha do servidor, monitoramento com alertas e [backup em outro local](backup-recovery.md).
+Escolha do servidor e [backup em outro local](backup-recovery.md).
 A implantação antiga está em [`historico/implantacao-railway-2026-09.md`](historico/implantacao-railway-2026-09.md).

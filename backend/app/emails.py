@@ -12,7 +12,7 @@ from datetime import timedelta
 from email.message import EmailMessage
 from email.utils import formatdate
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -26,6 +26,8 @@ from .core.pulse import pulse
 # Com espera dobrando a cada falha, até 6 horas: a última tentativa sai cerca de um dia depois.
 MAX_ATTEMPTS = 12
 KEEP_FAILED = timedelta(days=30)
+# Quanto uma mensagem fica com quem a está enviando.
+RESERVED = timedelta(minutes=5)
 
 
 def queue_email(
@@ -182,27 +184,41 @@ def send_next(db: Session) -> bool:
     )
     if not email:
         return False
+    # Pedir de novo troca a linha da fila: o que vem depois só mexe nesta.
+    this_one = m.Email.id == email.id
+    attempts = email.attempts + 1
     try:
-        if message := compose(db, email):
+        message = compose(db, email)
+        # O link precisa valer antes de a mensagem sair. Enquanto ela sai, a
+        # reserva impede outra cópia do processador de mandar a mesma.
+        email.next_attempt_at = m.now() + RESERVED
+        db.commit()
+        if message:
             deliver(message)
-        db.delete(email)
+        db.execute(delete(m.Email).where(this_one))
     except SQLAlchemyError:
         raise
     except Exception as error:
-        email.attempts += 1
         refused = isinstance(error, smtplib.SMTPRecipientsRefused) and all(
             code >= 500 for code, _ in error.recipients.values()
         )
-        given_up = refused or email.attempts >= MAX_ATTEMPTS
-        wait = timedelta(minutes=min(2**email.attempts, 360))
-        email.next_attempt_at = None if given_up else m.now() + wait
+        given_up = refused or attempts >= MAX_ATTEMPTS
+        wait = timedelta(minutes=min(2**attempts, 360))
+        db.execute(
+            update(m.Email)
+            .where(this_one)
+            .values(
+                attempts=attempts,
+                next_attempt_at=None if given_up else m.now() + wait,
+            )
+        )
         failure(
             "email_not_sent",
             error,
             logging.ERROR if given_up else logging.WARNING,
             email=email.id,
             kind=email.kind,
-            attempts=email.attempts,
+            attempts=attempts,
             smtp_code=getattr(error, "smtp_code", None),
             given_up=given_up,
         )

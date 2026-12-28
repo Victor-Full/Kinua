@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 from sqlalchemy.exc import OperationalError
 
-from app import jobs
+from app import jobs, watch
 from app import models as m
 
 
@@ -99,3 +99,11 @@ def test_worker_waits_when_database_is_down(monkeypatch):
     monkeypatch.setattr("sys.argv", ["jobs", "--once"])
     jobs.main()
     assert answers == [] and waits == [5]
+
+
+def test_long_wait_becomes_an_alert(queue, db, monkeypatch):
+    monkeypatch.setattr(watch, "SessionLocal", db.app_sessions)
+    queue(1, "recente", 0)
+    assert watch.videos() is None
+    queue(2, "parado", -45)
+    assert watch.videos() == "2 vídeo(s) na fila, o mais antigo há 45 min."

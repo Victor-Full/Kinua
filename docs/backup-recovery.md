@@ -1,7 +1,7 @@
 # Backup e recuperação
 
 > **Situação em 23/12/2026:** cópia e restauração prontas e testadas, inclusive no CI. **Falta escolher onde guardar**
-> (outro provedor) e quem recebe o aviso de falha. Nenhuma clínica deve usar o sistema antes disso.
+> (outro provedor) e quais e-mails recebem os avisos. Nenhuma clínica deve usar o sistema antes disso.
 
 Uma recuperação completa precisa de **banco e arquivos**. Um sem o outro não reabre as avaliações.
 
@@ -39,7 +39,7 @@ docker compose exec backup kinua-backup   # uma cópia agora
 - **Sem a senha, as cópias não abrem, e ninguém recupera.** Guarde `RESTIC_PASSWORD` também fora do servidor, com duas pessoas.
 - **Guarde `SECRETS_KEY` no mesmo lugar.** Ela não vai na cópia. Sem ela, a plataforma precisa liberar a segunda etapa de cada pessoa.
 - Ligue no provedor a proteção contra exclusão (versões ou bloqueio de objeto): protege de invasor que tente apagar as cópias.
-- Sem cópia nas últimas 26 horas, `docker compose ps` mostra o serviço como `unhealthy`.
+- Sem cópia nas últimas 26 horas, `docker compose ps` mostra o serviço como `unhealthy`, e o vigia manda um e-mail (ver `deployment.md`).
 - Com `STORAGE_BACKEND=s3`, as fotos e os vídeos não ficam no servidor e este serviço não os alcança. Se o
   servidor escolhido usar S3, a cópia entre provedores precisa ser definida junto.
 
@@ -77,6 +77,6 @@ Procure `PASS` e anote a data. Faça a cada três meses e antes de toda mudança
 - Onde guardar as cópias, em outro provedor.
 - Quanto se aceita perder (hoje, até um dia) e em quanto tempo o sistema precisa voltar.
 - Por quanto tempo guardar as cópias (`BACKUP_KEEP`).
-- Quem recebe o aviso de falha.
+- Quem recebe os avisos (`ALERT_EMAILS`).
 
 A operação antiga está em [`historico/backup-railway-2026-09.md`](historico/backup-railway-2026-09.md).
