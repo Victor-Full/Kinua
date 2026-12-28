@@ -166,6 +166,13 @@ def test_code_works_once_and_in_its_time(client, db, clock):
         assert send(other, code(secret, steps=1)).status_code == 200
 
 
+@pytest.mark.parametrize("text", ["setup", "../etc/passwd", "12345", "1234567", "' OR"])
+def test_text_that_is_not_a_code_is_refused_at_the_door(client, text):
+    login(client, EMAIL)
+    assert start(client, text).status_code == 422
+    assert send(client, text).status_code == 422
+
+
 def test_wrong_codes_are_limited_even_with_a_new_login(client, db, clock):
     secret, reserve = enrol(client)
     clock()

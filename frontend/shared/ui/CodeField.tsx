@@ -9,8 +9,9 @@ export default function CodeField({ reserve = false }: { reserve?: boolean }) {
       autoComplete="off"
       autoCapitalize="none"
       spellCheck={false}
-      minLength={12}
-      maxLength={20}
+      pattern="[A-Za-z2-7]{4}([ \-]?[A-Za-z2-7]{4}){2}"
+      title="As 12 letras e números de um código que você guardou"
+      maxLength={14}
       required
     />
   ) : (

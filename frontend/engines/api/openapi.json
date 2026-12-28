@@ -1200,8 +1200,7 @@
         "additionalProperties": false,
         "properties": {
           "code": {
-            "maxLength": 20,
-            "minLength": 6,
+            "pattern": "^(\\d{3} ?\\d{3}|[A-Za-z2-7]{4}([ -]?[A-Za-z2-7]{4}){2})$",
             "title": "Code",
             "type": "string"
           }
@@ -1217,7 +1216,7 @@
         "properties": {
           "code": {
             "default": "",
-            "maxLength": 20,
+            "pattern": "^(\\d{3} ?\\d{3}|[A-Za-z2-7]{4}([ -]?[A-Za-z2-7]{4}){2})?$",
             "title": "Code",
             "type": "string"
           }

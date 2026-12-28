@@ -51,13 +51,17 @@ class PasswordChange(StrictModel):
     password: str = Field(min_length=12, max_length=128)
 
 
+# 6 números do aplicativo ou 12 letras e números de reserva, com ou sem separador.
+CODE = r"\d{3} ?\d{3}|[A-Za-z2-7]{4}([ -]?[A-Za-z2-7]{4}){2}"
+
+
 class TwoFactorCode(StrictModel):
-    code: str = Field(min_length=6, max_length=20)
+    code: str = Field(pattern=f"^({CODE})$")
 
 
 class TwoFactorSetup(StrictModel):
     # Só quem já usa a verificação e quer trocar de celular.
-    code: str = Field(default="", max_length=20)
+    code: str = Field(default="", pattern=f"^({CODE})?$")
 
 
 class ClinicChoice(StrictModel):
