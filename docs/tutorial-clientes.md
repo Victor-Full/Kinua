@@ -1,7 +1,7 @@
 # KINUA — tutorial para clientes
 
 **Inteligência em movimento humano · Versão 2.3.0**  
-**Atualizado:** 22/12/2026
+**Atualizado:** 28/12/2026
 
 Guia operacional para fisioterapeutas e administradores de clínica. O estado técnico atual está em [`estado-atual.md`](estado-atual.md). Testes de engenharia não substituem capacitação profissional nem validação clínica.
 
@@ -20,6 +20,21 @@ ao administrador da clínica.
 Esqueceu a senha? Toque em **Esqueci minha senha** na tela de entrada: o link chega por e-mail e vale por 30 minutos. Para trocar,
 vá em Configurações. Não compartilhe credenciais.
 
+### Verificação em duas etapas
+
+Além da senha, o KINUA pede um código que aparece no seu celular.
+
+1. Instale um aplicativo de códigos, como Google Authenticator, Microsoft Authenticator ou 2FAS.
+2. No primeiro acesso, leia o QR code com o aplicativo e digite o código que aparecer.
+3. Guarde os 10 códigos de reserva fora do celular. Cada um abre a conta uma vez, se você perder o aparelho.
+
+Para trocar de celular ou gerar códigos novos, vá em **Configurações**. Perdeu o celular e os códigos? Peça a liberação ao suporte do KINUA.
+
+### Tempo da sessão
+
+A sessão encerra depois de 2 horas sem uso ou 12 horas no total, e a tela avisa cinco minutos antes. Em **Configurações**,
+**Aparelhos conectados** mostra onde a sua conta está aberta. Se não reconhecer algum, desconecte e troque a senha.
+
 Se houver identificação de **DEMO**, use exclusivamente informações fictícias.
 
 ## 2. Preparar a avaliação
@@ -35,6 +50,8 @@ A interface é responsiva e o fluxo foi testado com câmera virtual/fixtures. An
 3. Complete apenas as informações pertinentes.
 4. Salve e confira o perfil.
 5. Use **Editar paciente** para correções futuras.
+
+Paciente que não é mais atendido pode ser arquivado pelo administrador da clínica, em **Arquivar paciente**. Nada é apagado, e ele pode ser reativado.
 
 Enquanto houver algo não salvo, o menu fica travado. Salve, ou use **Cancelar** e confirme o descarte.
 
@@ -136,6 +153,7 @@ Para evolução, compare condições equivalentes de protocolo, lado, vista, câ
 | Situação | Como proceder |
 |---|---|
 | Login recusado | confira credenciais; não faça tentativas repetidas; procure o administrador |
+| Código do celular recusado | confira se a hora do celular está automática e espere o próximo código |
 | Acesso ainda não iniciou | confirme a data individual/comercial com o administrador |
 | Acesso expirado/suspenso | solicite regularização; não crie conta paralela |
 | Câmera não abre | confira HTTPS, permissão e uso por outro app |
@@ -155,4 +173,4 @@ Confirme salvamento, desligue a câmera e clique em **Sair**, principalmente em 
 
 ## Nota de prontidão
 
-Infraestrutura, vídeo/worker, S3 e restore já possuem evidência técnica atual. **Validação clínica, governança LGPD e avaliação regulatória permanecem separadas e pendentes.** Consulte [`clinical-readiness.md`](clinical-readiness.md).
+Os recursos foram testados com dados fictícios. **Validação clínica, governança LGPD e avaliação regulatória permanecem separadas e pendentes.** Consulte [`clinical-readiness.md`](clinical-readiness.md).

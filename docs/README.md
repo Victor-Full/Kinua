@@ -1,6 +1,6 @@
 # Documentação do KINUA
 
-**Comece por** [`estado-atual.md`](estado-atual.md). Última revisão completa: 22/12/2026, versão 2.3.0.
+**Comece por** [`estado-atual.md`](estado-atual.md). Última revisão completa: 28/12/2026, versão 2.3.0.
 
 ## Projeto
 

@@ -12,7 +12,8 @@
 - Em produção a API não publica a lista das próprias rotas (`/docs` e `/openapi.json`).
 - O sistema em uso não é dono das tabelas: não apaga paciente nem altera laudo ou auditoria.
 - `platform_admin` sem acesso clínico automático.
-- Uploads com limite, validação/decodificação e nomes de storage controlados pelo servidor.
+- Uploads com limite, validação/decodificação e nomes de storage controlados pelo servidor. A foto enviada só passa pelos leitores de JPEG, PNG e WebP.
+- O modelo de pose só é gravado se o hash bater com o do manifesto (`frontend/scripts/prepare-vision.mjs`).
 - Imagens normalizadas removem EXIF/localização; storage não é diretório público.
 - Arquivos em armazenamento privado (disco ou S3), entregues só com login e clínica conferidos.
 - Auditoria de ações sem registrar senha/hash/imagem/prontuário completo.
@@ -23,6 +24,7 @@
 - Política de conteúdo (CSP) com código novo a cada página; nenhum script de fora.
 - Porta de entrada com HTTPS e limite de pedidos por endereço (`infra/entrada/`).
 - Toda semana e nos PRs que tocam essas partes: OWASP ZAP, CodeQL, Trivy e teste da porta de entrada.
+- O GitHub avisa quando uma dependência do Python ou do frontend tem falha conhecida (ver "Alertas do GitHub").
 - 19 grupos de ataque testados de ponta a ponta (`frontend/e2e/attacks.spec.ts`).
 - Frontend publica `robots.txt` com `Disallow: /` e `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex`.
 - `Permissions-Policy` restringe câmera ao próprio site e desativa microfone.
@@ -45,6 +47,14 @@ Fotos/webcam usam MediaPipe no browser. A imagem só é enviada ao backend KINUA
 
 Guardam o tipo do erro, o lugar do código, a rota e um código para o suporte. Nunca o endereço completo, o nome, o e-mail, a medida
 ou a mensagem original do erro, que costuma trazer o valor. Valem também para as bibliotecas (`app/core/log.py`).
+
+## Alertas do GitHub
+
+- **Dependabot:** atualizar a biblioteca, começando pelas graves e pelas que leem arquivo enviado. Sem versão corrigida, conferir se o
+  KINUA usa a parte afetada; se não usa, deixar o alerta aberto, porque ele fecha sozinho com a atualização.
+- **Code scanning (CodeQL):** corrigir o que for real. Falso positivo é descartado no GitHub, com o motivo escrito.
+- O Dependabot abre PR de atualização para frontend, imagens Docker e CI. As bibliotecas do Python ainda são atualizadas à mão, em
+  `requirements.txt` e `constraints.txt`.
 
 ## Pendências
 

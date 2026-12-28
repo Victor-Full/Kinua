@@ -126,8 +126,7 @@ A clínica demo é explicitamente marcada e isolada. Em produção `ALLOW_DEMO_S
 
 ## Pendências
 
-- MFA;
-- sessão renovada com o uso e aviso antes de encerrar;
+- chave de acesso (passkey), depois da clínica piloto;
 - política de rotação/expiração de credenciais administrativas;
 - SSO para clientes enterprise;
 - paginação server-side das telas globais em alta escala;
