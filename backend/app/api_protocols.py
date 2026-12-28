@@ -9,6 +9,7 @@ from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session
 
 from . import models as m
+from . import responses as r
 from .accounts import Actor
 from .core.database import get_db
 from .core.security import current_user
@@ -39,7 +40,7 @@ class ROMPreview(StrictModel):
         return value
 
 
-@router.post("/rom/preview")
+@router.post("/rom/preview", response_model=r.ROMPreviewResult)
 def preview(body: ROMPreview, user: Actor = Depends(current_user)):
     if body.movement not in DEFINITIONS:
         raise HTTPException(422, "Movimento não suportado.")
@@ -171,7 +172,7 @@ def make_rom(db, user, patient_id, movement, side):
     return child
 
 
-@router.get("/protocols")
+@router.get("/protocols", response_model=r.ProtocolCatalog)
 def catalog(
     user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),
@@ -194,7 +195,7 @@ def catalog(
     }
 
 
-@router.post("/assessment-protocols", status_code=201)
+@router.post("/assessment-protocols", response_model=r.Started, status_code=201)
 def start(
     body: StartProtocol,
     user: Actor = Depends(current_user),
@@ -230,7 +231,7 @@ def start(
     return {"assessment_id": assessment.id}
 
 
-@router.get("/assessment-protocols/{assessment_id}")
+@router.get("/assessment-protocols/{assessment_id}", response_model=r.ProtocolRun)
 def get_protocol(
     assessment_id: str,
     user: Actor = Depends(current_user),
@@ -243,7 +244,9 @@ def get_protocol(
     return protocol_result(db, run)
 
 
-@router.patch("/assessment-protocols/{assessment_id}/steps/{key}")
+@router.patch(
+    "/assessment-protocols/{assessment_id}/steps/{key}", response_model=r.ProtocolRun
+)
 def update_step(
     assessment_id: str,
     key: str,
@@ -323,7 +326,9 @@ def update_step(
 
 
 @router.post(
-    "/assessment-protocols/{assessment_id}/steps/{key}/capture", status_code=201
+    "/assessment-protocols/{assessment_id}/steps/{key}/capture",
+    response_model=r.Started,
+    status_code=201,
 )
 def capture_step(
     assessment_id: str,
@@ -367,7 +372,9 @@ def capture_step(
     return {"assessment_id": child.id}
 
 
-@router.post("/assessment-protocols/{assessment_id}/complete")
+@router.post(
+    "/assessment-protocols/{assessment_id}/complete", response_model=r.Completed
+)
 def complete(
     assessment_id: str,
     body: ProtocolComplete,
@@ -394,12 +401,12 @@ def complete(
     return {"assessment_id": parent.id, "status": parent.status}
 
 
-@router.get("/rom/movements")
+@router.get("/rom/movements", response_model=list[r.Content])
 def movements(user: Actor = Depends(current_user)):
     return [rom_definition(key) for key in DEFINITIONS]
 
 
-@router.post("/rom/assessments", status_code=201)
+@router.post("/rom/assessments", response_model=r.Started, status_code=201)
 def start_rom(
     body: ROMStart,
     user: Actor = Depends(current_user),
@@ -411,7 +418,7 @@ def start_rom(
     return {"assessment_id": child.id}
 
 
-@router.get("/patients/{patient_id}/rom")
+@router.get("/patients/{patient_id}/rom", response_model=list[r.ROMHistoryRecord])
 def rom_history(
     patient_id: str,
     user: Actor = Depends(current_user),
@@ -456,7 +463,7 @@ def rom_history(
     return result
 
 
-@router.get("/protocols/pending")
+@router.get("/protocols/pending", response_model=list[r.PendingProtocol])
 def pending(
     user: Actor = Depends(current_user),
     db: Session = Depends(get_db, scope="function"),

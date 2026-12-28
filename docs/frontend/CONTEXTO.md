@@ -63,7 +63,7 @@ Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às cl�
 - [x] 6.3 Recuperação (`/senha`) e troca de senha, com aviso por e-mail. Links de uso único em um lugar só (`app/account_links.py` e `useEmailLink`).
 - [x] 6.4 Segunda etapa obrigatória (`app/two_factor.py`; telas em `features/account/` e `SecondStep`). No computador, `REQUIRE_TWO_FACTOR=false` dispensa.
 - [ ] 6.5 Sessão, aviso antes de encerrar e aparelhos conectados. Os tempos esperam a decisão do José com o sócio.
-- [ ] 6.6 Formato das respostas declarado nas rotas.
+- [x] 6.6 Respostas declaradas em `backend/app/responses.py`: campo fora da lista não sai do servidor. `tests/engines/openapi.test.ts` compara com os esquemas da tela.
 - [ ] 6.7 Chave de acesso (passkey).
 
 **Em paralelo:** o UI/UX trabalha no visual e no manual guiado, com o [`GUIA-VISUAL.md`](GUIA-VISUAL.md).

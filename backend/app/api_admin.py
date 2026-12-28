@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, literal, select
 from sqlalchemy.orm import Session
 
 from . import models as m
+from . import responses as r
 from .accounts import Actor, new_account
 from .core.access import access_state, utc
 from .core.database import get_db
@@ -193,7 +194,7 @@ def check_capacity(db, clinic, exclude=None):
         raise HTTPException(409, "Limite de usuários ativos da clínica atingido.")
 
 
-@router.get("/platform/clinics")
+@router.get("/platform/clinics", response_model=list[r.Clinic])
 def clinics(
     q: str = "",
     mode: Literal["all", "production", "demo"] = "all",
@@ -209,7 +210,7 @@ def clinics(
     return [clinic_view(c) for c in db.scalars(query)]
 
 
-@router.post("/platform/clinics", status_code=201)
+@router.post("/platform/clinics", response_model=r.Clinic, status_code=201)
 def create_clinic(
     body: ClinicCreate,
     actor: Actor = Depends(platform_admin),
@@ -239,7 +240,7 @@ def create_clinic(
     return clinic_view(c)
 
 
-@router.patch("/platform/clinics/{identifier}")
+@router.patch("/platform/clinics/{identifier}", response_model=r.Clinic)
 def update_clinic(
     identifier: str,
     body: ClinicPatch,
@@ -295,7 +296,7 @@ def update_clinic(
     return clinic_view(c)
 
 
-@router.post("/platform/clinics/{identifier}/extend")
+@router.post("/platform/clinics/{identifier}/extend", response_model=r.Clinic)
 def extend(
     identifier: str,
     body: Extension,
@@ -333,8 +334,8 @@ def extend(
     return clinic_view(c)
 
 
-@router.get("/platform/users")
-@router.get("/admin/users")
+@router.get("/platform/users", response_model=list[r.Member])
+@router.get("/admin/users", response_model=list[r.Member])
 def users(
     q: str = "",
     clinic_id: str | None = None,
@@ -447,8 +448,8 @@ def invite(db, body, clinic, access):
     return member
 
 
-@router.post("/platform/users", status_code=201)
-@router.post("/admin/users", status_code=201)
+@router.post("/platform/users", response_model=r.Member, status_code=201)
+@router.post("/admin/users", response_model=r.Member, status_code=201)
 def create_user(
     body: UserCreate,
     actor: Actor = Depends(managed_actor),
@@ -493,8 +494,8 @@ def create_user(
     return user_view(u, db.get(m.User, u.user_id), clinic)
 
 
-@router.post("/platform/users/{identifier}/invite")
-@router.post("/admin/users/{identifier}/invite")
+@router.post("/platform/users/{identifier}/invite", response_model=r.Ok)
+@router.post("/admin/users/{identifier}/invite", response_model=r.Ok)
 def resend_invite(
     identifier: str,
     actor: Actor = Depends(managed_actor),
@@ -510,8 +511,8 @@ def resend_invite(
     return {"ok": True}
 
 
-@router.post("/platform/users/{identifier}/invite/cancel")
-@router.post("/admin/users/{identifier}/invite/cancel")
+@router.post("/platform/users/{identifier}/invite/cancel", response_model=r.Ok)
+@router.post("/admin/users/{identifier}/invite/cancel", response_model=r.Ok)
 def cancel_invite(
     identifier: str,
     actor: Actor = Depends(managed_actor),
@@ -526,7 +527,7 @@ def cancel_invite(
     return {"ok": True}
 
 
-@router.post("/platform/users/{identifier}/two-factor/release")
+@router.post("/platform/users/{identifier}/two-factor/release", response_model=r.Ok)
 def release_two_factor(
     identifier: str,
     actor: Actor = Depends(platform_admin),
@@ -545,8 +546,8 @@ def release_two_factor(
     return {"ok": True}
 
 
-@router.patch("/platform/users/{identifier}")
-@router.patch("/admin/users/{identifier}")
+@router.patch("/platform/users/{identifier}", response_model=r.Member)
+@router.patch("/admin/users/{identifier}", response_model=r.Member)
 def update_user(
     identifier: str,
     body: UserPatch,
@@ -617,7 +618,7 @@ def update_user(
     return user_view(u, db.get(m.User, u.user_id), clinic)
 
 
-@router.get("/platform/dashboard")
+@router.get("/platform/dashboard", response_model=r.PlatformStats)
 def dashboard(
     actor: Actor = Depends(platform_admin),
     db: Session = Depends(get_db, scope="function"),
@@ -680,7 +681,7 @@ def dashboard(
     }
 
 
-@router.get("/platform/audit")
+@router.get("/platform/audit", response_model=list[r.AuditEntry])
 def logs(
     actor: Actor = Depends(platform_admin),
     db: Session = Depends(get_db, scope="function"),
@@ -698,7 +699,7 @@ def logs(
     ]
 
 
-@router.get("/platform/clinics/{identifier}")
+@router.get("/platform/clinics/{identifier}", response_model=r.Clinic)
 def clinic_detail(
     identifier: str,
     actor: Actor = Depends(platform_admin),

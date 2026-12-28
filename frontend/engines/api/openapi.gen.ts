@@ -1131,6 +1131,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** Access */
+    Access: {
+      /** Allowed */
+      allowed: boolean;
+      /** Code */
+      code: string | null;
+      /** Days Remaining */
+      days_remaining: number | null;
+      /** Expires At */
+      expires_at: string | null;
+      /** Is Demo */
+      is_demo: boolean;
+      /** Plan */
+      plan: string | null;
+    };
     /** Activation */
     Activation: {
       /** Name */
@@ -1140,6 +1155,42 @@ export interface components {
       /** Token */
       token: string;
     };
+    /** Analysis */
+    Analysis: {
+      /** Biomechanics Version */
+      biomechanics_version: string;
+      /** Created At */
+      created_at: string;
+      /** Findings */
+      findings: components["schemas"]["Finding"][];
+      /** Frames */
+      frames: components["schemas"]["Frame"][];
+      /** Id */
+      id: string;
+      /** Measurements */
+      measurements: components["schemas"]["SavedMeasurement"][];
+      media: components["schemas"]["Media"];
+      /** Media Id */
+      media_id: string;
+      /** Motion */
+      motion: {
+        [key: string]: unknown;
+      };
+      /** Provider */
+      provider: string;
+      /** Provider Version */
+      provider_version: string;
+      /** Quality */
+      quality: {
+        [key: string]: unknown;
+      };
+      /** Rom Measurements */
+      rom_measurements: components["schemas"]["ROMRecord"][];
+      /** Rules Version */
+      rules_version: string;
+      /** Series Deferred */
+      series_deferred: boolean;
+    };
     /** AnalyzeInput */
     AnalyzeInput: {
       /**
@@ -1148,7 +1199,7 @@ export interface components {
        */
       camera_level_confirmed?: boolean;
       /** Landmarks */
-      landmarks: components["schemas"]["Landmark"][];
+      landmarks: components["schemas"]["Landmark-Input"][];
       /** Media Id */
       media_id: string;
       /**
@@ -1168,6 +1219,40 @@ export interface components {
        * @default false
        */
       view_confirmed?: boolean;
+    };
+    /**
+     * Assessment
+     * @description Avaliação aberta, com análises, processamentos e protocolo.
+     */
+    Assessment: {
+      /** Analyses */
+      analyses: components["schemas"]["Analysis"][];
+      assessment_protocol: components["schemas"]["ProtocolRun"] | null;
+      /** Conclusion */
+      conclusion: string;
+      /** Created At */
+      created_at: string;
+      /** Id */
+      id: string;
+      /** Jobs */
+      jobs: components["schemas"]["Job"][];
+      /** Kind */
+      kind: string;
+      /** Mode */
+      mode: string;
+      /** Notes */
+      notes: string;
+      /** Patient Id */
+      patient_id: string;
+      /** Protocol */
+      protocol: string;
+      /** Protocol Parent Id */
+      protocol_parent_id: string | null;
+      rom_session: components["schemas"]["ROMSession"] | null;
+      /** Side */
+      side: string;
+      /** Status */
+      status: string;
     };
     /** AssessmentInput */
     AssessmentInput: {
@@ -1199,6 +1284,29 @@ export interface components {
        */
       side?: "bilateral" | "left" | "right";
     };
+    /** AssessmentSummary */
+    AssessmentSummary: {
+      /** Conclusion */
+      conclusion: string;
+      /** Created At */
+      created_at: string;
+      /** Id */
+      id: string;
+      /** Kind */
+      kind: string;
+      /** Mode */
+      mode: string;
+      /** Notes */
+      notes: string;
+      /** Patient Id */
+      patient_id: string;
+      /** Protocol */
+      protocol: string;
+      /** Side */
+      side: string;
+      /** Status */
+      status: string;
+    };
     /** AssessmentUpdate */
     AssessmentUpdate: {
       /**
@@ -1221,6 +1329,23 @@ export interface components {
        * @enum {string}
        */
       status?: "draft" | "review" | "completed";
+    };
+    /** AuditEntry */
+    AuditEntry: {
+      /** Action */
+      action: string;
+      /** Actor Id */
+      actor_id: string;
+      /** Changes */
+      changes: {
+        [key: string]: unknown;
+      } | null;
+      /** Created At */
+      created_at: string;
+      /** Id */
+      id: string;
+      /** Resource Id */
+      resource_id: string;
     };
     /** Body_upload_assessments__assessment_id__media_post */
     Body_upload_assessments__assessment_id__media_post: {
@@ -1250,10 +1375,43 @@ export interface components {
        */
       side?: "left" | "right" | "bilateral";
     };
+    /** Clinic */
+    Clinic: {
+      access: components["schemas"]["Access"];
+      /** Access Expires At */
+      access_expires_at: string | null;
+      /** Access Starts At */
+      access_starts_at: string | null;
+      /** Id */
+      id: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Is Demo */
+      is_demo: boolean;
+      /** Max Users */
+      max_users: number | null;
+      /** Name */
+      name: string;
+      /** Plan Code */
+      plan_code: string;
+      /** Subscription Status */
+      subscription_status: string;
+    };
     /** ClinicChoice */
-    ClinicChoice: {
+    "ClinicChoice-Input": {
       /** Clinic Id */
       clinic_id: string;
+    };
+    /** ClinicChoice */
+    "ClinicChoice-Output": {
+      /** Id */
+      id: string;
+      /** Invite */
+      invite: boolean;
+      /** Name */
+      name: string;
+      /** Role */
+      role: string;
     };
     /** ClinicCreate */
     ClinicCreate: {
@@ -1299,6 +1457,59 @@ export interface components {
       /** Suspension Reason */
       suspension_reason?: string | null;
     };
+    /** ComparedMeasurement */
+    ComparedMeasurement: {
+      /** A */
+      a: number | null;
+      /** B */
+      b: number | null;
+      /** Difference */
+      difference: number | null;
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Reason */
+      reason: string | null;
+      /** Statistic */
+      statistic: string;
+      /** Unit */
+      unit: string;
+    };
+    /** Comparison */
+    Comparison: {
+      /** Comparable */
+      comparable: boolean;
+      /** Measurements */
+      measurements: components["schemas"]["ComparedMeasurement"][];
+      /**
+       * Notice
+       * @default
+       */
+      notice?: string;
+      /** Reasons */
+      reasons: string[];
+    };
+    /** Completed */
+    Completed: {
+      /** Assessment Id */
+      assessment_id: string;
+      /** Status */
+      status: string;
+    };
+    /** Dashboard */
+    Dashboard: {
+      /** Assessments */
+      assessments: number;
+      /** Last 30 Days */
+      last_30_days: number;
+      /** Patients */
+      patients: number;
+      /** Pending */
+      pending: number;
+      /** Recent */
+      recent: components["schemas"]["RecentAssessment"][];
+    };
     /** EmailAddress */
     EmailAddress: {
       /** Email */
@@ -1318,10 +1529,66 @@ export interface components {
        */
       trial?: boolean;
     };
+    /** Finding */
+    Finding: {
+      /** Confidence */
+      confidence: number;
+      /** Description */
+      description: string;
+      /** Explanation */
+      explanation: {
+        [key: string]: unknown;
+      };
+      /** Id */
+      id: string;
+      /** Region */
+      region: string;
+      /** Reviews */
+      reviews: components["schemas"]["Review"][];
+      /** Severity */
+      severity: string;
+      /** Side */
+      side: string;
+      /** State */
+      state: string;
+    };
+    /** Frame */
+    Frame: {
+      /** Frame Index */
+      frame_index: number;
+      /** Landmarks */
+      landmarks: components["schemas"]["Landmark-Output"][];
+      /** Measurements */
+      measurements: {
+        [key: string]: unknown;
+      };
+      /** Phase */
+      phase: string;
+      /** Timestamp Ms */
+      timestamp_ms: number;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** Health */
+    Health: {
+      /** Service */
+      service: string;
+      /** Status */
+      status: string;
+      /** Version */
+      version: string;
+    };
+    /** Invite */
+    Invite: {
+      /** Clinic */
+      clinic: string;
+      /** Email */
+      email: string;
+      /** Name */
+      name: string;
     };
     /** InviteAnswer */
     InviteAnswer: {
@@ -1330,8 +1597,32 @@ export interface components {
       /** Clinic Id */
       clinic_id: string;
     };
+    /** Job */
+    Job: {
+      /** Error */
+      error: string;
+      /** Id */
+      id: string;
+      /** Media Id */
+      media_id: string;
+      /** Options */
+      options: {
+        [key: string]: unknown;
+      };
+      /** Progress */
+      progress: number;
+      /** State */
+      state: string;
+      /** Updated At */
+      updated_at: string;
+    };
+    /** JobState */
+    JobState: {
+      /** State */
+      state: string;
+    };
     /** Landmark */
-    Landmark: {
+    "Landmark-Input": {
       /** Name */
       name: string;
       /** Visibility */
@@ -1343,10 +1634,32 @@ export interface components {
       /** Z */
       z?: number | null;
     };
+    /** Landmark */
+    "Landmark-Output": {
+      /** Name */
+      name: string;
+      /** Visibility */
+      visibility: number;
+      /** X */
+      x: number;
+      /** Y */
+      y: number;
+      /** Z */
+      z: number | null;
+    };
     /** LinkToken */
     LinkToken: {
       /** Token */
       token: string;
+    };
+    /** LoggedIn */
+    LoggedIn: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /** Role */
+      role: string | null;
     };
     /** Login */
     Login: {
@@ -1354,6 +1667,86 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** Me */
+    Me: {
+      /** Clinic Id */
+      clinic_id: string | null;
+      /** Clinic Name */
+      clinic_name: string | null;
+      /** Clinics */
+      clinics: components["schemas"]["ClinicChoice-Output"][];
+      /** Email */
+      email: string;
+      /** Id */
+      id: string;
+      /** Is Demo */
+      is_demo: boolean;
+      /** Name */
+      name: string;
+      /** Role */
+      role: string | null;
+    };
+    /** Measurement */
+    Measurement: {
+      /** Confidence */
+      confidence: number;
+      /** Details */
+      details: {
+        [key: string]: unknown;
+      };
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Unit */
+      unit: string;
+      /** Value */
+      value: number | null;
+    };
+    /** Media */
+    Media: {
+      /** Height */
+      height: number;
+      /** Id */
+      id: string;
+      /** Mime */
+      mime: string;
+      /** View */
+      view: string;
+      /** Width */
+      width: number;
+    };
+    /** Member */
+    Member: {
+      access: components["schemas"]["Access"];
+      /** Access Expires At */
+      access_expires_at: string | null;
+      /** Access Starts At */
+      access_starts_at: string | null;
+      /** Clinic Id */
+      clinic_id: string;
+      /** Email */
+      email: string;
+      /** Id */
+      id: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Last Login At */
+      last_login_at: string | null;
+      /** Name */
+      name: string;
+      /** Role */
+      role: string;
+      /** Suspension Reason */
+      suspension_reason: string | null;
+      /** Two Factor */
+      two_factor: boolean;
+    };
+    /** Ok */
+    Ok: {
+      /** Ok */
+      ok: boolean;
     };
     /** PasswordChange */
     PasswordChange: {
@@ -1368,6 +1761,23 @@ export interface components {
       password: string;
       /** Token */
       token: string;
+    };
+    /** Patient */
+    Patient: {
+      /** Archived At */
+      archived_at: string | null;
+      /** Birth Date */
+      birth_date: string;
+      /** Details */
+      details: {
+        [key: string]: string | number | null;
+      };
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /** Revision */
+      revision: string;
     };
     /** PatientArchive */
     PatientArchive: {
@@ -1434,6 +1844,13 @@ export interface components {
       sport?: string;
       /** Weight Kg */
       weight_kg?: number | null;
+    };
+    /** PatientPage */
+    PatientPage: {
+      /** Items */
+      items: components["schemas"]["Patient"][];
+      /** Total */
+      total: number;
     };
     /** PatientSearch */
     PatientSearch: {
@@ -1521,10 +1938,178 @@ export interface components {
       /** Weight Kg */
       weight_kg?: number | null;
     };
+    /** PendingAssessment */
+    PendingAssessment: {
+      /** Id */
+      id: string;
+      /** Patient Id */
+      patient_id: string;
+    };
+    /** PendingProtocol */
+    PendingProtocol: {
+      assessment: components["schemas"]["PendingAssessment"];
+      /** Completed Steps */
+      completed_steps: number;
+      /** Name */
+      name: string;
+      /** Patient Name */
+      patient_name: string;
+      /** Total Steps */
+      total_steps: number;
+      /** Version */
+      version: string;
+    };
+    /** PlatformStats */
+    PlatformStats: {
+      /** Active Clinics */
+      active_clinics: number;
+      /** Active Users */
+      active_users: number;
+      /** Clinics */
+      clinics: number;
+      /** Demo Clinics */
+      demo_clinics: number;
+      /** Expired Subscriptions */
+      expired_subscriptions: number;
+      /** Expired Users */
+      expired_users: number;
+      /** Expiring 30 */
+      expiring_30: number;
+      /** Expiring 7 */
+      expiring_7: number;
+      /** Production Clinics */
+      production_clinics: number;
+      /** Suspended Users */
+      suspended_users: number;
+      /** Total Clinics */
+      total_clinics: number;
+    };
+    /** Protocol */
+    Protocol: {
+      /** Category Id */
+      category_id: string;
+      /** Name */
+      name: string;
+    };
+    /** ProtocolCatalog */
+    ProtocolCatalog: {
+      /** Categories */
+      categories: components["schemas"]["ProtocolCategory"][];
+      /** Versions */
+      versions: components["schemas"]["ProtocolVersion"][];
+    };
+    /** ProtocolCategory */
+    ProtocolCategory: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+    };
     /** ProtocolComplete */
     ProtocolComplete: {
       /** Conclusion */
       conclusion: string;
+    };
+    /** ProtocolRun */
+    ProtocolRun: {
+      /** Assessment Id */
+      assessment_id: string;
+      /** Id */
+      id: string;
+      /** Snapshot */
+      snapshot: {
+        [key: string]: unknown;
+      };
+      /** Steps */
+      steps: components["schemas"]["ProtocolStep"][];
+    };
+    /** ProtocolStep */
+    ProtocolStep: {
+      child: components["schemas"]["StepChild"] | null;
+      /** Child Assessment Id */
+      child_assessment_id: string | null;
+      /** Completed At */
+      completed_at: string | null;
+      /** Definition */
+      definition: {
+        [key: string]: unknown;
+      };
+      /** Id */
+      id: string;
+      /** Note */
+      note: string;
+      /** Result */
+      result: string;
+      /** Revision */
+      revision: number;
+      /** Started At */
+      started_at: string | null;
+      /** State */
+      state: string;
+      /** Step Key */
+      step_key: string;
+    };
+    /** ProtocolVersion */
+    ProtocolVersion: {
+      /** Definition */
+      definition: {
+        [key: string]: unknown;
+      };
+      /** Id */
+      id: string;
+      protocol: components["schemas"]["Protocol"];
+      /** Version */
+      version: string;
+    };
+    /** QrCode */
+    QrCode: {
+      /** Path */
+      path: string;
+      /** Size */
+      size: number;
+    };
+    /** ROMHistoryRecord */
+    ROMHistoryRecord: {
+      /** Analysis Id */
+      analysis_id: string;
+      /** Assessment Id */
+      assessment_id: string;
+      /** Confidence */
+      confidence: number;
+      /** Created At */
+      created_at: string;
+      /** Details */
+      details: {
+        [key: string]: unknown;
+      };
+      /** Engine Version */
+      engine_version: string;
+      /** Excursion */
+      excursion: number;
+      /** Fps */
+      fps: number | null;
+      /** Id */
+      id: string;
+      /** Maximum */
+      maximum: number;
+      /** Minimum */
+      minimum: number;
+      /** Movement */
+      movement: string;
+      /** Peak Frame Index */
+      peak_frame_index: number;
+      /** Peak Timestamp Ms */
+      peak_timestamp_ms: number;
+      /** Peak Value */
+      peak_value: number;
+      /** Provider Version */
+      provider_version: string;
+      /** Review State */
+      review_state: string;
+      /** Side */
+      side: string;
+      /** View */
+      view: string;
     };
     /** ROMPreview */
     ROMPreview: {
@@ -1533,7 +2118,7 @@ export interface components {
       /** Height */
       height: number;
       /** Landmarks */
-      landmarks: components["schemas"]["Landmark"][];
+      landmarks: components["schemas"]["Landmark-Input"][];
       /** Movement */
       movement: string;
       /**
@@ -1554,6 +2139,55 @@ export interface components {
       /** Width */
       width: number;
     };
+    /** ROMPreviewResult */
+    ROMPreviewResult: {
+      /** Measurements */
+      measurements: components["schemas"]["Measurement"][];
+      /** Quality */
+      quality: {
+        [key: string]: unknown;
+      };
+    };
+    /** ROMRecord */
+    ROMRecord: {
+      /** Analysis Id */
+      analysis_id: string;
+      /** Confidence */
+      confidence: number;
+      /** Details */
+      details: {
+        [key: string]: unknown;
+      };
+      /** Excursion */
+      excursion: number;
+      /** Id */
+      id: string;
+      /** Maximum */
+      maximum: number;
+      /** Minimum */
+      minimum: number;
+      /** Movement */
+      movement: string;
+      /** Peak Frame Index */
+      peak_frame_index: number;
+      /** Peak Timestamp Ms */
+      peak_timestamp_ms: number;
+      /** Peak Value */
+      peak_value: number;
+      /** Side */
+      side: string;
+    };
+    /** ROMSession */
+    ROMSession: {
+      /** Definition */
+      definition: {
+        [key: string]: unknown;
+      };
+      /** Movement */
+      movement: string;
+      /** Version */
+      version: string;
+    };
     /** ROMStart */
     ROMStart: {
       /** Movement */
@@ -1566,6 +2200,50 @@ export interface components {
        * @enum {string}
        */
       side?: "left" | "right" | "bilateral";
+    };
+    /** RecentAssessment */
+    RecentAssessment: {
+      /** Conclusion */
+      conclusion: string;
+      /** Created At */
+      created_at: string;
+      /** Id */
+      id: string;
+      /** Kind */
+      kind: string;
+      /** Mode */
+      mode: string;
+      /** Notes */
+      notes: string;
+      /** Patient Id */
+      patient_id: string;
+      /** Patient Name */
+      patient_name: string;
+      /** Protocol */
+      protocol: string;
+      /** Side */
+      side: string;
+      /** Status */
+      status: string;
+    };
+    /** RecoveryCodes */
+    RecoveryCodes: {
+      /** Recovery Codes */
+      recovery_codes: string[];
+    };
+    /** ResetOwner */
+    ResetOwner: {
+      /** Email */
+      email: string;
+    };
+    /** Review */
+    Review: {
+      /** Created At */
+      created_at: string;
+      /** Note */
+      note: string;
+      /** State */
+      state: string;
     };
     /** ReviewInput */
     ReviewInput: {
@@ -1581,12 +2259,64 @@ export interface components {
       state:
         "professional_confirmed" | "professional_rejected" | "needs_review";
     };
+    /** ReviewedFinding */
+    ReviewedFinding: {
+      /** Confidence */
+      confidence: number;
+      /** Description */
+      description: string;
+      /** Explanation */
+      explanation: {
+        [key: string]: unknown;
+      };
+      /** Id */
+      id: string;
+      /** Region */
+      region: string;
+      /** Severity */
+      severity: string;
+      /** Side */
+      side: string;
+      /** State */
+      state: string;
+    };
+    /** SavedMeasurement */
+    SavedMeasurement: {
+      /** Confidence */
+      confidence: number;
+      /** Details */
+      details: {
+        [key: string]: unknown;
+      };
+      /** Id */
+      id: string;
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Unit */
+      unit: string;
+      /** Value */
+      value: number | null;
+    };
     /** StartProtocol */
     StartProtocol: {
       /** Patient Id */
       patient_id: string;
       /** Version Id */
       version_id: string;
+    };
+    /** Started */
+    Started: {
+      /** Assessment Id */
+      assessment_id: string;
+    };
+    /** StepChild */
+    StepChild: {
+      /** Id */
+      id: string;
+      /** Status */
+      status: string;
     };
     /** StepUpdate */
     StepUpdate: {
@@ -1614,12 +2344,27 @@ export interface components {
       code: string;
     };
     /** TwoFactorSetup */
-    TwoFactorSetup: {
+    "TwoFactorSetup-Input": {
       /**
        * Code
        * @default
        */
       code?: string;
+    };
+    /** TwoFactorSetup */
+    "TwoFactorSetup-Output": {
+      qr: components["schemas"]["QrCode"];
+      /** Secret */
+      secret: string;
+      /** Uri */
+      uri: string;
+    };
+    /** TwoFactorStatus */
+    TwoFactorStatus: {
+      /** Enabled */
+      enabled: boolean;
+      /** Recovery Codes Left */
+      recovery_codes_left: number;
     };
     /** UserCreate */
     UserCreate: {
@@ -1671,6 +2416,13 @@ export interface components {
       /** Error Type */
       type: string;
     };
+    /** Version */
+    Version: {
+      /** App Version */
+      app_version: string;
+      /** Release */
+      release: string;
+    };
     /** VideoJobInput */
     VideoJobInput: {
       /**
@@ -1716,7 +2468,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["AuditEntry"][];
         };
       };
     };
@@ -1740,7 +2492,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Member"][];
         };
       };
       /** @description Validation Error */
@@ -1773,7 +2525,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Member"];
         };
       };
       /** @description Validation Error */
@@ -1808,7 +2560,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Member"];
         };
       };
       /** @description Validation Error */
@@ -1839,7 +2591,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -1870,7 +2622,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -1901,7 +2653,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Frame"][];
         };
       };
       /** @description Validation Error */
@@ -1934,7 +2686,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Started"];
         };
       };
       /** @description Validation Error */
@@ -1965,7 +2717,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["ProtocolRun"];
         };
       };
       /** @description Validation Error */
@@ -2000,7 +2752,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Completed"];
         };
       };
       /** @description Validation Error */
@@ -2036,7 +2788,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["ProtocolRun"];
         };
       };
       /** @description Validation Error */
@@ -2072,7 +2824,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Started"];
         };
       };
       /** @description Validation Error */
@@ -2105,7 +2857,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["AssessmentSummary"];
         };
       };
       /** @description Validation Error */
@@ -2136,7 +2888,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Assessment"];
         };
       };
       /** @description Validation Error */
@@ -2171,7 +2923,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Assessment"];
         };
       };
       /** @description Validation Error */
@@ -2206,7 +2958,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Assessment"];
         };
       };
       /** @description Validation Error */
@@ -2237,7 +2989,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Job"][];
         };
       };
       /** @description Validation Error */
@@ -2272,7 +3024,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Job"];
         };
       };
       /** @description Validation Error */
@@ -2307,7 +3059,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Media"];
         };
       };
       /** @description Validation Error */
@@ -2376,7 +3128,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Media"];
         };
       };
       /** @description Validation Error */
@@ -2409,7 +3161,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -2442,7 +3194,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Invite"];
         };
       };
       /** @description Validation Error */
@@ -2465,7 +3217,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["ClinicChoice"];
+        "application/json": components["schemas"]["ClinicChoice-Input"];
       };
     };
     responses: {
@@ -2475,7 +3227,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -2508,7 +3260,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -2541,7 +3293,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["LoggedIn"];
         };
       };
       /** @description Validation Error */
@@ -2570,7 +3322,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
     };
@@ -2590,7 +3342,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Me"];
         };
       };
     };
@@ -2614,7 +3366,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -2647,7 +3399,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -2680,7 +3432,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -2713,7 +3465,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["ResetOwner"];
         };
       };
       /** @description Validation Error */
@@ -2742,7 +3494,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["TwoFactorStatus"];
         };
       };
     };
@@ -2766,7 +3518,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -2799,7 +3551,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["RecoveryCodes"];
         };
       };
       /** @description Validation Error */
@@ -2832,7 +3584,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["RecoveryCodes"];
         };
       };
       /** @description Validation Error */
@@ -2855,7 +3607,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["TwoFactorSetup"];
+        "application/json": components["schemas"]["TwoFactorSetup-Input"];
       };
     };
     responses: {
@@ -2865,7 +3617,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["TwoFactorSetup-Output"];
         };
       };
       /** @description Validation Error */
@@ -2897,7 +3649,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Comparison"];
         };
       };
       /** @description Validation Error */
@@ -2926,7 +3678,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Dashboard"];
         };
       };
     };
@@ -2952,7 +3704,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["ReviewedFinding"];
         };
       };
       /** @description Validation Error */
@@ -2981,7 +3733,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Health"];
         };
       };
     };
@@ -3001,7 +3753,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Health"];
         };
       };
     };
@@ -3021,7 +3773,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Health"];
         };
       };
     };
@@ -3043,7 +3795,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["JobState"];
         };
       };
       /** @description Validation Error */
@@ -3107,7 +3859,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Patient"];
         };
       };
       /** @description Validation Error */
@@ -3140,7 +3892,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["PatientPage"];
         };
       };
       /** @description Validation Error */
@@ -3171,7 +3923,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Patient"];
         };
       };
       /** @description Validation Error */
@@ -3206,7 +3958,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Patient"];
         };
       };
       /** @description Validation Error */
@@ -3241,7 +3993,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Patient"];
         };
       };
       /** @description Validation Error */
@@ -3272,7 +4024,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["AssessmentSummary"][];
         };
       };
       /** @description Validation Error */
@@ -3303,7 +4055,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["ROMHistoryRecord"][];
         };
       };
       /** @description Validation Error */
@@ -3334,7 +4086,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["AuditEntry"][];
         };
       };
       /** @description Validation Error */
@@ -3366,7 +4118,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Clinic"][];
         };
       };
       /** @description Validation Error */
@@ -3399,7 +4151,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Clinic"];
         };
       };
       /** @description Validation Error */
@@ -3430,7 +4182,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Clinic"];
         };
       };
       /** @description Validation Error */
@@ -3465,7 +4217,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Clinic"];
         };
       };
       /** @description Validation Error */
@@ -3500,7 +4252,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Clinic"];
         };
       };
       /** @description Validation Error */
@@ -3529,7 +4281,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["PlatformStats"];
         };
       };
     };
@@ -3553,7 +4305,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Member"][];
         };
       };
       /** @description Validation Error */
@@ -3586,7 +4338,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Member"];
         };
       };
       /** @description Validation Error */
@@ -3621,7 +4373,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Member"];
         };
       };
       /** @description Validation Error */
@@ -3652,7 +4404,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -3683,7 +4435,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -3714,7 +4466,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */
@@ -3743,7 +4495,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["ProtocolCatalog"];
         };
       };
     };
@@ -3763,7 +4515,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["PendingProtocol"][];
         };
       };
     };
@@ -3787,7 +4539,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Started"];
         };
       };
       /** @description Validation Error */
@@ -3816,7 +4568,9 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": {
+            [key: string]: unknown;
+          }[];
         };
       };
     };
@@ -3840,7 +4594,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["ROMPreviewResult"];
         };
       };
       /** @description Validation Error */
@@ -3869,7 +4623,9 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": {
+            [key: string]: unknown;
+          };
         };
       };
     };
@@ -3889,7 +4645,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["Version"];
         };
       };
     };
