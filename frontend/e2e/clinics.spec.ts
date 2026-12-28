@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { acceptInvite } from "./convites";
+import { acceptInvite } from "./emails";
 
 test("um login em duas clínicas: convite, escolha e pacientes separados", async ({
   page,

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { CheckboxField, TextField } from "@/shared/ui/Field";
+import { CheckboxField, TextField } from "./Field";
 
 /** Senha nova: dá para ver o que foi digitado, em vez de digitar duas vezes. */
 export default function NewPasswordField() {

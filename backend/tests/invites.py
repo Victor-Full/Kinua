@@ -17,8 +17,7 @@ def read_email(db, email: str) -> str:
     with db.app_sessions() as session:
         queued = session.scalar(
             select(m.Email)
-            .join(m.ClinicMember, m.ClinicMember.id == m.Email.member_id)
-            .join(m.User, m.User.id == m.ClinicMember.user_id)
+            .join(m.User, m.User.id == m.Email.user_id)
             .where(m.User.email == email)
         )
         text = emails.compose(session, queued).get_content()

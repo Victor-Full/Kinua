@@ -1,10 +1,12 @@
 "use client";
+import Link from "next/link";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import KinuaLogo from "@/shared/brand/KinuaLogo";
 import MovementArt from "@/shared/brand/MovementArt";
 import { kinua } from "@/engines/api/endpoints";
 import { formText } from "@/engines/domain/form";
 import type { LoginInput, User } from "@/engines/api/types";
+import { routes } from "@/shared/routes";
 import { useApiMutation } from "@/shared/hooks/useApiMutation";
 import { Button } from "@/shared/ui/Button";
 import { ErrorMessage } from "@/shared/ui/feedback";
@@ -78,6 +80,9 @@ export default function Login({ onLogin }: { onLogin: (u: User) => void }) {
               <ArrowUpRight size={17} />
             </Button>
           </form>
+          <p>
+            <Link href={routes.password}>Esqueci minha senha</Link>
+          </p>
           <p className="login-help">
             <ShieldCheck size={18} />
             Acesso restrito aos profissionais da clínica.

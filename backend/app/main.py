@@ -24,21 +24,21 @@ from starlette.background import BackgroundTask
 from . import models as m
 from . import schemas as s
 from .accounts import Actor, clinic_choices, memberships
-from .api_activation import router as activation_router
+from .api_account import router as account_router
 from .api_admin import router as admin_router
 from .api_protocols import router as protocol_router
 from .api_video import router as video_router
 from .clinical.engine import RULESET
 from .core.access import access_state
+from .core.attempts import (
+    LOGIN_ATTEMPTS,
+    count_attempt,
+    forget_attempts,
+)
 from .core.body_limit import BodyLimitMiddleware
 from .core.config import settings
 from .core.database import get_db
 from .core.isolation import use_clinic
-from .core.login_limit import (
-    LOGIN_ATTEMPTS,
-    count_login_attempt,
-    forget_login_attempts,
-)
 from .core.search import contains
 from .core.security import (
     SignedIn,
@@ -63,7 +63,7 @@ from .services.serialization import analysis_series, assessment_result, row
 from .storage import get_storage, media_prefix, normalize_image
 
 app = FastAPI(title="KINUA API", version="2.3.0")
-app.include_router(activation_router)
+app.include_router(account_router)
 app.include_router(admin_router)
 app.include_router(video_router)
 app.include_router(protocol_router)
@@ -186,7 +186,7 @@ def login(
     email = body.email.lower()
     key = digest(email)
     # Conta antes de conferir a senha: tentativas simultâneas não passam do limite.
-    if count_login_attempt(db, key) > LOGIN_ATTEMPTS:
+    if count_attempt(db, key) > LOGIN_ATTEMPTS:
         raise HTTPException(429, "Muitas tentativas. Aguarde 15 minutos.")
     found = db.execute(
         select(m.User.id, m.User.password_hash).where(m.User.email == email)
@@ -196,7 +196,7 @@ def login(
     user = db.get(m.User, found.id) if valid and found else None
     if not user:
         raise HTTPException(401, "E-mail ou senha inválidos.")
-    forget_login_attempts(db, key)
+    forget_attempts(db, key)
     member = opening_membership(db, user.id)
     user.last_login_at = m.now()
     token = secrets.token_urlsafe(48)

@@ -23,6 +23,14 @@
 - Conta de demonstração não entra em clínica real, nem o contrário.
 - Em `/admin/users` e `/platform/users`, `id` é o do vínculo, não o da pessoa.
 
+## Senha esquecida e troca
+
+- `/senha` responde sempre a mesma coisa, exista ou não a conta. O link vale 30 minutos, uma vez, e funciona com a conta bloqueada
+  por senhas erradas. Até 3 pedidos por hora para cada e-mail.
+- A senha nova encerra todas as sessões. Na troca com a senha atual, em Configurações, só o aparelho em uso continua.
+- A pessoa recebe um aviso por e-mail, e cada clínica dela registra a troca na auditoria.
+- Ninguém recupera a senha de outra pessoa, nem o administrador. A senha da demonstração não muda por aqui.
+
 ## Sessões
 
 - senha Argon2;
@@ -100,7 +108,6 @@ A clínica demo é explicitamente marcada e isolada. Em produção `ALLOW_DEMO_S
 ## Pendências
 
 - MFA;
-- recuperação de senha self-service;
 - sessão renovada com o uso e aviso antes de encerrar;
 - política de rotação/expiração de credenciais administrativas;
 - SSO para clientes enterprise;

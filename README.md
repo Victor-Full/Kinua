@@ -137,7 +137,7 @@ E2E de escrita devem rodar somente contra banco/tenant sintético e isolado. Nun
 
 Cookies protegidos, separação por clínica, arquivos privados, lista de rotas permitidas, política de conteúdo e porta de
 entrada com HTTPS e limites. O repositório é público só durante o desenvolvimento, e a `main` é protegida: só entra PR
-com todas as verificações verdes. Pendências, como segundo fator e recuperação de senha, estão em
+com todas as verificações verdes. Pendências, como o segundo fator, estão em
 [`docs/privacy-security.md`](docs/privacy-security.md).
 
 ## Backup

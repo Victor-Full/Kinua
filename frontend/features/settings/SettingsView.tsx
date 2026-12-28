@@ -1,4 +1,5 @@
 "use client";
+import AccountSecurity from "@/features/account/AccountSecurity";
 import UserAccess from "@/features/access/UserAccess";
 import { auditLabel } from "@/engines/domain/audit";
 import { formatDateTime } from "@/engines/domain/formatters";
@@ -33,6 +34,7 @@ export default function SettingsView({ user }: { user: User }) {
           engenharia, sem valor diagnóstico.
         </p>
       </section>
+      {!user.is_demo && <AccountSecurity />}
       {user.role === "admin" && (
         <>
           <UserAccess />

@@ -1,4 +1,4 @@
-"""Limite de senhas erradas por conta, sem brecha para tentativas simultâneas."""
+"""Limite de tentativas por conta, sem brecha para pedidos simultâneos."""
 
 from datetime import timedelta
 
@@ -12,13 +12,13 @@ LOGIN_ATTEMPTS = 5
 LOGIN_WINDOW = timedelta(minutes=15)
 
 
-def count_login_attempt(db: Session, key: str) -> int:
+def count_attempt(db: Session, key: str, window: timedelta = LOGIN_WINDOW) -> int:
     """Soma uma tentativa em um único comando e devolve o total da janela."""
     now = m.now()
     insert = (
         postgresql.insert if db.bind.dialect.name == "postgresql" else sqlite.insert
     )
-    expired = m.LoginAttempt.window_start < now - LOGIN_WINDOW
+    expired = m.LoginAttempt.window_start < now - window
     count = db.scalar(
         insert(m.LoginAttempt)
         .values(key=key, count=1, window_start=now)
@@ -36,6 +36,6 @@ def count_login_attempt(db: Session, key: str) -> int:
     return count
 
 
-def forget_login_attempts(db: Session, key: str) -> None:
+def forget_attempts(db: Session, key: str) -> None:
     db.execute(delete(m.LoginAttempt).where(m.LoginAttempt.key == key))
     db.commit()

@@ -75,8 +75,8 @@ server {
     location / {
         proxy_pass ${KINUA_FRONTEND};
     }
-    # Entrar e criar a senha pelo convite.
-    location ~ ^/api/auth/(login|activate(/check)?)$ {
+    # Entrar, criar, recuperar e trocar a senha.
+    location ~ ^/api/auth/(login|activate(/check)?|password(/.*)?)$ {
         limit_req zone=login burst=10 nodelay;
         client_max_body_size 8k;
         proxy_pass ${KINUA_FRONTEND};

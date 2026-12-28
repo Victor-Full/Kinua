@@ -20,6 +20,10 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 | POST | `/auth/logout` | encerra a sessão |
 | POST | `/auth/activate/check` | de quem é o convite do link, sem gastar o link |
 | POST | `/auth/activate` | cria a senha e aceita o convite. O link vale 72 horas, uma vez |
+| POST | `/auth/password/forgot` | pede o link de senha nova. A resposta é sempre a mesma |
+| POST | `/auth/password/reset/check` | de quem é o link de senha nova, sem gastar o link |
+| POST | `/auth/password/reset` | cria a senha nova e encerra todas as sessões. O link vale 30 minutos, uma vez |
+| POST | `/auth/password` | troca a senha, com a atual, e encerra as outras sessões |
 | GET | `/health`, `/health/ready` | API e banco |
 | GET | `/health/live` | só a API |
 | GET | `/version` | versão publicada |

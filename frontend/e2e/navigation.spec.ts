@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { acceptInvite } from "./convites";
+import { acceptInvite } from "./emails";
 
 const headers = {
   "X-Requested-With": "Biometria",
