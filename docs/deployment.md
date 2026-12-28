@@ -7,7 +7,8 @@ servidor Linux ou no computador de desenvolvimento.
 |---|---|---|
 | `db` | `postgres:17` | Banco |
 | `backend` | `infra/backend.Dockerfile` | API |
-| `worker` | a mesma do backend | Processa os vídeos (`python -m app.jobs`) |
+| `worker` | a mesma do backend | Processa os vídeos e envia os e-mails (`python -m app.jobs`) |
+| `correio` | `mailpit` | Caixa de teste de e-mail, só no desenvolvimento. Perfil `correio` |
 | `frontend` | `infra/frontend.Dockerfile` | Telas e passagem para a API |
 | `entrada` | `infra/entrada/` | HTTPS e limites. Só no perfil `entrada` |
 
@@ -58,6 +59,26 @@ sistema troca para o papel `kinua_app` ao conectar.
 
 A lista completa está em `.env.example`. Com HSTS ligado, o navegador recusa certificado inválido sem
 opção de continuar: ligar antes da hora tranca a clínica para fora. Segredos nunca vão para o repositório.
+
+### E-mail
+
+No desenvolvimento, com os valores do `.env.example`, toda mensagem cai na caixa de teste em `http://localhost:8025` e nada
+vai para a internet. No servidor:
+
+```env
+COMPOSE_PROFILES=            # sem "correio"
+SMTP_HOST=                   # do serviço contratado; vazio: as mensagens ficam na fila
+SMTP_PORT=587
+SMTP_SECURITY=starttls       # ou tls, na porta 465. Produção recusa none
+SMTP_USER=
+SMTP_PASSWORD=
+MAIL_FROM=KINUA <nao-responda@SEU-DOMINIO>
+```
+
+- Os links usam o primeiro endereço de `ALLOWED_ORIGINS`.
+- O domínio precisa dos registros SPF, DKIM e DMARC, senão a mensagem cai no spam.
+- Falha de envio é repetida por cerca de um dia, com espera cada vez maior, e aparece em `docker compose logs worker`, sem o
+  endereço da pessoa.
 
 ## Aguentar mais gente
 

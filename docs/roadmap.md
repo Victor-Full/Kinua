@@ -1,21 +1,17 @@
 # Próximas etapas
 
-Atualizado em 22/12/2026. Alvo: pronto para as clínicas no fim de janeiro de 2027.
+Atualizado em 28/12/2026. Alvo: pronto para as clínicas no fim de janeiro de 2027.
 A situação de cada parte está em [`estado-atual.md`](estado-atual.md).
 
 ## Até a entrega
 
-1. **Banco de dados:** plano aprovado em 22/12, em execução, em partes pequenas e testadas.
-2. **Backend, segurança:**
-   - segundo fator para administradores;
-   - recuperação de senha com link de uso único;
-   - sessão renovada com o uso e aviso antes de encerrar;
-   - formato das respostas declarado nas rotas.
-3. **Operação:** registro de erros do backend e do processador de vídeos, monitoramento, alertas e roteiro de incidentes.
-4. **Backup:** banco e arquivos em outro local, metas de perda e de tempo de volta, teste de restauração periódico.
-5. **Servidor e homologação:** escolher o servidor, tornar o repositório privado, publicar com HTTPS e repetir lá o teste de carga.
-6. **Validação final:** [roteiro em aparelhos reais](frontend/ROTEIRO-APARELHOS.md), teste de invasão externo e clínica piloto.
-7. **Visual e manual guiado:** trabalho do UI/UX, em paralelo.
+1. **Backend, segurança**, em 7 etapas (andamento no [`CONTEXTO.md`](frontend/CONTEXTO.md)): e-mail, convite, senha, segundo fator
+   para todos, sessão, formato das respostas e chave de acesso.
+2. **Operação:** registro de erros do backend e do processador de vídeos, monitoramento, alertas e roteiro de incidentes.
+3. **Backup:** banco e arquivos em outro local, metas de perda e de tempo de volta, teste de restauração periódico.
+4. **Servidor e homologação:** escolher o servidor, tornar o repositório privado, publicar com HTTPS e repetir lá o teste de carga.
+5. **Validação final:** [roteiro em aparelhos reais](frontend/ROTEIRO-APARELHOS.md), teste de invasão externo e clínica piloto.
+6. **Visual e manual guiado:** trabalho do UI/UX, em paralelo.
 
 ## Depende de outras pessoas
 

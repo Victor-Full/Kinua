@@ -1,6 +1,6 @@
 # Estado atual do KINUA
 
-**Atualizado em 22/12/2026.** Versão 2.3.0. Entrega às clínicas prevista para o fim de janeiro de 2027.
+**Atualizado em 28/12/2026.** Versão 2.3.0. Entrega às clínicas prevista para o fim de janeiro de 2027.
 
 O KINUA apoia a avaliação fisioterapêutica: pacientes, foto, câmera, vídeo, medidas, protocolos, amplitude
 de movimento (ROM), revisão do profissional, histórico, laudo em PDF e administração das clínicas.
@@ -11,8 +11,8 @@ Ele **não faz diagnóstico** e ainda não tem validação clínica ([`clinical-
 | Parte | Situação |
 |---|---|
 | Frontend | Desenvolvimento concluído. Visual em trabalho com o UI/UX. Falta o roteiro em aparelhos reais |
-| Banco de dados | Plano de 7 etapas aprovado em 22/12 e em execução. Andamento no [`CONTEXTO.md`](frontend/CONTEXTO.md) |
-| Backend | Funciona e tem testes. A etapa de segurança vem depois do banco |
+| Banco de dados | Plano de 7 etapas concluído em 28/12. Ver [`banco-de-dados.md`](banco-de-dados.md) |
+| Backend | Funciona e tem testes. Plano de segurança de 7 etapas aprovado em 28/12 e em execução. Andamento no [`CONTEXTO.md`](frontend/CONTEXTO.md) |
 | Servidor | Escolha pausada. O sistema roda localmente com Docker |
 | Validação clínica e regulatória | Não iniciada |
 
@@ -43,16 +43,15 @@ Não há clínica usando esta versão. Todos os dados usados no desenvolvimento 
 
 ## O que falta para a entrega
 
-1. Banco: concluir as etapas do plano.
-2. Backend: segundo fator, recuperação de senha, renovação de sessão, limites e tratamento de erros.
-3. Operação: registros de erro (inclusive do processador de vídeos), monitoramento e alertas.
-4. Escolher onde guardar o backup (a cópia de banco e arquivos já está pronta) e quem recebe o aviso de falha.
-5. Servidor escolhido, repositório privado e homologação.
-6. Roteiro em aparelhos reais, teste de invasão externo e clínica piloto.
-7. LGPD e enquadramento regulatório, com apoio jurídico.
+1. Backend: concluir as etapas do plano de segurança.
+2. Operação: registros de erro (inclusive do processador de vídeos), monitoramento e alertas.
+3. Escolher onde guardar o backup (a cópia de banco e arquivos já está pronta) e quem recebe o aviso de falha.
+4. Servidor escolhido, repositório privado e homologação.
+5. Roteiro em aparelhos reais, teste de invasão externo e clínica piloto.
+6. LGPD e enquadramento regulatório, com apoio jurídico.
 
 Detalhes em [`roadmap.md`](roadmap.md).
 
 ## Banco
 
-Versão da estrutura (Alembic): **`b12230260005`**. Ver [`banco-de-dados.md`](banco-de-dados.md).
+Versão da estrutura (Alembic): **`b12280260001`**. Ver [`banco-de-dados.md`](banco-de-dados.md).

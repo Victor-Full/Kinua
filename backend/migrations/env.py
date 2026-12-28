@@ -33,6 +33,6 @@ else:
         )
         with context.begin_transaction():
             context.run_migrations()
-            # Depois de voltar tudo com `downgrade base`, não há o que permitir.
-            if inspect(connection).has_table("video_turns"):
+            # As permissões citam todas as tabelas: só na estrutura mais nova.
+            if inspect(connection).has_table("emails"):
                 install(connection, "app_role.sql")

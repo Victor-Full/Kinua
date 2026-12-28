@@ -56,6 +56,16 @@ Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às cl�
 - [ ] Antes de paciente real: local da cópia externa do backup, quem recebe o aviso de falha, prazo de guarda do prontuário
       e as duas contas do banco no servidor ([`../deployment.md`](../deployment.md)).
 
+**Fase 6: segurança do backend (plano aprovado pelo José em 28/12)**
+
+- [x] 6.1 Base de e-mail: fila na mesma transação (`app/emails.py`), envio no `worker` e caixa de teste local.
+- [ ] 6.2 Convite por link, com senha criada pela própria pessoa. Os links de uso único nascem aqui.
+- [ ] 6.3 Recuperação e troca de senha, com avisos por e-mail.
+- [ ] 6.4 Segundo fator obrigatório para todos.
+- [ ] 6.5 Sessão, aviso antes de encerrar e aparelhos conectados. Os tempos esperam a decisão do José com o sócio.
+- [ ] 6.6 Formato das respostas declarado nas rotas.
+- [ ] 6.7 Chave de acesso (passkey).
+
 **Em paralelo:** o UI/UX trabalha no visual e no manual guiado, com o [`GUIA-VISUAL.md`](GUIA-VISUAL.md).
 
 **Fase 4 — fechamento (pedido do José em 21/12: daltonismo, usabilidade, testes novos e varredura antes do backend)**
@@ -267,7 +277,7 @@ Regras do cache que não podem ser perdidas:
 
 ## Próximos passos
 
-- Segurança do backend: verificação em duas etapas, recuperação de senha e convites por e-mail.
+- Etapas da fase 6, uma por PR.
 - Revisar os PRs do UI/UX.
 - Roteiro nos aparelhos reais. Depois, operação. Lista completa: [`../roadmap.md`](../roadmap.md).
 

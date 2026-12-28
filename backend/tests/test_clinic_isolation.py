@@ -32,6 +32,7 @@ SHARED = {
     "clinic_members",
     "sessions",
     "login_attempts",
+    "emails",
     "protocol_categories",
     "protocols",
     "protocol_versions",

@@ -71,7 +71,7 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 
 | Método | Rota | Função |
 |---|---|---|
-| GET, POST | `/admin/users` | equipe da clínica. E-mail que já tem conta vira convite |
+| GET, POST | `/admin/users` | equipe da clínica. E-mail que já tem conta vira convite, avisado por e-mail |
 | PATCH | `/admin/users/{id}` | situação, perfil e prazos |
 | GET | `/admin/audit` | auditoria da clínica |
 | GET | `/platform/dashboard` | números da plataforma |
