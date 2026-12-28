@@ -34,6 +34,7 @@ from .core.isolation import use_worker
 from .core.log import event, failure, setup
 from .emails import deliver
 
+GUIDE = "https://github.com/Victor-Full/Kinua/blob/main/docs/avisos.md"
 TURN = 60
 REMIND = timedelta(days=1)
 PING = timedelta(minutes=5)
@@ -309,6 +310,11 @@ class Watch:
             failure("watch_ping_failed", error, logging.WARNING)
 
 
+def anchor(title: str) -> str:
+    """O endereço que o GitHub dá a cada título do guia."""
+    return title.lower().replace(" ", "-")
+
+
 def write(news, solved) -> tuple[str, str]:
     titles = [check.title for check, _ in news or solved]
     subject = titles[0] if len(titles) == 1 else f"{len(titles)} avisos"
@@ -318,6 +324,7 @@ def write(news, solved) -> tuple[str, str]:
         f"{check.title.upper()}\n{problem.detail}\n"
         f"Desde {problem.since:%d/%m %H:%M} (UTC).\n"
         f"Comece por: {check.first_step}\n"
+        f"Passo a passo: {GUIDE}#{anchor(check.title)}\n"
         for check, problem in news
     ]
     parts += [

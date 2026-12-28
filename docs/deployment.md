@@ -78,7 +78,7 @@ No desenvolvimento, com os valores do `.env.example`, toda mensagem cai na caixa
 vai para a internet. No servidor:
 
 ```env
-COMPOSE_PROFILES=            # sem "correio"
+COMPOSE_PROFILES=entrada,vigia,backup    # sem "correio"
 SMTP_HOST=                   # do serviço contratado; vazio: as mensagens ficam na fila
 SMTP_PORT=587
 SMTP_SECURITY=starttls       # ou tls, na porta 465. Produção recusa none
@@ -130,13 +130,29 @@ Teste: `node infra/entrada/testar.mjs <porta http> <porta https> <fullchain.pem>
 
 ## Publicar uma versão
 
-1. PR aprovado na `main`, com todas as verificações verdes.
-2. Backup recente, com restauração testada se o banco mudar.
-3. Conferir se há vídeo em processamento.
-4. Atualizar o banco (`python -m alembic upgrade head`) e subir backend, processador e frontend.
-5. Conferir as verificações abaixo e entrar no sistema.
+Com o PR na `main` e todas as verificações verdes, no servidor:
 
-Para corrigir um problema, publique uma nova versão. Não use `downgrade` do banco com dados reais.
+```sh
+ops/atualizar.sh
+```
+
+O comando, nesta ordem:
+
+1. confere o disco, o `.env` e se ninguém mudou arquivo do sistema à mão;
+2. baixa e monta a versão nova, com a atual no ar;
+3. espera o vídeo em andamento terminar e faz uma cópia de segurança;
+4. atualiza o banco: a mudança entra inteira ou não entra;
+5. sobe a versão e confere tela, API, banco e processador.
+
+Se falhar até o passo 4, a versão de antes continua no ar. No passo 5, o comando para e diz se dá para voltar, o que só é possível
+quando o banco não mudou. A tela fica fora por alguns segundos no passo 5: prefira um horário sem atendimento.
+
+- **Serve também para a primeira instalação**, depois de clonar o repositório e preencher o `.env`.
+- Para uma versão específica: `ops/atualizar.sh a1b2c3d`.
+- Em produção, ele se recusa a atualizar sem o [backup](backup-recovery.md) ligado.
+- Com [duas contas no banco](#duas-contas-no-banco), passe a do dono no próprio comando: `OWNER_DATABASE_URL=... ops/atualizar.sh`.
+- Com o repositório privado, o servidor precisa de uma chave de leitura (*deploy key*), só deste repositório e sem permissão de escrita.
+- Não use `downgrade` do banco com dados reais: o problema se corrige com uma versão nova.
 
 ## Verificações de saúde
 
@@ -197,7 +213,8 @@ docker compose --profile vigia run --rm vigia python -m app.watch --test     # c
 | Backup atrasado | 2 horas além do intervalo sem cópia, se o backup estiver ligado |
 | Restauração de teste falhando | 35 dias sem uma que desse certo |
 
-- Um aviso quando começa, um lembrete por dia e um quando resolve. Cada um diz por onde começar, sem dado de paciente.
+- Um aviso quando começa, um lembrete por dia e um quando resolve. Cada um diz por onde começar, com link para o
+  [passo a passo](avisos.md), sem dado de paciente.
 - Os avisos não passam pela fila de e-mails: ela depende do banco e do processador, que podem ser o problema.
 - **Servidor inteiro fora do ar:** quem está desligado não avisa. Crie uma verificação em um serviço como o
   [Healthchecks.io](https://healthchecks.io), com período de 5 minutos e tolerância de 5, e cole o endereço em `ALERT_PING_URL`. O

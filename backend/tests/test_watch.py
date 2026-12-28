@@ -6,6 +6,7 @@ import subprocess
 import threading
 from collections import namedtuple
 from datetime import timedelta
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -295,3 +296,13 @@ def test_trial_message(configured, monkeypatch, sent, capsys):
     configured.alert_emails = ""
     with pytest.raises(SystemExit):
         w.main()
+
+
+def test_every_alert_has_its_steps_in_the_guide():
+    guide = Path(__file__).parents[2] / "docs" / "avisos.md"
+    titles = [
+        line.removeprefix("## ")
+        for line in guide.read_text(encoding="utf-8").splitlines()
+        if line.startswith("## ")
+    ]
+    assert [check.title for check in w.CHECKS] == titles[: len(w.CHECKS)]

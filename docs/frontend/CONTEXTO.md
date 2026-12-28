@@ -74,7 +74,7 @@ A 6.7 fica para depois da clínica piloto (escolha do José em 28/12).
 - [x] 7.2 Sinal de vida do processador, no Docker e no banco (`app/core/pulse.py`). Mensagem com defeito não para o envio das outras.
 - [x] 7.3 Vigia (`app/watch.py`): confere a cada minuto, avisa por e-mail e sinaliza a um serviço externo. Falta José dizer quem recebe.
 - [x] 7.4 Backup com intervalo configurável, nova tentativa em uma hora e restauração de teste por mês (`ops/`). Falta abrir a conta onde ficam as cópias.
-- [ ] 7.5 Atualizar com um comando.
+- [x] 7.5 Atualizar com um comando (`ops/atualizar.sh`) e guia de cada aviso (`docs/avisos.md`). O job `atualizar` do CI instala do zero e publica versões quebradas para conferir que ele para sem estragar nada.
 
 **Em paralelo:** o UI/UX trabalha no visual e no manual guiado, com o [`GUIA-VISUAL.md`](GUIA-VISUAL.md).
 
