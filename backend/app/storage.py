@@ -15,6 +15,7 @@ from PIL import Image, ImageOps, ImageStat, UnidentifiedImageError
 from .core.config import settings
 
 Image.MAX_IMAGE_PIXELS = 20_000_000
+IMAGE_FORMATS = ("JPEG", "PNG", "WEBP")
 
 
 class StorageProvider(Protocol):
@@ -112,8 +113,9 @@ class LocalStorageProvider:
 def normalize_image(data: bytes) -> tuple[bytes, int, int]:
 
     try:
-        with Image.open(io.BytesIO(data)) as source:
-            if source.format not in ("JPEG", "PNG", "WEBP"):
+        # Só estes leitores tocam no arquivo enviado; os outros nem são tentados.
+        with Image.open(io.BytesIO(data), formats=IMAGE_FORMATS) as source:
+            if source.format not in IMAGE_FORMATS:
                 raise ValueError("Formato não aceito")
             if source.width * source.height > Image.MAX_IMAGE_PIXELS:
                 raise ValueError("Imagem muito grande")
