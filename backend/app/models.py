@@ -460,6 +460,17 @@ class Pulse(Base):
     seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class Failure(Base):
+    """Falha recente do servidor: só o nome e a hora. Sai da tabela em um dia."""
+
+    __tablename__ = "failures"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    event: Mapped[str] = mapped_column(String(40))
+    at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now, index=True
+    )
+
+
 class BiomechanicalMeasurement(Base):
     __tablename__ = "biomechanical_measurements"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)

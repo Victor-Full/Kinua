@@ -1,5 +1,6 @@
 import hashlib
 import os
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Literal
 
@@ -40,6 +41,7 @@ from .core.body_limit import BodyLimitMiddleware
 from .core.config import settings
 from .core.database import get_db
 from .core.devices import device_name
+from .core.failure_count import counting
 from .core.failures import install as install_failures
 from .core.isolation import use_clinic
 from .core.log import setup as setup_log
@@ -79,8 +81,17 @@ def documentation(environment: str) -> dict:
     return {}
 
 
+@asynccontextmanager
+async def running(_app):
+    with counting():
+        yield
+
+
 app = FastAPI(
-    title="KINUA API", version="2.3.0", **documentation(settings().environment)
+    title="KINUA API",
+    version="2.3.0",
+    lifespan=running,
+    **documentation(settings().environment),
 )
 install_failures(app)
 app.include_router(account_router)

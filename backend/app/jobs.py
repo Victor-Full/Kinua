@@ -17,6 +17,7 @@ from . import models as m
 from .biomechanics.motion import MotionEngine, summarize
 from .clinical.engine import AttentionEngine, ClinicalRulesEngine
 from .core.database import SessionLocal, insert_into
+from .core.failure_count import counting
 from .core.isolation import use_clinic, use_worker
 from .core.log import event, failure, setup
 from .core.pulse import pulse
@@ -322,6 +323,7 @@ def clean_up():
     """Apaga sessões e links vencidos, senhas erradas antigas e e-mails parados."""
     with SessionLocal() as db:
         db.execute(delete(m.Session).where(not_(still_open())))
+        db.execute(delete(m.Failure).where(m.Failure.at < m.now() - timedelta(days=1)))
         db.execute(delete(m.AccountLink).where(m.AccountLink.expires_at < m.now()))
         db.execute(
             delete(m.LoginAttempt).where(
@@ -348,34 +350,31 @@ def clean_up_hourly(last=None):
     return time.monotonic()
 
 
-def main():
-    setup()
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--job")
-    parser.add_argument("--token")
-    parser.add_argument("--once", action="store_true")
-    args = parser.parse_args()
-    if args.job:
-        try:
-            process_job(args.job, expected_token=args.token)
-        except Cancelled:
-            pass
-        except ValueError as exc:
-            # O próprio vídeo tem o problema: a mensagem explica à pessoa.
-            failure("video_refused", exc, logging.WARNING, job=args.job)
-            fail(args.job, str(exc), args.token)
-        except HTTPException as exc:
-            failure("video_refused", exc, logging.WARNING, job=args.job)
-            fail(args.job, str(exc.detail), args.token)
-        except Exception as exc:
-            code = failure("video_failed", exc, job=args.job)
-            fail(
-                args.job,
-                "Falha no processamento. Tente novamente. "
-                f"Se continuar, informe o código {code} ao suporte.",
-                args.token,
-            )
-        return
+def run_job(job_id, token):
+    """Um vídeo, em processo próprio: se ele travar ou cair, a fila continua."""
+    try:
+        process_job(job_id, expected_token=token)
+    except Cancelled:
+        pass
+    except ValueError as exc:
+        # O próprio vídeo tem o problema: a mensagem explica à pessoa.
+        failure("video_refused", exc, logging.WARNING, job=job_id)
+        fail(job_id, str(exc), token)
+    except HTTPException as exc:
+        failure("video_refused", exc, logging.WARNING, job=job_id)
+        fail(job_id, str(exc.detail), token)
+    except Exception as exc:
+        code = failure("video_failed", exc, job=job_id)
+        fail(
+            job_id,
+            "Falha no processamento. Tente novamente. "
+            f"Se continuar, informe o código {code} ao suporte.",
+            token,
+        )
+
+
+def work(once=False):
+    """A fila: um vídeo por vez. Os e-mails andam à parte."""
     threading.Thread(target=send_forever, name="emails", daemon=True).start()
     cleaned_at = None
     while True:
@@ -428,9 +427,24 @@ def main():
                     "Tempo limite de quatro minutos excedido. Use um vídeo menor.",
                     run_token,
                 )
-        if args.once:
+        if once:
             return
         time.sleep(1)
+
+
+def main():
+    setup()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--job")
+    parser.add_argument("--token")
+    parser.add_argument("--once", action="store_true")
+    args = parser.parse_args()
+    if args.job:
+        with counting(background=False):
+            run_job(args.job, args.token)
+        return
+    with counting():
+        work(once=args.once)
 
 
 if __name__ == "__main__":

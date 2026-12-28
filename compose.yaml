@@ -5,6 +5,34 @@ x-registros: &registros
     max-size: 10m
     max-file: '5'
 
+# O que a API, o processador e o vigia usam igual.
+x-ambiente: &ambiente
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  APP_MODE: ${APP_MODE:-development}
+  ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-biometria}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-biometria}
+  STORAGE_DIR: /app/data/media
+  STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+  SECURE_COOKIES: ${SECURE_COOKIES:-false}
+  SECRETS_KEY: ${SECRETS_KEY:-}
+  SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-120}
+  SESSION_HOURS: ${SESSION_HOURS:-12}
+  REQUIRE_TWO_FACTOR: ${REQUIRE_TWO_FACTOR:-true}
+# Quem manda e-mail: o processador e o vigia.
+x-envio: &envio
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+  MAIL_FROM: ${MAIL_FROM:-KINUA <nao-responda@kinua.local>}
+
 services:
   db:
     image: postgres:17
@@ -26,25 +54,9 @@ services:
       context: .
       dockerfile: infra/backend.Dockerfile
     environment:
-      ENVIRONMENT: ${ENVIRONMENT:-development}
-      APP_MODE: ${APP_MODE:-development}
-      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-biometria}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-biometria}
+      <<: *ambiente
       DB_CONNECTIONS: ${DB_CONNECTIONS:-15}
       BACKEND_COPIES: ${BACKEND_COPIES:-1}
-      STORAGE_DIR: /app/data/media
-      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
-      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
-      S3_REGION: ${S3_REGION:-us-east-1}
-      S3_BUCKET: ${S3_BUCKET:-}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
-      SECURE_COOKIES: ${SECURE_COOKIES:-false}
-      SECRETS_KEY: ${SECRETS_KEY:-}
-      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-120}
-      SESSION_HOURS: ${SESSION_HOURS:-12}
-      REQUIRE_TWO_FACTOR: ${REQUIRE_TWO_FACTOR:-true}
     volumes:
       - media:/app/data
     depends_on:
@@ -65,29 +77,7 @@ services:
     deploy:
       replicas: ${WORKER_COPIES:-1}
     environment:
-      ENVIRONMENT: ${ENVIRONMENT:-development}
-      APP_MODE: ${APP_MODE:-development}
-      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
-      SECURE_COOKIES: ${SECURE_COOKIES:-false}
-      SECRETS_KEY: ${SECRETS_KEY:-}
-      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-120}
-      SESSION_HOURS: ${SESSION_HOURS:-12}
-      REQUIRE_TWO_FACTOR: ${REQUIRE_TWO_FACTOR:-true}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-biometria}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-biometria}
-      STORAGE_DIR: /app/data/media
-      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
-      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
-      S3_REGION: ${S3_REGION:-us-east-1}
-      S3_BUCKET: ${S3_BUCKET:-}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
-      MAIL_FROM: ${MAIL_FROM:-KINUA <nao-responda@kinua.local>}
+      <<: [*ambiente, *envio]
     volumes:
       - media:/app/data
     depends_on:
@@ -100,6 +90,33 @@ services:
       timeout: 10s
       start_period: 1m
       retries: 1
+    restart: unless-stopped
+    logging: *registros
+  # Confere o sistema a cada minuto e avisa por e-mail. Sobe com:
+  # docker compose --profile vigia up -d --build
+  vigia:
+    profiles: [vigia]
+    build:
+      context: .
+      dockerfile: infra/backend.Dockerfile
+    command: [python, -m, app.watch]
+    environment:
+      <<: [*ambiente, *envio]
+      DB_CONNECTIONS: 2
+      ALERT_EMAILS: ${ALERT_EMAILS:-}
+      ALERT_PING_URL: ${ALERT_PING_URL:-}
+      WATCH_URL: http://frontend:3000/api/health/ready
+      WATCH_ENTRY: ${KINUA_HOST:+entrada:8443}
+      KINUA_HOST: ${KINUA_HOST:-}
+      WATCH_BACKUP_FILE: ${RESTIC_REPOSITORY:+/backup/last-success}
+    volumes:
+      - media:/app/data:ro
+      - backup_state:/backup:ro
+    # Sem depender dos outros: ele existe para quando eles não sobem.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
     restart: unless-stopped
     logging: *registros
   frontend:
