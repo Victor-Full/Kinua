@@ -51,7 +51,7 @@ def test_video_timestamps_and_sampling(video):
 
 
 def test_queue_cancel_retry_and_scope(auth, db, video, monkeypatch):
-    monkeypatch.setattr(jobs, "SessionLocal", db)
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
     a, media = setup_video(auth, video)
     job = enqueue(auth, a, media)
     assert job.status_code == 202
@@ -76,7 +76,7 @@ def test_queue_cancel_retry_and_scope(auth, db, video, monkeypatch):
 def test_worker_persists_series_report_and_immutability(
     auth, db, video, monkeypatch, landmarks
 ):
-    monkeypatch.setattr(jobs, "SessionLocal", db)
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
 
     class FixtureProvider:
         version = "test-fixture/1"
@@ -124,7 +124,7 @@ def test_worker_persists_series_report_and_immutability(
 
 
 def test_video_validation_and_empty_detection(auth, db, video, monkeypatch):
-    monkeypatch.setattr(jobs, "SessionLocal", db)
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
     a, media = setup_video(auth, video)
     bad = auth.post(
         f"/assessments/{a['id']}/videos",
@@ -154,7 +154,7 @@ def test_video_validation_and_empty_detection(auth, db, video, monkeypatch):
 def test_mov_container_upload_and_worker_pipeline(
     auth, db, mov_video, monkeypatch, landmarks
 ):
-    monkeypatch.setattr(jobs, "SessionLocal", db)
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
     p = patient(auth)
     assessment = auth.post(
         "/assessments",

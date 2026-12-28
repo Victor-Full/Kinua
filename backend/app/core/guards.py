@@ -15,7 +15,7 @@ def one_of(table: str, column: str, *values: str) -> CheckConstraint:
     return CheckConstraint(f"{column} IN ({allowed})", name=f"ck_{table}_{column}")
 
 
-def install(connection, name: str = "guards_v1.sql") -> None:
+def install(connection, name: str) -> None:
     if connection.dialect.name == "postgresql":
         # Direto no driver: o SQLAlchemy trataria os `%` das funções como parâmetros.
         with connection.connection.cursor() as cursor:
@@ -24,4 +24,5 @@ def install(connection, name: str = "guards_v1.sql") -> None:
 
 @event.listens_for(Base.metadata, "after_create")
 def _install_in_tests(_target, connection, **_):
-    install(connection)
+    for name in ("guards_v1.sql", "isolation_v1.sql", "app_role.sql"):
+        install(connection, name)

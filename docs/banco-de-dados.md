@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12230260003`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12230260004`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
@@ -103,6 +103,22 @@ Vale mesmo se o código errar. As regras ficam em `backend/app/sql/` e nos `CHEC
 O pedido recebe 409. Migração que precise mexer nessas tabelas desliga e religa a regra no mesmo arquivo.
 `guards_v1.sql` não é editado depois de publicado: mudança entra em arquivo novo, com migração.
 
+## Separação entre clínicas dentro do banco
+
+Mesmo se uma consulta esquecer o filtro por clínica, o PostgreSQL só devolve o que é da clínica em uso.
+
+- O sistema em uso trabalha com o papel `kinua_app`, que não é o dono das tabelas. Ele não muda a estrutura,
+  não apaga paciente, não altera laudo nem auditoria e só lê o catálogo de protocolos. As permissões ficam em
+  `app/sql/app_role.sql` e são refeitas no fim de todo `alembic upgrade`.
+- As regras por clínica (row level security) ficam em `app/sql/isolation_v1.sql` e valem nas 15 tabelas com dado de paciente.
+- A cada transação, `app/core/isolation.py` informa a clínica. Se ninguém informar, o banco devolve zero linhas.
+- A administração da plataforma não vê pacientes, e o processador de vídeos vê só a fila.
+- Migração, primeira conta, demonstração e backup usam o dono das tabelas.
+- Contas, vínculos, sessões e clínicas ficam fora das regras, porque são lidos antes de saber a clínica.
+
+Tabela nova com dado de paciente precisa entrar nas regras. Um teste falha enquanto isso não acontecer.
+Os testes no PostgreSQL rodam com o papel `kinua_app`, como em produção.
+
 ## Como mudar o banco
 
 1. Mude `backend/app/models.py`.
@@ -111,7 +127,7 @@ O pedido recebe 409. Migração que precise mexer nessas tabelas desliga e relig
 4. Atualize este documento e o `estado-atual.md` no mesmo PR.
 5. Com dados de clientes: backup restaurado com sucesso antes. Não usar `downgrade` como correção.
 
-Extensões usadas: `unaccent` e `pg_trgm` (vêm com o PostgreSQL). A função `sem_acento` serve o índice da busca por nome;
+Extensão usada: `unaccent` (vem com o PostgreSQL), pela função `sem_acento` da busca por nome;
 no SQLite dos testes ela é escrita em Python (`core/search.py`).
 
 Índice novo entra com medida antes e depois (`EXPLAIN (ANALYZE, BUFFERS)`) e só se não repetir o começo de outro.

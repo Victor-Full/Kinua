@@ -55,4 +55,4 @@ Detalhes em [`roadmap.md`](roadmap.md).
 
 ## Banco
 
-Versão da estrutura (Alembic): **`b12230260003`**. Ver [`banco-de-dados.md`](banco-de-dados.md).
+Versão da estrutura (Alembic): **`b12230260004`**. Ver [`banco-de-dados.md`](banco-de-dados.md).

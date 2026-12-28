@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from .accounts import new_account
 from .clinical.engine import RULESET
-from .core.database import SessionLocal
+from .core.database import owner_sessions
 from .core.security import hasher
 from .models import Clinic, ClinicalRule, User
 from .repositories import record
@@ -38,7 +38,7 @@ def main():
     if len(password) < 12:
         raise SystemExit("Use no mínimo 12 caracteres.")
 
-    with SessionLocal() as db:
+    with owner_sessions()() as db:
         if db.scalar(select(User).where(User.email == args.email.lower())):
             print("Usuário já existe. Nenhuma senha foi alterada.")
 

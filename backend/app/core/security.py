@@ -13,6 +13,7 @@ from ..accounts import Actor
 from ..models import Clinic, ClinicMember, Session, User
 from .access import enforce_access
 from .database import get_db
+from .isolation import use_clinic, use_platform
 
 hasher = PasswordHasher()
 
@@ -80,6 +81,8 @@ def signed_in(
             raise HTTPException(401, "Sessão da demonstração encerrada.")
     if current.member:
         enforce_access(current.member, current.clinic)
+        platform = current.member.role == "platform_admin"
+        (use_platform if platform else use_clinic)(db, current.clinic.id)
     return current
 
 

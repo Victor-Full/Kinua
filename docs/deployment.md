@@ -40,6 +40,22 @@ CATALOGO=                    # vazio nas clínicas
 HSTS_MAX_AGE=                # vazio até o certificado ser confiável em todos os aparelhos; depois, 31536000
 ```
 
+### Duas contas no banco
+
+Em produção, o sistema não deve conhecer a senha do dono das tabelas. Depois da primeira migração, crie um login só para ele:
+
+```sql
+CREATE ROLE kinua_sistema LOGIN PASSWORD '...';
+GRANT kinua_app TO kinua_sistema;
+```
+
+- `DATABASE_URL`: o login novo. É a única que o backend e o processador recebem no dia a dia.
+- `OWNER_DATABASE_URL`: o dono das tabelas. Só para `alembic`, `app.seed` e `app.demo_seed`, passado no
+  próprio comando (`docker compose exec -e OWNER_DATABASE_URL=... backend ...`). Não deixe no `.env` do servidor.
+
+O dono precisa poder criar papéis (`CREATEROLE`). No computador de desenvolvimento uma conta só basta: o
+sistema troca para o papel `kinua_app` ao conectar.
+
 A lista completa está em `.env.example`. Com HSTS ligado, o navegador recusa certificado inválido sem
 opção de continuar: ligar antes da hora tranca a clínica para fora. Segredos nunca vão para o repositório.
 
@@ -94,7 +110,7 @@ Para corrigir um problema, publique uma nova versão. Não use `downgrade` do ba
 | Endereço | O que diz |
 |---|---|
 | `/health/live` | A API está no ar |
-| `/health/ready` e `/health` | A API alcança o banco |
+| `/health/ready` e `/health` | A API alcança o banco. Falha até a primeira migração |
 | `/version` | Versão publicada |
 
 São endereços internos da API. O processador de vídeos ainda não tem verificação própria: veja os registros do serviço `worker`.

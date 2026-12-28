@@ -32,6 +32,7 @@ from .core.access import access_state
 from .core.body_limit import BodyLimitMiddleware
 from .core.config import settings
 from .core.database import get_db
+from .core.isolation import use_clinic
 from .core.login_limit import (
     LOGIN_ATTEMPTS,
     count_login_attempt,
@@ -201,6 +202,7 @@ def login(
         )
     )
     if member:
+        use_clinic(db, member.clinic_id)
         record(db, member.clinic_id, user.id, "auth.login", user.id)
     db.commit()
     response.set_cookie(
@@ -268,6 +270,7 @@ def choose_clinic(
     if not found:
         raise HTTPException(404, "Clínica não encontrada.")
     current.session.member_id = found.id
+    use_clinic(db, found.clinic_id)
     record(db, found.clinic_id, current.user.id, "auth.login", current.user.id)
     db.commit()
     return {"ok": True}
@@ -291,6 +294,7 @@ def answer_invite(
     if not member:
         raise HTTPException(404, "Convite não encontrado.")
     action = "clinic.invite_accepted" if body.accept else "clinic.invite_refused"
+    use_clinic(db, member.clinic_id)
     record(db, member.clinic_id, current.user.id, action, member.id)
     if body.accept:
         member.invite_pending = False
