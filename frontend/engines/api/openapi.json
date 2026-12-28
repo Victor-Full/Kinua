@@ -1157,6 +1157,39 @@
         "title": "Dashboard",
         "type": "object"
       },
+      "Device": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "title": "Last Seen At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "device",
+          "created_at",
+          "last_seen_at",
+          "current"
+        ],
+        "title": "Device",
+        "type": "object"
+      },
       "EmailAddress": {
         "additionalProperties": false,
         "properties": {
@@ -1171,6 +1204,24 @@
           "email"
         ],
         "title": "EmailAddress",
+        "type": "object"
+      },
+      "Ending": {
+        "properties": {
+          "renewable": {
+            "title": "Renewable",
+            "type": "boolean"
+          },
+          "seconds_left": {
+            "title": "Seconds Left",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seconds_left",
+          "renewable"
+        ],
+        "title": "Ending",
         "type": "object"
       },
       "Extension": {
@@ -1618,6 +1669,16 @@
             "title": "Email",
             "type": "string"
           },
+          "ending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ending"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -1650,7 +1711,8 @@
           "clinic_id",
           "clinic_name",
           "is_demo",
-          "clinics"
+          "clinics",
+          "ending"
         ],
         "title": "Me",
         "type": "object"
@@ -4939,6 +5001,104 @@
           }
         },
         "summary": "Check Reset"
+      }
+    },
+    "/auth/session/keep": {
+      "post": {
+        "description": "A pessoa mexeu na tela. As leituras automáticas não contam como uso.",
+        "operationId": "keep_session_auth_session_keep_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Keep Session"
+      }
+    },
+    "/auth/sessions": {
+      "get": {
+        "operationId": "devices_auth_sessions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Device"
+                  },
+                  "title": "Response Devices Auth Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Devices"
+      }
+    },
+    "/auth/sessions/close-others": {
+      "post": {
+        "operationId": "close_other_devices_auth_sessions_close_others_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Close Other Devices"
+      }
+    },
+    "/auth/sessions/{identifier}/close": {
+      "post": {
+        "operationId": "close_device_auth_sessions__identifier__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "schema": {
+              "title": "Identifier",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close Device"
       }
     },
     "/auth/two-factor": {

@@ -32,7 +32,9 @@ class Settings(BaseSettings):
     storage_dir: str = "./data/media"
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     secure_cookies: bool = False
-    session_hours: int = Field(default=8, ge=1, le=24)
+    # Encerra depois deste tempo sem uso e, com uso ou não, no total de horas.
+    session_idle_minutes: int = Field(default=120, ge=10, le=720)
+    session_hours: int = Field(default=12, ge=1, le=24)
     max_upload_bytes: int = 20 * 1024 * 1024
     max_video_bytes: int = 100 * 1024 * 1024
     max_video_seconds: int = 60

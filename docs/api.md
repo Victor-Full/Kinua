@@ -2,7 +2,7 @@
 
 Documentação interativa local: `http://127.0.0.1:8000/docs`. OpenAPI: `/openapi.json`. As duas só existem fora da produção, onde a API é consumida pelo frontend via `/api/*` e não precisa de domínio público.
 
-Recursos clínicos exigem cookie `biometria_session`. Mutações exigem `X-Requested-With: Biometria` e Origin permitido quando presente.
+Recursos clínicos exigem o cookie da sessão (`__Host-kinua` com HTTPS, `biometria_session` sem). Mutações exigem `X-Requested-With: Biometria` e Origin permitido quando presente.
 
 ## Rotas
 
@@ -14,7 +14,7 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 | Método | Rota | Função |
 |---|---|---|
 | POST | `/auth/login` | confere a senha. Sem a segunda etapa, as outras rotas respondem 403 com `two_factor_code` ou `two_factor_setup` |
-| GET | `/auth/me` | pessoa, clínica em uso, clínicas que pode abrir e convites |
+| GET | `/auth/me` | pessoa, clínica em uso, clínicas que pode abrir, convites e, nos últimos 5 minutos, o aviso de fim da sessão |
 | POST | `/auth/clinic` | escolhe a clínica em uso |
 | POST | `/auth/invite` | aceita ou recusa o convite de uma clínica |
 | POST | `/auth/logout` | encerra a sessão |
@@ -24,6 +24,10 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 | POST | `/auth/password/reset/check` | de quem é o link de senha nova, sem gastar o link |
 | POST | `/auth/password/reset` | cria a senha nova e encerra todas as sessões. O link vale 30 minutos, uma vez |
 | POST | `/auth/password` | troca a senha, com a atual, e encerra as outras sessões |
+| POST | `/auth/session/keep` | a pessoa está usando: reinicia a contagem sem uso |
+| GET | `/auth/sessions` | aparelhos conectados da própria pessoa |
+| POST | `/auth/sessions/{id}/close` | desconecta um aparelho |
+| POST | `/auth/sessions/close-others` | desconecta todos, menos o que está em uso |
 | GET | `/auth/two-factor` | se a verificação está ligada e quantos códigos de reserva restam |
 | POST | `/auth/two-factor` | segunda etapa do login: código do aplicativo ou de reserva |
 | POST | `/auth/two-factor/setup` | segredo e QR code para um celular. Quem já usa envia o código atual |

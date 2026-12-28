@@ -1,17 +1,53 @@
-"""Abre a sessão e entrega o cookie. O banco só conhece o hash do código."""
+"""Abre a sessão, entrega o cookie e avisa quando ela vai acabar. O banco só conhece o hash do código."""
 
 import secrets
 from datetime import timedelta
 
 from fastapi import Response
+from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
 from .. import models as m
 from .config import settings
-from .security import COOKIE, SignedIn, digest, second_step
+from .security import SignedIn, cookie_name, digest, second_step, session_end, utc
 
 # Tempo para digitar o código ou ligar a verificação depois da senha.
 HALF_OPEN = timedelta(minutes=15)
+
+
+# Tempo para a pessoa ver o aviso e continuar.
+WARNING = timedelta(minutes=5)
+
+
+def cookie_rules() -> dict:
+    return {
+        "httponly": True,
+        "secure": settings().secure_cookies,
+        "samesite": "strict",
+        "path": "/",
+    }
+
+
+def still_open():
+    """Filtro das sessões que ainda valem. A mesma conta de `session_end`."""
+    idle = timedelta(minutes=settings().session_idle_minutes)
+    return and_(m.Session.expires_at > m.now(), m.Session.last_seen_at > m.now() - idle)
+
+
+def close_session(response: Response) -> None:
+    response.delete_cookie(cookie_name(), **cookie_rules())
+
+
+def ending_soon(session: m.Session) -> dict | None:
+    """O aviso antes de encerrar. Vazio enquanto falta mais de cinco minutos."""
+    left = session_end(session) - m.now()
+    if left > WARNING:
+        return None
+    return {
+        "seconds_left": max(0, int(left.total_seconds())),
+        # O limite total não se renova: a pessoa entra de novo.
+        "renewable": utc(session.expires_at) - m.now() > WARNING,
+    }
 
 
 def open_session(
@@ -19,6 +55,7 @@ def open_session(
     response: Response,
     user_id: str,
     member_id: str | None,
+    device: str,
     *,
     verified: bool = False,
 ) -> SignedIn:
@@ -28,6 +65,7 @@ def open_session(
         token_hash=digest(token),
         user_id=user_id,
         member_id=member_id,
+        device=device,
         verified=verified,
     )
     current = SignedIn(
@@ -42,12 +80,9 @@ def open_session(
     session.expires_at = m.now() + lasts
     db.add(session)
     response.set_cookie(
-        COOKIE,
+        cookie_name(),
         token,
-        httponly=True,
-        secure=settings().secure_cookies,
-        samesite="strict",
         max_age=int(lasts.total_seconds()),
-        path="/",
+        **cookie_rules(),
     )
     return current

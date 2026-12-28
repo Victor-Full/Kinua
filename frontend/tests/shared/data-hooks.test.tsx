@@ -20,6 +20,7 @@ const user = {
   clinic_id: "c1",
   clinic_name: "Clínica",
   clinics: [],
+  ending: null,
 };
 let client: ReturnType<typeof createQueryClient>;
 const wrapper = ({ children }: { children: React.ReactNode }) => (

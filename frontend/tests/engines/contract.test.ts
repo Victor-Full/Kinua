@@ -316,6 +316,20 @@ describe("operações", () => {
       "POST",
       "/auth/password",
     ],
+    ["keepSession", () => kinua.keepSession(), "POST", "/auth/session/keep"],
+    ["devices", () => kinua.devices(), "GET", "/auth/sessions"],
+    [
+      "closeDevice",
+      () => kinua.closeDevice("1"),
+      "POST",
+      "/auth/sessions/1/close",
+    ],
+    [
+      "closeOtherDevices",
+      () => kinua.closeOtherDevices(),
+      "POST",
+      "/auth/sessions/close-others",
+    ],
     ["twoFactor", () => kinua.twoFactor(), "GET", "/auth/two-factor"],
     ["verifyCode", () => kinua.verifyCode("1"), "POST", "/auth/two-factor"],
     [

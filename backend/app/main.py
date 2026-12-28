@@ -29,6 +29,7 @@ from .accounts import Actor, audit_person, clinic_choices, memberships
 from .api_account import router as account_router
 from .api_admin import router as admin_router
 from .api_protocols import router as protocol_router
+from .api_sessions import router as sessions_router
 from .api_two_factor import router as two_factor_router
 from .api_video import router as video_router
 from .clinical.engine import RULESET
@@ -41,10 +42,10 @@ from .core.attempts import (
 from .core.body_limit import BodyLimitMiddleware
 from .core.config import settings
 from .core.database import get_db
+from .core.devices import device_name
 from .core.isolation import use_clinic
 from .core.search import contains
 from .core.security import (
-    COOKIE,
     SignedIn,
     admin,
     current_user,
@@ -54,7 +55,7 @@ from .core.security import (
     signed_in,
     verify_password,
 )
-from .core.sessions import open_session
+from .core.sessions import close_session, ending_soon, open_session
 from .report_brand import report_filename
 from .reports import make_pdf
 from .repositories import (
@@ -84,6 +85,7 @@ app = FastAPI(
 )
 app.include_router(account_router)
 app.include_router(two_factor_router)
+app.include_router(sessions_router)
 app.include_router(admin_router)
 app.include_router(video_router)
 app.include_router(protocol_router)
@@ -213,7 +215,10 @@ def version():
 
 @app.post("/auth/login", response_model=r.LoggedIn)
 def login(
-    body: s.Login, response: Response, db: DBSession = Depends(get_db, scope="function")
+    body: s.Login,
+    request: Request,
+    response: Response,
+    db: DBSession = Depends(get_db, scope="function"),
 ):
     email = body.email.lower()
     key = digest(email)
@@ -230,7 +235,8 @@ def login(
         raise HTTPException(401, "E-mail ou senha inválidos.")
     forget_attempts(db, key)
     member = opening_membership(db, user.id)
-    entered = open_session(db, response, user.id, member.id if member else None)
+    device = device_name(request.headers.get("user-agent", ""))
+    entered = open_session(db, response, user.id, member.id if member else None, device)
     if not second_step(entered):
         user.last_login_at = m.now()
         if member:
@@ -272,6 +278,7 @@ def me(
         "clinic_name": clinic.name if clinic else None,
         "is_demo": bool(clinic and clinic.is_demo),
         "clinics": clinic_choices(db, user.id),
+        "ending": ending_soon(current.session),
     }
 
 
@@ -337,7 +344,7 @@ def logout(
     if current.member:
         audit_person(db, current.user.id, "auth.logout", current.member)
     db.commit()
-    response.delete_cookie(COOKIE, path="/")
+    close_session(response)
     return {"ok": True}
 
 

@@ -4,7 +4,7 @@
 
 - Argon2 para senhas; sem senha padrão no código.
 - Verificação em duas etapas obrigatória. O segredo fica cifrado (AES-GCM) com uma chave que não está no banco.
-- Sessões opacas, hash SHA-256 no banco, cookies HttpOnly/Secure/SameSite Strict em produção.
+- Sessões opacas, hash SHA-256 no banco, cookies HttpOnly/Secure/SameSite Strict em produção. Encerram com 2 horas sem uso ou 12 no total, e a pessoa desconecta outros aparelhos.
 - CORS/origens explícitas e proteção adicional em mutações por `X-Requested-With`.
 - Rate limit de login por conta/janela.
 - Isolamento por `clinic_id` em recursos clínicos, no código e de novo dentro do banco (row level security).

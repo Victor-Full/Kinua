@@ -9,7 +9,7 @@ from datetime import timedelta
 
 import cv2
 from fastapi import HTTPException
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, not_, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
@@ -18,6 +18,7 @@ from .biomechanics.motion import MotionEngine, summarize
 from .clinical.engine import AttentionEngine, ClinicalRulesEngine
 from .core.database import SessionLocal
 from .core.isolation import use_clinic, use_worker
+from .core.sessions import still_open
 from .emails import KEEP_FAILED, send_forever
 from .pose_points import pack
 from .repositories import record as record_audit
@@ -320,8 +321,8 @@ def claim():
 def clean_up():
     """Apaga sessões e links vencidos, senhas erradas antigas e e-mails parados."""
     with SessionLocal() as db:
-        for expiring in (m.Session, m.AccountLink):
-            db.execute(delete(expiring).where(expiring.expires_at < m.now()))
+        db.execute(delete(m.Session).where(not_(still_open())))
+        db.execute(delete(m.AccountLink).where(m.AccountLink.expires_at < m.now()))
         db.execute(
             delete(m.LoginAttempt).where(
                 m.LoginAttempt.window_start < m.now() - timedelta(days=1)

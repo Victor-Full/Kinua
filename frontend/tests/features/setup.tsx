@@ -56,6 +56,7 @@ export const user: User = {
   clinics: [
     { id: "c1", name: "Clínica Fictícia", role: "admin", invite: false },
   ],
+  ending: null,
 };
 
 export const patient: Patient = {

@@ -30,6 +30,8 @@ export const userSchema = z.object({
   clinic_name: maybeText,
   is_demo: z.optional(flag),
   clinics: z.array(clinicChoiceSchema),
+  // Só nos últimos minutos da sessão.
+  ending: z.nullable(z.object({ seconds_left: number, renewable: flag })),
 });
 
 export const patientSchema = z.object({
@@ -380,6 +382,14 @@ export const twoFactorSetupSchema = z.object({
   secret: text,
   uri: text,
   qr: z.object({ size: z.number(), path: text }),
+});
+/** Aparelho com a conta aberta. */
+export const deviceSchema = z.object({
+  id: text,
+  device: text,
+  created_at: text,
+  last_seen_at: text,
+  current: flag,
 });
 export const recoveryCodesSchema = z.object({ recovery_codes: z.array(text) });
 

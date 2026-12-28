@@ -515,6 +515,77 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/auth/session/keep": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Keep Session
+     * @description A pessoa mexeu na tela. As leituras automáticas não contam como uso.
+     */
+    post: operations["keep_session_auth_session_keep_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Devices */
+    get: operations["devices_auth_sessions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/sessions/close-others": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Close Other Devices */
+    post: operations["close_other_devices_auth_sessions_close_others_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/sessions/{identifier}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Close Device */
+    post: operations["close_device_auth_sessions__identifier__close_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/auth/two-factor": {
     parameters: {
       query?: never;
@@ -1510,10 +1581,30 @@ export interface components {
       /** Recent */
       recent: components["schemas"]["RecentAssessment"][];
     };
+    /** Device */
+    Device: {
+      /** Created At */
+      created_at: string;
+      /** Current */
+      current: boolean;
+      /** Device */
+      device: string;
+      /** Id */
+      id: string;
+      /** Last Seen At */
+      last_seen_at: string;
+    };
     /** EmailAddress */
     EmailAddress: {
       /** Email */
       email: string;
+    };
+    /** Ending */
+    Ending: {
+      /** Renewable */
+      renewable: boolean;
+      /** Seconds Left */
+      seconds_left: number;
     };
     /** Extension */
     Extension: {
@@ -1678,6 +1769,7 @@ export interface components {
       clinics: components["schemas"]["ClinicChoice-Output"][];
       /** Email */
       email: string;
+      ending: components["schemas"]["Ending"] | null;
       /** Id */
       id: string;
       /** Is Demo */
@@ -3466,6 +3558,97 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResetOwner"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  keep_session_auth_session_keep_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Ok"];
+        };
+      };
+    };
+  };
+  devices_auth_sessions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Device"][];
+        };
+      };
+    };
+  };
+  close_other_devices_auth_sessions_close_others_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Ok"];
+        };
+      };
+    };
+  };
+  close_device_auth_sessions__identifier__close_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        identifier: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Ok"];
         };
       };
       /** @description Validation Error */

@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
@@ -10,17 +10,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DBSession
 
 from ..accounts import Actor
-from ..models import Clinic, ClinicMember, Session, User
+from ..models import Clinic, ClinicMember, Session, User, now
 from .access import enforce_access
 from .config import settings
 from .database import get_db
 from .isolation import use_clinic, use_platform
 
-COOKIE = "biometria_session"
-
 hasher = PasswordHasher()
 
 DUMMY_HASH = hasher.hash(secrets.token_urlsafe(32))
+
+
+def cookie_name() -> str:
+    """Com HTTPS, o prefixo faz o navegador recusar cookie plantado por outro site."""
+    return "__Host-kinua" if settings().secure_cookies else "biometria_session"
 
 
 def digest(value: str) -> str:
@@ -52,6 +55,12 @@ class SignedIn:
     clinic: Clinic | None
 
 
+def session_end(session: Session) -> datetime:
+    """O que vier primeiro: tempo sem uso ou limite total."""
+    idle = timedelta(minutes=settings().session_idle_minutes)
+    return min(utc(session.last_seen_at) + idle, utc(session.expires_at))
+
+
 def _load(db: DBSession, token: str) -> SignedIn | None:
     found = db.execute(
         select(Session, User, ClinicMember, Clinic)
@@ -71,9 +80,9 @@ def password_accepted(
     request: Request, db: DBSession = Depends(get_db, scope="function")
 ) -> SignedIn:
     """Só a senha conferida. Serve apenas às rotas da segunda etapa."""
-    token = request.cookies.get(COOKIE, "")
+    token = request.cookies.get(cookie_name(), "")
     current = _load(db, token) if token else None
-    if not current or utc(current.session.expires_at) <= datetime.now(timezone.utc):
+    if not current or session_end(current.session) <= now():
         raise HTTPException(401, "Sessão expirada. Entre novamente.")
     if current.clinic and current.clinic.is_demo:
         # Coordinate all demo requests with reset; recheck session after the lock.

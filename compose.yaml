@@ -34,6 +34,8 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       SECURE_COOKIES: ${SECURE_COOKIES:-false}
       SECRETS_KEY: ${SECRETS_KEY:-}
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-120}
+      SESSION_HOURS: ${SESSION_HOURS:-12}
       REQUIRE_TWO_FACTOR: ${REQUIRE_TWO_FACTOR:-true}
     volumes:
       - media:/app/data
@@ -60,6 +62,8 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       SECURE_COOKIES: ${SECURE_COOKIES:-false}
       SECRETS_KEY: ${SECRETS_KEY:-}
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-120}
+      SESSION_HOURS: ${SESSION_HOURS:-12}
       REQUIRE_TWO_FACTOR: ${REQUIRE_TWO_FACTOR:-true}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-biometria}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-biometria}
       STORAGE_DIR: /app/data/media
