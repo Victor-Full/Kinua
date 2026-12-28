@@ -194,7 +194,8 @@ docker compose --profile vigia run --rm vigia python -m app.watch --test     # c
 | E-mails sem sair | Mensagem parada há mais de 1 hora |
 | Muitos erros | 10 em 10 minutos |
 | Disco enchendo | 80% em uso |
-| Backup atrasado | 26 horas sem cópia, se o backup estiver ligado |
+| Backup atrasado | 2 horas além do intervalo sem cópia, se o backup estiver ligado |
+| Restauração de teste falhando | 35 dias sem uma que desse certo |
 
 - Um aviso quando começa, um lembrete por dia e um quando resolve. Cada um diz por onde começar, sem dado de paciente.
 - Os avisos não passam pela fila de e-mails: ela depende do banco e do processador, que podem ser o problema.

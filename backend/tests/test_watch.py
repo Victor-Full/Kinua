@@ -26,7 +26,7 @@ def configured(db, monkeypatch, tmp_path):
         alert_emails="a@kinua.test, b@kinua.test",
         alert_ping_url="https://sinal.test/x",
         watch_url="http://site.test/api/health/ready",
-        watch_backup_file=str(tmp_path / "last-success"),
+        watch_backup_dir=str(tmp_path),
     )
     monkeypatch.setattr(w, "config", lambda: config)
     monkeypatch.setattr(w.settings(), "smtp_host", "correio")
@@ -271,8 +271,21 @@ def test_backup(configured, tmp_path):
     assert w.backup() is None
     last.write_text(f"{int(m.now().timestamp()) - 30 * 3600}\n")
     assert w.backup() == "Última cópia há 30 h."
-    configured.watch_backup_file = ""
+    configured.backup_every_hours = 48
     assert w.backup() is None
+    configured.watch_backup_dir = ""
+    assert w.backup() is None and w.drill() is None
+
+
+def test_restore_drill(tmp_path):
+    assert w.drill() is None  # Ainda sem cópia: quem avisa é o de backup.
+    now = int(m.now().timestamp())
+    (tmp_path / "last-success").write_text(str(now))
+    assert "Nenhuma restauração" in w.drill()
+    (tmp_path / "last-drill").write_text(str(now))
+    assert w.drill() is None
+    (tmp_path / "last-drill").write_text(str(now - 40 * 86400))
+    assert w.drill().endswith("há 40 dias.")
 
 
 def test_trial_message(configured, monkeypatch, sent, capsys):
