@@ -66,6 +66,16 @@ Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às cl�
 - [x] 6.6 Respostas declaradas em `backend/app/responses.py`: campo fora da lista não sai do servidor. `tests/engines/openapi.test.ts` compara com os esquemas da tela.
 - [ ] 6.7 Chave de acesso (passkey).
 
+A 6.7 fica para depois da clínica piloto (escolha do José em 28/12).
+
+**Fase 7: operação (plano aprovado pelo José em 28/12)**
+
+- [x] 7.1 Registros em JSON, sem dado de ninguém, com o código que a pessoa vê na tela (`app/core/log.py` e `app/core/failures.py`).
+- [ ] 7.2 Saúde do processador.
+- [ ] 7.3 Vigia e avisos.
+- [ ] 7.4 Backup fora do servidor.
+- [ ] 7.5 Atualizar com um comando.
+
 **Em paralelo:** o UI/UX trabalha no visual e no manual guiado, com o [`GUIA-VISUAL.md`](GUIA-VISUAL.md).
 
 **Fase 4 — fechamento (pedido do José em 21/12: daltonismo, usabilidade, testes novos e varredura antes do backend)**

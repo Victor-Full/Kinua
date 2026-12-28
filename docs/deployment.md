@@ -147,6 +147,28 @@ Para corrigir um problema, publique uma nova versão. Não use `downgrade` do ba
 
 São endereços internos da API. O processador de vídeos ainda não tem verificação própria: veja os registros do serviço `worker`.
 
+## Registros
+
+`docker compose logs backend worker` mostra uma linha em JSON por acontecimento. Depois da partida, só há linha quando algo sai do normal.
+
+| Campo | O que diz |
+|---|---|
+| `time`, `level` | Quando (UTC) e a gravidade: `ERROR` pede atenção, `WARNING` é passageiro ou esperado |
+| `event` | O que houve: `request_failed`, `video_failed`, `email_not_sent`, `database_unavailable`... |
+| `code` | O código que a pessoa viu na tela, como `K7F3-92QA` |
+| `error`, `at` | Tipo do erro e os lugares do código por onde passou |
+| `route`, `job`, `email` | Qual rota, vídeo ou mensagem, sem dizer de quem |
+
+```sh
+docker compose logs backend worker | grep K7F3-92QA      # a pessoa informou um código
+docker compose logs --since 24h backend worker | grep '"level": "ERROR"'
+```
+
+- **Nome, e-mail, medida, texto digitado e a mensagem original do erro nunca são gravados**: ela costuma trazer o valor que falhou.
+  Código novo usa `event` e `failure`, de `app/core/log.py`, e nunca `print`.
+- Cada serviço guarda até 50 MB, compactados. O mais antigo sai sozinho.
+- Erro que acontece só no navegador ainda não chega aqui.
+
 ## Falta
 
 Escolha do servidor, monitoramento com alertas e [backup em outro local](backup-recovery.md).

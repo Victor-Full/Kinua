@@ -62,7 +62,7 @@ def test_answered_invite_is_not_announced(auth, db, outbox):
 @pytest.mark.parametrize(
     "error", [smtplib.SMTPServerDisconnected("caiu"), TimeoutError(), ValueError()]
 )
-def test_failure_waits_and_tries_again(auth, db, monkeypatch, capsys, error):
+def test_failure_waits_and_tries_again(auth, db, monkeypatch, logged, error):
     def broken(_message):
         raise error
 
@@ -72,7 +72,9 @@ def test_failure_waits_and_tries_again(auth, db, monkeypatch, capsys, error):
     (email,) = waiting(db)
     assert email.attempts == 1 and email.next_attempt_at
     # O registro do servidor não mostra de quem é a mensagem.
-    assert "user2" not in capsys.readouterr().out
+    (line,) = logged()
+    assert line["event"] == "email_not_sent" and line["error"] == type(error).__name__
+    assert "user2" not in str(line)
 
     sent = []
     monkeypatch.setattr(emails, "deliver", sent.append)
@@ -145,10 +147,10 @@ def test_connection_is_encrypted_before_the_password(
     assert Server.calls == expected
 
 
-def test_without_a_server_nothing_is_sent(monkeypatch, capsys):
+def test_without_a_server_nothing_is_sent(monkeypatch, logged):
     monkeypatch.setattr(settings(), "smtp_host", None)
     emails.send_forever()
-    assert "SMTP_HOST vazio" in capsys.readouterr().out
+    assert [line["event"] for line in logged()] == ["email_disabled"]
 
 
 SECRETS_KEY = base64.b64encode(bytes(range(32))).decode()

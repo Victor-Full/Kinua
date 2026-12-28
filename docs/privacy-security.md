@@ -41,17 +41,20 @@ MOV/QuickTime foi validado em pipeline de engenharia. Isso **não** garante comp
 
 Fotos/webcam usam MediaPipe no browser. A imagem só é enviada ao backend KINUA quando o usuário salva/análise a captura; não é enviada ao Google para inferência. O backend valida landmarks estruturalmente, mas um cliente modificado ainda pode tentar fornecer landmarks não correspondentes à imagem. Avaliar verificação server-side adicional antes de elevar confiança/proveniência.
 
+## Registros do servidor
+
+Guardam o tipo do erro, o lugar do código, a rota e um código para o suporte. Nunca o endereço completo, o nome, o e-mail, a medida
+ou a mensagem original do erro, que costuma trazer o valor. Valem também para as bibliotecas (`app/core/log.py`).
+
 ## Pendências
 
-1. segundo fator (MFA);
-2. sessão renovada com o uso;
-3. conta do sistema separada da conta dona do banco no servidor das clínicas (ver `deployment.md`);
-4. escolher onde guardar a cópia de segurança de banco e arquivos, que já está pronta;
-5. registros de erro, monitoramento e alertas;
-6. repositório privado na homologação (público de propósito durante o desenvolvimento, só com dados fictícios);
-7. teste de invasão externo;
-8. resposta a incidentes e troca periódica de segredos;
-9. governança da LGPD.
+1. conta do sistema separada da conta dona do banco no servidor das clínicas (ver `deployment.md`);
+2. escolher onde guardar a cópia de segurança de banco e arquivos, que já está pronta;
+3. monitoramento e alertas;
+4. repositório privado na homologação (público de propósito durante o desenvolvimento, só com dados fictícios);
+5. teste de invasão externo;
+6. resposta a incidentes e troca periódica de segredos;
+7. governança da LGPD.
 
 Profissionais da mesma clínica veem os mesmos pacientes. É o comportamento atual, não uma falha.
 

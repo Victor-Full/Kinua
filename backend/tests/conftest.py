@@ -20,6 +20,7 @@ from app import models as m  # noqa: E402
 from app.accounts import new_account  # noqa: E402
 from app.core.database import Base, get_db  # noqa: E402
 from app.core.isolation import APP_ROLE  # noqa: E402
+from app.core.log import SafeJson  # noqa: E402
 from app.core.security import hasher  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -187,3 +188,9 @@ def mov_video(tmp_path):
         writer.write(np.full((480, 640, 3), 180, dtype=np.uint8))
     writer.release()
     return path
+
+
+@pytest.fixture
+def logged(caplog):
+    """As linhas como saem no servidor, já em JSON."""
+    return lambda: [json.loads(SafeJson().format(r)) for r in caplog.records]

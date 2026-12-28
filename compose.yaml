@@ -1,3 +1,10 @@
+# Registros compactados e com tamanho máximo (50 MB por serviço): não enchem o disco.
+x-registros: &registros
+  driver: local
+  options:
+    max-size: 10m
+    max-file: '5'
+
 services:
   db:
     image: postgres:17
@@ -13,6 +20,7 @@ services:
       timeout: 5s
       retries: 15
     restart: unless-stopped
+    logging: *registros
   backend:
     build:
       context: .
@@ -48,6 +56,7 @@ services:
       timeout: 5s
       retries: 12
     restart: unless-stopped
+    logging: *registros
   worker:
     build:
       context: .
@@ -85,6 +94,7 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+    logging: *registros
   frontend:
     build:
       context: .
@@ -98,6 +108,7 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+    logging: *registros
     read_only: true
     # Cache do Next: fica só na memória.
     tmpfs: [/tmp, '/app/.next/cache:uid=1000,gid=1000']
@@ -115,6 +126,7 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     restart: unless-stopped
+    logging: *registros
   # Cópia diária, criptografada, do banco e dos arquivos. Sobe com:
   # docker compose --profile backup up -d --build
   backup:
@@ -139,6 +151,7 @@ services:
         condition: service_healthy
     security_opt: ['no-new-privileges:true']
     restart: unless-stopped
+    logging: *registros
   # HTTPS e limite de pedidos. Sobe com: docker compose --profile entrada up -d
   # Certificados (fullchain.pem e privkey.pem) em ENTRADA_CERTS.
   entrada:
@@ -157,6 +170,7 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     restart: unless-stopped
+    logging: *registros
 volumes:
   database:
   media:

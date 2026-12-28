@@ -1,5 +1,4 @@
 import hashlib
-import logging
 import os
 from datetime import timedelta
 from typing import Literal
@@ -14,11 +13,9 @@ from fastapi import (
     Response,
     UploadFile,
 )
-from fastapi.exceptions import ResponseValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import func, literal, select
-from sqlalchemy.exc import DataError, IntegrityError, OperationalError
 from sqlalchemy.orm import Session as DBSession
 from starlette.background import BackgroundTask
 
@@ -43,7 +40,9 @@ from .core.body_limit import BodyLimitMiddleware
 from .core.config import settings
 from .core.database import get_db
 from .core.devices import device_name
+from .core.failures import install as install_failures
 from .core.isolation import use_clinic
+from .core.log import setup as setup_log
 from .core.search import contains
 from .core.security import (
     SignedIn,
@@ -70,7 +69,7 @@ from .services.comparison import compare
 from .services.serialization import analysis_series, assessment_result, row
 from .storage import get_storage, media_prefix, normalize_image
 
-logger = logging.getLogger("kinua.api")
+setup_log()
 
 
 def documentation(environment: str) -> dict:
@@ -83,6 +82,7 @@ def documentation(environment: str) -> dict:
 app = FastAPI(
     title="KINUA API", version="2.3.0", **documentation(settings().environment)
 )
+install_failures(app)
 app.include_router(account_router)
 app.include_router(two_factor_router)
 app.include_router(sessions_router)
@@ -151,40 +151,6 @@ async def protect(request: Request, call_next):
             "default-src 'none'; frame-ancestors 'none'"
         )
     return response
-
-
-@app.exception_handler(OperationalError)
-async def database_busy(request, exc):
-    return JSONResponse(
-        {"detail": "O registro está em uso ou o banco está ocupado. Tente novamente."},
-        status_code=503,
-        headers={"Retry-After": "5"},
-    )
-
-
-@app.exception_handler(ResponseValidationError)
-async def unexpected_answer(request, exc):
-    # Só os nomes dos campos: o erro completo traz dado de paciente para o log.
-    fields = sorted({".".join(map(str, e["loc"][1:])) for e in exc.errors()})[:10]
-    route = request.scope["route"].path
-    logger.error("Resposta fora do contrato em %s: %s", route, fields)
-    return JSONResponse(
-        {"detail": "Não foi possível montar a resposta. Tente novamente."},
-        status_code=500,
-    )
-
-
-@app.exception_handler(DataError)
-async def invalid_data(request, exc):
-    return JSONResponse({"detail": "Dado inválido na solicitação."}, status_code=422)
-
-
-@app.exception_handler(IntegrityError)
-async def conflict(request, exc):
-    return JSONResponse(
-        {"detail": "Conflito de gravação. Atualize a página e tente novamente."},
-        status_code=409,
-    )
 
 
 @app.get("/health/live", response_model=r.Health)
