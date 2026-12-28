@@ -15,6 +15,7 @@ from .core.access import access_state, utc
 from .core.database import get_db
 from .core.search import contains
 from .core.security import current_user, hasher, platform_admin
+from .emails import queue_email
 from .schemas import NoNullCharacter
 from .services.serialization import row
 
@@ -383,6 +384,7 @@ def invite(db, person, clinic, access):
     )
     db.add(member)
     db.flush()
+    queue_email(db, "clinic_invite", member)
     return member
 
 

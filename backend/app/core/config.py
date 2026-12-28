@@ -1,3 +1,4 @@
+from email.utils import parseaddr
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
@@ -32,6 +33,13 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 20 * 1024 * 1024
     max_video_bytes: int = 100 * 1024 * 1024
     max_video_seconds: int = 60
+    # Envio de e-mail. Sem `smtp_host`, as mensagens ficam na fila.
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_security: Literal["starttls", "tls", "none"] = "starttls"
+    mail_from: str = "KINUA <nao-responda@kinua.local>"
     pose_model_path: str = "./data/models/pose_landmarker_lite.task"
 
     @field_validator(
@@ -39,10 +47,13 @@ class Settings(BaseSettings):
         "s3_bucket",
         "s3_access_key_id",
         "s3_secret_access_key",
+        "smtp_host",
+        "smtp_user",
+        "smtp_password",
         mode="before",
     )
     @classmethod
-    def empty_s3_value(cls, value):
+    def empty_value(cls, value):
         return value or None
 
     @field_validator("database_url", "owner_database_url", mode="before")
@@ -80,7 +91,20 @@ class Settings(BaseSettings):
                 raise ValueError("Produção exige todas as origens com HTTPS.")
             if not self.database_url.startswith("postgresql"):
                 raise ValueError("Produção exige PostgreSQL.")
+            if self.smtp_host and self.smtp_security == "none":
+                raise ValueError("Produção exige e-mail com conexão criptografada.")
+        if not self.mail_domain:
+            raise ValueError("MAIL_FROM precisa de um endereço, como a@exemplo.com.")
         return self
+
+    @property
+    def mail_domain(self) -> str:
+        return parseaddr(self.mail_from)[1].partition("@")[2]
+
+    @property
+    def public_url(self) -> str:
+        """Endereço dos links nos e-mails. Nunca vem do pedido, que pode ser forjado."""
+        return self.origins[0].rstrip("/")
 
     @property
     def owner_url(self) -> str:

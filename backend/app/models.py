@@ -196,6 +196,24 @@ class LoginAttempt(Base):
     window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class Email(Base):
+    """Mensagem à espera de envio. Sai da tabela quando é entregue."""
+
+    __tablename__ = "emails"
+    __table_args__ = (one_of("emails", "kind", "clinic_invite"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    kind: Mapped[str] = mapped_column(String(30))
+    member_id: Mapped[str] = mapped_column(
+        ForeignKey("clinic_members.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    # Vazio: o sistema desistiu de enviar.
+    next_attempt_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=now, index=True
+    )
+
+
 class Patient(Base):
     __tablename__ = "patients"
     __table_args__ = (

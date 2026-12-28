@@ -3,6 +3,7 @@
 import argparse
 import subprocess
 import sys
+import threading
 import time
 from datetime import timedelta
 
@@ -17,6 +18,7 @@ from .biomechanics.motion import MotionEngine, summarize
 from .clinical.engine import AttentionEngine, ClinicalRulesEngine
 from .core.database import SessionLocal
 from .core.isolation import use_clinic, use_worker
+from .emails import KEEP_FAILED, send_forever
 from .pose_points import pack
 from .repositories import record as record_audit
 from .rom import ROMEngine
@@ -316,12 +318,18 @@ def claim():
 
 
 def clean_up():
-    """Apaga sessões vencidas e contagens antigas de senha errada."""
+    """Apaga sessões vencidas, senhas erradas antigas e e-mails que não saíram."""
     with SessionLocal() as db:
         db.execute(delete(m.Session).where(m.Session.expires_at < m.now()))
         db.execute(
             delete(m.LoginAttempt).where(
                 m.LoginAttempt.window_start < m.now() - timedelta(days=1)
+            )
+        )
+        db.execute(
+            delete(m.Email).where(
+                m.Email.next_attempt_at.is_(None),
+                m.Email.created_at < m.now() - KEEP_FAILED,
             )
         )
         db.commit()
@@ -360,6 +368,7 @@ def main():
                 args.token,
             )
         return
+    threading.Thread(target=send_forever, name="emails", daemon=True).start()
     cleaned_at = None
     while True:
         try:
