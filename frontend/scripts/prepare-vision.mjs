@@ -7,37 +7,28 @@ await cp("node_modules/@mediapipe/tasks-vision/wasm", "public/wasm", {
 });
 const url =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const model = "public/models/pose_landmarker_lite.task";
+// O manifesto é obrigatório: sem o hash esperado, nada é baixado nem gravado.
+const { sha256 } = JSON.parse(
+  await readFile("vision/model-manifest.json", "utf8"),
+);
+if (!/^[0-9a-f]{64}$/.test(sha256))
+  throw new Error("Manifesto sem o hash do modelo. Não executar.");
 let data;
+let downloaded = false;
 try {
-  data = await readFile("public/models/pose_landmarker_lite.task");
+  data = await readFile(model);
 } catch {
   const response = await fetch(url);
   if (!response.ok)
     throw new Error("Falha no download do modelo: " + response.status);
   data = Buffer.from(await response.arrayBuffer());
+  downloaded = true;
 }
 const hash = createHash("sha256").update(data).digest("hex");
-let manifest;
-try {
-  manifest = JSON.parse(await readFile("vision/model-manifest.json", "utf8"));
-} catch {}
-if (manifest?.sha256 && manifest.sha256 !== hash)
+if (hash !== sha256)
   throw new Error("Hash do modelo diferente do manifesto. Não executar.");
-await writeFile("public/models/pose_landmarker_lite.task", data);
-await writeFile(
-  "vision/model-manifest.json",
-  JSON.stringify(
-    {
-      provider: "MediaPipePoseProvider",
-      package: "0.10.32",
-      model: "pose_landmarker_lite/float16/1",
-      url,
-      sha256: hash,
-    },
-    null,
-    2,
-  ) + "\n",
-);
+if (downloaded) await writeFile(model, data);
 await build({
   entryPoints: ["vision/pose.worker.ts"],
   bundle: true,
