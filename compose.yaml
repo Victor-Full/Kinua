@@ -93,6 +93,13 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    # Fila de vídeos e de e-mails andando. Parou por 5 minutos: "unhealthy".
+    healthcheck:
+      test: [CMD, python, -m, app.core.pulse]
+      interval: 30s
+      timeout: 10s
+      start_period: 1m
+      retries: 1
     restart: unless-stopped
     logging: *registros
   frontend:

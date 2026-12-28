@@ -43,7 +43,7 @@ Não há clínica usando esta versão. Todos os dados usados no desenvolvimento 
 
 ## O que falta para a entrega
 
-1. Operação: saúde do processador, vigia com avisos e atualização em um comando. Os registros de erro estão prontos.
+1. Operação: vigia com avisos e atualização em um comando. Os registros de erro e a saúde do processador estão prontos.
 2. Escolher onde guardar o backup (a cópia de banco e arquivos já está pronta) e quem recebe o aviso de falha.
 3. Servidor escolhido, repositório privado e homologação.
 4. Roteiro em aparelhos reais, teste de invasão externo e clínica piloto.
@@ -53,4 +53,4 @@ Detalhes em [`roadmap.md`](roadmap.md).
 
 ## Banco
 
-Versão da estrutura (Alembic): **`b12280260005`**. Ver [`banco-de-dados.md`](banco-de-dados.md).
+Versão da estrutura (Alembic): **`b12280260006`**. Ver [`banco-de-dados.md`](banco-de-dados.md).

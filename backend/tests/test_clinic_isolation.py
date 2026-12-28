@@ -40,6 +40,7 @@ SHARED = {
     "protocol_versions",
     "clinical_rules",
     "video_turns",
+    "pulses",
     "demo_media_cleanup",
 }
 # Uma linha de cada clínica em cada tabela com dado de paciente.

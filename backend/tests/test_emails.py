@@ -60,7 +60,7 @@ def test_answered_invite_is_not_announced(auth, db, outbox):
 
 
 @pytest.mark.parametrize(
-    "error", [smtplib.SMTPServerDisconnected("caiu"), TimeoutError(), ValueError()]
+    "error", [smtplib.SMTPServerDisconnected("caiu"), TimeoutError(), KeyError()]
 )
 def test_failure_waits_and_tries_again(auth, db, monkeypatch, logged, error):
     def broken(_message):

@@ -3,10 +3,10 @@
 from datetime import timedelta
 
 from sqlalchemy import case, delete
-from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
 from .. import models as m
+from .database import insert_into
 
 LOGIN_ATTEMPTS = 5
 LOGIN_WINDOW = timedelta(minutes=15)
@@ -15,12 +15,9 @@ LOGIN_WINDOW = timedelta(minutes=15)
 def count_attempt(db: Session, key: str, window: timedelta = LOGIN_WINDOW) -> int:
     """Soma uma tentativa em um único comando e devolve o total da janela."""
     now = m.now()
-    insert = (
-        postgresql.insert if db.bind.dialect.name == "postgresql" else sqlite.insert
-    )
     expired = m.LoginAttempt.window_start < now - window
     count = db.scalar(
-        insert(m.LoginAttempt)
+        insert_into(db, m.LoginAttempt)
         .values(key=key, count=1, window_start=now)
         .on_conflict_do_update(
             index_elements=[m.LoginAttempt.key],
