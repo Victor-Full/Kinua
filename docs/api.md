@@ -13,7 +13,7 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 
 | Método | Rota | Função |
 |---|---|---|
-| POST | `/auth/login` | entra e cria a sessão |
+| POST | `/auth/login` | confere a senha. Sem a segunda etapa, as outras rotas respondem 403 com `two_factor_code` ou `two_factor_setup` |
 | GET | `/auth/me` | pessoa, clínica em uso, clínicas que pode abrir e convites |
 | POST | `/auth/clinic` | escolhe a clínica em uso |
 | POST | `/auth/invite` | aceita ou recusa o convite de uma clínica |
@@ -24,6 +24,11 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 | POST | `/auth/password/reset/check` | de quem é o link de senha nova, sem gastar o link |
 | POST | `/auth/password/reset` | cria a senha nova e encerra todas as sessões. O link vale 30 minutos, uma vez |
 | POST | `/auth/password` | troca a senha, com a atual, e encerra as outras sessões |
+| GET | `/auth/two-factor` | se a verificação está ligada e quantos códigos de reserva restam |
+| POST | `/auth/two-factor` | segunda etapa do login: código do aplicativo ou de reserva |
+| POST | `/auth/two-factor/setup` | segredo e QR code para um celular. Quem já usa envia o código atual |
+| POST | `/auth/two-factor/enable` | confirma o primeiro código, liga e devolve os códigos de reserva, uma vez só |
+| POST | `/auth/two-factor/codes` | troca os códigos de reserva, com o código atual |
 | GET | `/health`, `/health/ready` | API e banco |
 | GET | `/health/live` | só a API |
 | GET | `/version` | versão publicada |
@@ -88,6 +93,7 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 | POST | `/platform/clinics/{id}/extend` | estende o prazo |
 | GET, POST | `/platform/users` | usuários de todas as clínicas |
 | PATCH | `/platform/users/{id}` | situação, perfil e prazos |
+| POST | `/platform/users/{id}/two-factor/release` | celular perdido: desliga a verificação, anula a senha e envia o link para recomeçar |
 | GET | `/platform/audit` | auditoria da plataforma |
 
 ## Mídia

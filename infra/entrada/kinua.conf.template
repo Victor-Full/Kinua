@@ -5,6 +5,7 @@
 # Uma clínica inteira costuma sair por um endereço só: os limites cabem uma
 # equipe trabalhando, não um robô.
 limit_req_zone  $binary_remote_addr zone=login:10m rate=10r/m;
+limit_req_zone  $binary_remote_addr zone=codigo:10m rate=10r/m;
 limit_req_zone  $binary_remote_addr zone=geral:10m rate=30r/s;
 limit_conn_zone $binary_remote_addr zone=conexoes:10m;
 limit_req_status 429;
@@ -78,6 +79,12 @@ server {
     # Entrar, criar, recuperar e trocar a senha.
     location ~ ^/api/auth/(login|activate(/check)?|password(/.*)?)$ {
         limit_req zone=login burst=10 nodelay;
+        client_max_body_size 8k;
+        proxy_pass ${KINUA_FRONTEND};
+    }
+    # Segunda etapa: conta à parte, para uma clínica inteira entrar pelo mesmo endereço.
+    location ~ ^/api/auth/two-factor(/.*)?$ {
+        limit_req zone=codigo burst=10 nodelay;
         client_max_body_size 8k;
         proxy_pass ${KINUA_FRONTEND};
     }

@@ -91,5 +91,6 @@ export const member: Member = {
   access_starts_at: null,
   access_expires_at: null,
   last_login_at: null,
+  two_factor: false,
   access,
 };

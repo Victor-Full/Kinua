@@ -51,6 +51,15 @@ class PasswordChange(StrictModel):
     password: str = Field(min_length=12, max_length=128)
 
 
+class TwoFactorCode(StrictModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TwoFactorSetup(StrictModel):
+    # Só quem já usa a verificação e quer trocar de celular.
+    code: str = Field(default="", max_length=20)
+
+
 class ClinicChoice(StrictModel):
     clinic_id: str = Field(max_length=36)
 

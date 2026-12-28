@@ -32,6 +32,8 @@ export const queries = {
       refetchIntervalInBackground: true,
       retry: false,
     }),
+  twoFactor: () =>
+    queryOptions({ queryKey: ["two-factor"], queryFn: kinua.twoFactor }),
   dashboard: () =>
     queryOptions({ queryKey: ["dashboard"], queryFn: kinua.dashboard }),
   /** Raiz de tudo o que lista ou mostra paciente; serve para invalidar. */

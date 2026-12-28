@@ -37,6 +37,7 @@ docker compose exec backup kinua-backup   # uma cópia agora
 ```
 
 - **Sem a senha, as cópias não abrem, e ninguém recupera.** Guarde `RESTIC_PASSWORD` também fora do servidor, com duas pessoas.
+- **Guarde `SECRETS_KEY` no mesmo lugar.** Ela não vai na cópia. Sem ela, a plataforma precisa liberar a segunda etapa de cada pessoa.
 - Ligue no provedor a proteção contra exclusão (versões ou bloqueio de objeto): protege de invasor que tente apagar as cópias.
 - Sem cópia nas últimas 26 horas, `docker compose ps` mostra o serviço como `unhealthy`.
 - Com `STORAGE_BACKEND=s3`, as fotos e os vídeos não ficam no servidor e este serviço não os alcança. Se o

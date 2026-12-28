@@ -31,7 +31,7 @@ Não há clínica usando esta versão. Todos os dados usados no desenvolvimento 
 
 | Área | Observação |
 |---|---|
-| Login, sessão e bloqueio por acesso vencido | Sem segundo fator e sem recuperação de senha |
+| Login, sessão e bloqueio por acesso vencido | Convite, recuperação de senha e verificação em duas etapas obrigatória |
 | Separação entre clínicas | Testada em todas as rotas com identificador. Dentro da clínica, todos os profissionais veem os pacientes |
 | Pacientes | Lista em páginas, com busca no servidor |
 | Foto e câmera | A detecção roda no navegador. Precisa de HTTPS e aceleração gráfica |
@@ -54,4 +54,4 @@ Detalhes em [`roadmap.md`](roadmap.md).
 
 ## Banco
 
-Versão da estrutura (Alembic): **`b12280260003`**. Ver [`banco-de-dados.md`](banco-de-dados.md).
+Versão da estrutura (Alembic): **`b12280260004`**. Ver [`banco-de-dados.md`](banco-de-dados.md).

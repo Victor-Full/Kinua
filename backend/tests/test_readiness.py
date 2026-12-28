@@ -116,5 +116,7 @@ def test_production_config_refuses_insecure_defaults():
         database_url="postgresql://example",
         secure_cookies=True,
         allowed_origins="https://example.test",
+        secrets_key="A" * 43 + "=",
+        require_two_factor=True,
     )
     assert settings.origins == ["https://example.test"]

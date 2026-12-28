@@ -53,6 +53,8 @@ export const colorGroups: { title: string; tokens: [string, string][] }[] = [
       ["access-blocked", "Texto de acesso bloqueado"],
       ["access-blocked-soft", "Fundo de acesso bloqueado"],
       ["access-page", "Fundo da tela de bloqueio"],
+      ["qr-paper", "Fundo do QR code"],
+      ["qr-ink", "Pontos do QR code"],
     ],
   },
 ];

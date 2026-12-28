@@ -17,6 +17,7 @@ Atualizado em 22/12/2026. Dependências são instaladas a partir de PyPI/npm e p
 | psycopg | 3.3.5 |
 | Pydantic settings | 2.15.0 |
 | Argon2 | argon2-cffi 25.1.0 |
+| Cryptography | 51.0.1 |
 | MediaPipe Python | 0.10.35 |
 | OpenCV contrib Python | 5.0.0.93 |
 | Pillow | 12.3.0 |

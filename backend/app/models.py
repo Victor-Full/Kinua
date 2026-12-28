@@ -4,6 +4,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import (
     ARRAY,
     JSON,
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -126,6 +127,11 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(160))
     # Vazio: convidada que ainda não criou a senha. Não entra no sistema.
     password_hash: Mapped[str | None] = mapped_column(Text)
+    # Segredo do aplicativo de códigos, cifrado. Vazio: verificação desligada.
+    totp_secret: Mapped[str | None] = mapped_column(Text)
+    totp_pending: Mapped[str | None] = mapped_column(Text)
+    # Período do último código aceito: o mesmo código não entra duas vezes.
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger)
     # Número no conselho profissional (CREFITO).
     registration: Mapped[str] = mapped_column(String(80), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(
@@ -187,7 +193,21 @@ class Session(Base):
     member_id: Mapped[str | None] = mapped_column(
         ForeignKey("clinic_members.id", ondelete="CASCADE"), index=True
     )
+    # Passou pela segunda etapa.
+    verified: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RecoveryCode(Base):
+    """Código de reserva ainda não usado. Guarda só o hash."""
+
+    __tablename__ = "recovery_codes"
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
 
 
 class LoginAttempt(Base):
@@ -218,7 +238,16 @@ class Email(Base):
 
     __tablename__ = "emails"
     __table_args__ = (
-        one_of("emails", "kind", "clinic_invite", "password_reset", "password_changed"),
+        one_of(
+            "emails",
+            "kind",
+            "clinic_invite",
+            "password_reset",
+            "password_changed",
+            "two_factor_enabled",
+            "two_factor_released",
+            "recovery_code_used",
+        ),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     kind: Mapped[str] = mapped_column(String(30))

@@ -90,11 +90,46 @@ def _password_changed(_db: Session, user: m.User, _email: m.Email):
     )
 
 
+def _two_factor_enabled(_db: Session, user: m.User, _email: m.Email):
+    return "Verificação em duas etapas ligada no KINUA", (
+        f"Olá, {user.name}.\n\n"
+        "A verificação em duas etapas da sua conta foi ligada em um celular.\n\n"
+        "Se não foi você, crie uma senha nova agora e peça ajuda ao suporte do"
+        " KINUA:\n"
+        f"{settings().public_url}/senha\n"
+    )
+
+
+def _two_factor_released(db: Session, user: m.User, _email: m.Email):
+    return "Recomece o acesso à sua conta do KINUA", (
+        f"Olá, {user.name}.\n\n"
+        "O suporte desligou a verificação em duas etapas da sua conta. A senha antiga"
+        " deixou de valer. Crie a nova aqui:\n"
+        f"{new_link(db, 'password_reset', user.id)}\n\n"
+        "O link vale por 30 minutos. Se ele vencer, use Esqueci minha senha na tela"
+        " de entrada. Ao entrar, você liga a verificação no celular novo.\n\n"
+        "Se você não pediu isso, avise o suporte do KINUA.\n"
+    )
+
+
+def _recovery_code_used(_db: Session, user: m.User, _email: m.Email):
+    return "Um código de reserva do KINUA foi usado", (
+        f"Olá, {user.name}.\n\n"
+        "Um dos seus códigos de reserva acabou de ser usado no KINUA.\n\n"
+        "Se não foi você, crie uma senha nova agora e peça ajuda ao suporte do"
+        " KINUA:\n"
+        f"{settings().public_url}/senha\n"
+    )
+
+
 # Cada tipo devolve assunto e texto, ou nada quando a mensagem perdeu o sentido.
 MESSAGES = {
     "clinic_invite": _clinic_invite,
     "password_reset": _password_reset,
     "password_changed": _password_changed,
+    "two_factor_enabled": _two_factor_enabled,
+    "two_factor_released": _two_factor_released,
+    "recovery_code_used": _recovery_code_used,
 }
 
 

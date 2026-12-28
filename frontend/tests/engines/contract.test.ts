@@ -316,6 +316,32 @@ describe("operações", () => {
       "POST",
       "/auth/password",
     ],
+    ["twoFactor", () => kinua.twoFactor(), "GET", "/auth/two-factor"],
+    ["verifyCode", () => kinua.verifyCode("1"), "POST", "/auth/two-factor"],
+    [
+      "setupTwoFactor",
+      () => kinua.setupTwoFactor(""),
+      "POST",
+      "/auth/two-factor/setup",
+    ],
+    [
+      "enableTwoFactor",
+      () => kinua.enableTwoFactor("1"),
+      "POST",
+      "/auth/two-factor/enable",
+    ],
+    [
+      "newRecoveryCodes",
+      () => kinua.newRecoveryCodes("1"),
+      "POST",
+      "/auth/two-factor/codes",
+    ],
+    [
+      "releaseTwoFactor",
+      () => kinua.releaseTwoFactor("1"),
+      "POST",
+      "/platform/users/1/two-factor/release",
+    ],
     ["clinicAudit", () => kinua.clinicAudit(), "GET", "/admin/audit"],
     ["clinics", () => kinua.clinics(), "GET", "/platform/clinics"],
     [

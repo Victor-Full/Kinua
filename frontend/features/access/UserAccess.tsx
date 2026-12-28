@@ -108,6 +108,19 @@ export default function UserAccess({
       setMessage("Convite retirado.");
     }
   }
+  async function release(member: Member) {
+    setMessage("");
+    if (
+      !(await confirm({
+        title: "Liberar celular perdido?",
+        message: `Confirme antes, por telefone ou pessoalmente, que o pedido é mesmo de ${member.name}. A verificação e a senha atual deixam de valer, e um link para recomeçar vai para ${member.email}.`,
+        confirmLabel: "Liberar",
+      }))
+    )
+      return;
+    if (await action.run(() => kinua.releaseTwoFactor(member.id)))
+      setMessage(`Liberado. O link para recomeçar vai para ${member.email}.`);
+  }
   return (
     <section className="panel">
       <h2>Usuários e acessos</h2>
@@ -124,6 +137,7 @@ export default function UserAccess({
         onSelect={setSelected}
         onResend={(member) => void resend(member)}
         onCancelInvite={(member) => void cancelInvite(member)}
+        onRelease={platform ? (member) => void release(member) : undefined}
       />
       {!busy && !members.length && <p>Nenhum usuário encontrado.</p>}
       <h3>

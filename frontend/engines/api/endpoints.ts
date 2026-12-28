@@ -80,6 +80,15 @@ export const kinua = {
     create(s.ignoredSchema, "/auth/password/reset", body),
   changePassword: (body: PasswordChange) =>
     create(s.ignoredSchema, "/auth/password", body),
+  twoFactor: () => read(s.twoFactorSchema, "/auth/two-factor"),
+  verifyCode: (code: string) =>
+    create(s.ignoredSchema, "/auth/two-factor", { code }),
+  setupTwoFactor: (code: string) =>
+    create(s.twoFactorSetupSchema, "/auth/two-factor/setup", { code }),
+  enableTwoFactor: (code: string) =>
+    create(s.recoveryCodesSchema, "/auth/two-factor/enable", { code }),
+  newRecoveryCodes: (code: string) =>
+    create(s.recoveryCodesSchema, "/auth/two-factor/codes", { code }),
   dashboard: () => read(s.dashboardSchema, "/dashboard"),
 
   patient: (id: string) => read(s.patientSchema, `/patients/${id}`),
@@ -167,6 +176,8 @@ export const kinua = {
     create(s.ignoredSchema, `${membersPath(scope)}/${id}/invite`),
   cancelInvite: (scope: MemberScope, id: string) =>
     create(s.ignoredSchema, `${membersPath(scope)}/${id}/invite/cancel`),
+  releaseTwoFactor: (id: string) =>
+    create(s.ignoredSchema, `/platform/users/${id}/two-factor/release`),
   clinicAudit: () => read(z.array(s.auditSchema), "/admin/audit"),
 
   clinics: () => read(z.array(s.clinicSchema), "/platform/clinics"),

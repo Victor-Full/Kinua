@@ -136,6 +136,15 @@ const checks = {
     assert.match(JSON.parse(blocked[0].text).detail, /Muitas tentativas/);
     assert.equal((await ask("/")).status, 200);
   },
+  "código em série é barrado, com limite à parte do da senha": async () => {
+    const tries = [];
+    for (let i = 0; i < 20; i++)
+      tries.push(
+        await ask("/api/auth/two-factor", { method: "POST", body: "{}" }),
+      );
+    const passed = tries.filter(({ status }) => status !== 429).length;
+    assert.ok(passed >= 10 && passed < 15, `${passed} passaram`);
+  },
   "enxurrada é barrada": async () => {
     let blocked = 0;
     for (let i = 0; i < 10; i++) {

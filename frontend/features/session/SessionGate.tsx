@@ -4,12 +4,17 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { kinua } from "@/engines/api/endpoints";
 import type { User } from "@/engines/api/types";
-import { onAccessDenied, type AccessStatus } from "@/engines/session/access";
+import {
+  needsSecondStep,
+  onAccessDenied,
+  type AccessStatus,
+} from "@/engines/session/access";
 import { openSessionTabs, type SessionTabs } from "@/engines/session/tabs";
 import AccessBlocked from "./AccessBlocked";
 import ChooseClinic from "./ChooseClinic";
 import LoadingScreen from "./LoadingScreen";
 import Login from "./Login";
+import SecondStep from "./SecondStep";
 import { queries, setSession } from "@/shared/api/queries";
 import { useApiQuery } from "@/shared/hooks/useApiQuery";
 import { useContrast } from "@/shared/hooks/useContrast";
@@ -32,8 +37,9 @@ export function useSession(): Session {
 }
 
 /**
- * Decide o que cada pessoa vê: login, acesso bloqueado, escolha da clínica ou as telas. O endereço não muda enquanto a pessoa entra
- * de novo, então ela volta para onde estava.
+ * Decide o que cada pessoa vê: login, segunda etapa, acesso bloqueado, escolha
+ * da clínica ou as telas. O endereço não muda enquanto a pessoa entra de novo,
+ * então ela volta para onde estava.
  */
 export default function SessionGate({
   children,
@@ -72,18 +78,22 @@ export default function SessionGate({
     () =>
       onAccessDenied((status) => {
         if (status.code !== "session_expired") setBlocked(status);
+        // A segunda etapa tem prazo: passou, a pessoa volta ao login.
+        else setBlocked((now) => (now && needsSecondStep(now) ? null : now));
         setSession(client, null);
       }),
     [client],
   );
 
   function enter(next: User) {
+    setBlocked(null);
     setChoosing(false);
     setSession(client, next);
     tabs.current?.announce();
   }
   async function logout() {
     await kinua.logout();
+    setBlocked(null);
     setChoosing(false);
     router.replace(routes.home);
     setSession(client, null);
@@ -91,6 +101,14 @@ export default function SessionGate({
   }
 
   if (loading) return <LoadingScreen />;
+  if (blocked && needsSecondStep(blocked))
+    return (
+      <SecondStep
+        setup={blocked.code === "two_factor_setup"}
+        onEnter={enter}
+        onLogout={logout}
+      />
+    );
   if (blocked)
     return <AccessBlocked status={blocked} onBack={() => setBlocked(null)} />;
   if (!user) return <Login onLogin={enter} />;

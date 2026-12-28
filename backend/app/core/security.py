@@ -12,8 +12,11 @@ from sqlalchemy.orm import Session as DBSession
 from ..accounts import Actor
 from ..models import Clinic, ClinicMember, Session, User
 from .access import enforce_access
+from .config import settings
 from .database import get_db
 from .isolation import use_clinic, use_platform
+
+COOKIE = "biometria_session"
 
 hasher = PasswordHasher()
 
@@ -64,10 +67,11 @@ def _load(db: DBSession, token: str) -> SignedIn | None:
     return SignedIn(*found) if found else None
 
 
-def signed_in(
+def password_accepted(
     request: Request, db: DBSession = Depends(get_db, scope="function")
 ) -> SignedIn:
-    token = request.cookies.get("biometria_session", "")
+    """Só a senha conferida. Serve apenas às rotas da segunda etapa."""
+    token = request.cookies.get(COOKIE, "")
     current = _load(db, token) if token else None
     if not current or utc(current.session.expires_at) <= datetime.now(timezone.utc):
         raise HTTPException(401, "Sessão expirada. Entre novamente.")
@@ -79,6 +83,27 @@ def signed_in(
         current = _load(db, token)
         if not current:
             raise HTTPException(401, "Sessão da demonstração encerrada.")
+    return current
+
+
+def second_step(current: SignedIn) -> str | None:
+    """O que ainda falta depois da senha. Vazio: a sessão está completa."""
+    if current.session.verified:
+        return None
+    if current.user.totp_secret:
+        return "two_factor_code"
+    demo = current.clinic and current.clinic.is_demo
+    if settings().require_two_factor and not demo:
+        return "two_factor_setup"
+    return None
+
+
+def signed_in(
+    current: SignedIn = Depends(password_accepted),
+    db: DBSession = Depends(get_db, scope="function"),
+) -> SignedIn:
+    if missing := second_step(current):
+        raise HTTPException(403, {"allowed": False, "code": missing})
     if current.member:
         enforce_access(current.member, current.clinic)
         platform = current.member.role == "platform_admin"
