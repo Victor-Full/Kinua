@@ -20,13 +20,15 @@ PYTHON="${E2E_PYTHON:-python3}"
 WORK="${E2E_WORKDIR:-$(mktemp -d)}"
 BACKEND_PORT="${E2E_BACKEND_PORT:-8000}"
 FRONTEND_PORT="${E2E_FRONTEND_PORT:-3000}"
+SMTP_TEST_PORT="${E2E_SMTP_PORT:-1025}"
+MAIL_PORT="${E2E_MAIL_PORT:-8025}"
 BASE_URL="http://127.0.0.1:${FRONTEND_PORT}"
 # Senha descartável gerada a cada execução; só existe neste banco sintético.
 PASSWORD="${E2E_PASSWORD:-E2e-$(openssl rand -hex 12)}"
 PLATFORM_PASSWORD="${E2E_PLATFORM_PASSWORD:-E2e-$(openssl rand -hex 12)}"
 
 # Um servidor antigo na porta faria os testes rodarem contra o código errado.
-for port in "$BACKEND_PORT" "$FRONTEND_PORT"; do
+for port in "$BACKEND_PORT" "$FRONTEND_PORT" "$SMTP_TEST_PORT" "$MAIL_PORT"; do
   if (exec 3<> "/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
     echo "Porta $port já está em uso. Encerre o processo antes de rodar."
     exit 1
@@ -46,6 +48,9 @@ export DATABASE_URL="$E2E_DATABASE_URL"
 export STORAGE_BACKEND=local STORAGE_DIR="$WORK/media"
 export ALLOWED_ORIGINS="$BASE_URL,http://localhost:${FRONTEND_PORT}"
 export SECURE_COOKIES=false
+export SMTP_HOST=127.0.0.1 SMTP_PORT="$SMTP_TEST_PORT" SMTP_SECURITY=none
+# As senhas de teste são fictícias, e o resultado não pode depender da internet.
+export CHECK_LEAKED_PASSWORDS=false
 export POSE_MODEL_PATH="${POSE_MODEL_PATH:-$WORK/models/pose_landmarker_lite.task}"
 
 echo "==> Fixtures (imagem pública de exemplo do MediaPipe, sem dados reais)"
@@ -54,6 +59,21 @@ mkdir -p "$FIXTURES"
 curl -fsSL -o "$FIXTURES/pose.jpg" https://storage.googleapis.com/mediapipe-assets/pose.jpg
 ffmpeg -loglevel error -y -loop 1 -i "$FIXTURES/pose.jpg" -t 12 -r 15 \
   -vf "scale=640:-2,format=yuv420p" "$FIXTURES/camera.y4m"
+
+echo "==> Caixa de e-mails de teste (Mailpit, a mesma versão do compose.yaml)"
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) MAILPIT=linux-amd64 SUM=f4c0d62fcb32faa9747037990dc7667a255224055c9ed482511448fd85e94e20 ;;
+  Darwin-arm64) MAILPIT=darwin-arm64 SUM=b4a10f859ceaef30f19aa320571a4ea0c885d127e67dcede2bb4da66dd15443a ;;
+  *) echo "Sem Mailpit para $(uname -sm)."; exit 1 ;;
+esac
+mkdir -p "$WORK/mailpit"
+curl -fsSL --retry 3 -o "$WORK/mailpit.tar.gz" \
+  "https://github.com/axllent/mailpit/releases/download/v1.35.1/mailpit-$MAILPIT.tar.gz"
+echo "$SUM  $WORK/mailpit.tar.gz" | shasum -a 256 -c -
+tar -xzf "$WORK/mailpit.tar.gz" -C "$WORK/mailpit" mailpit
+"$WORK/mailpit/mailpit" --smtp "127.0.0.1:$SMTP_TEST_PORT" --listen "127.0.0.1:$MAIL_PORT" \
+  --disable-version-check > "$WORK/logs/mailpit.log" 2>&1 &
+PIDS+=($!)
 
 echo "==> Backend: migrações, modelo e usuários sintéticos"
 cd "$ROOT/backend"
@@ -82,7 +102,7 @@ BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" PORT="$FRONTEND_PORT" CATALOGO=1 
   > "$WORK/logs/frontend.log" 2>&1 &
 PIDS+=($!)
 
-for url in "http://127.0.0.1:${BACKEND_PORT}/health" "$BASE_URL/robots.txt"; do
+for url in "http://127.0.0.1:${BACKEND_PORT}/health" "$BASE_URL/robots.txt" "http://127.0.0.1:${MAIL_PORT}/readyz"; do
   for _ in $(seq 1 60); do
     curl -fs "$url" > /dev/null && break
     sleep 1
@@ -95,6 +115,7 @@ status=0
 E2E_ISOLATED=1 \
 E2E_BASE_URL="$BASE_URL" \
 E2E_BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}" \
+E2E_MAIL_URL="http://127.0.0.1:${MAIL_PORT}" \
 E2E_EMAIL=admin@qa.local \
 E2E_PASSWORD="$PASSWORD" \
 E2E_PLATFORM_PASSWORD="$PLATFORM_PASSWORD" \

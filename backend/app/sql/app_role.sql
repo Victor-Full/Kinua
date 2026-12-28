@@ -22,7 +22,7 @@ END $$;
 
 -- Só leitura: catálogo de protocolos, regras e versão da estrutura.
 GRANT INSERT, UPDATE ON
-  clinics, users, clinic_members, sessions, login_attempts, emails, video_turns,
+  clinics, users, clinic_members, sessions, login_attempts, emails, account_links, video_turns,
   patients, assessments, processing_jobs, attention_findings,
   rom_sessions, assessment_protocols, assessment_step_results
 TO kinua_app;
@@ -32,4 +32,6 @@ GRANT INSERT ON
   pose_frames, biomechanical_measurements, rom_measurements
 TO kinua_app;
 -- Dado de paciente nunca é apagado pelo sistema em uso.
-GRANT DELETE ON sessions, login_attempts, emails, clinic_members TO kinua_app;
+GRANT DELETE ON
+  sessions, login_attempts, emails, account_links, clinic_members
+TO kinua_app;

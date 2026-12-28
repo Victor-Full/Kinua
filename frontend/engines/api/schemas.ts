@@ -361,6 +361,13 @@ export const clinicSchema = z.object({
   access: accessSchema,
 });
 
+/** De quem é o convite aberto pelo link do e-mail. */
+export const inviteSchema = z.object({
+  clinic: text,
+  email: text,
+  name: text,
+});
+
 export const memberSchema = z.object({
   id: text,
   name: text,

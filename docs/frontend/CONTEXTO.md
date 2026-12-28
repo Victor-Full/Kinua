@@ -59,7 +59,7 @@ Deixar o KINUA pronto, seguro, fácil de manter e testado para a entrega às cl�
 **Fase 6: segurança do backend (plano aprovado pelo José em 28/12)**
 
 - [x] 6.1 Base de e-mail: fila na mesma transação (`app/emails.py`), envio no `worker` e caixa de teste local.
-- [ ] 6.2 Convite por link, com senha criada pela própria pessoa. Os links de uso único nascem aqui.
+- [x] 6.2 Convite por link: a pessoa cria a própria senha em `/convite`. Senha vazada ou óbvia é recusada (`app/core/passwords.py`).
 - [ ] 6.3 Recuperação e troca de senha, com avisos por e-mail.
 - [ ] 6.4 Segundo fator obrigatório para todos.
 - [ ] 6.5 Sessão, aviso antes de encerrar e aparelhos conectados. Os tempos esperam a decisão do José com o sócio.

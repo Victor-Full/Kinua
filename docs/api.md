@@ -18,6 +18,8 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 | POST | `/auth/clinic` | escolhe a clínica em uso |
 | POST | `/auth/invite` | aceita ou recusa o convite de uma clínica |
 | POST | `/auth/logout` | encerra a sessão |
+| POST | `/auth/activate/check` | de quem é o convite do link, sem gastar o link |
+| POST | `/auth/activate` | cria a senha e aceita o convite. O link vale 72 horas, uma vez |
 | GET | `/health`, `/health/ready` | API e banco |
 | GET | `/health/live` | só a API |
 | GET | `/version` | versão publicada |
@@ -71,7 +73,9 @@ O navegador só alcança as rotas listadas em `frontend/engines/security/api-rou
 
 | Método | Rota | Função |
 |---|---|---|
-| GET, POST | `/admin/users` | equipe da clínica. E-mail que já tem conta vira convite, avisado por e-mail |
+| GET, POST | `/admin/users` | equipe da clínica. O cadastro é sempre um convite por e-mail, com a mesma resposta para quem já tem conta |
+| POST | `/admin/users/{id}/invite` | reenvia o convite. O link anterior deixa de valer |
+| POST | `/admin/users/{id}/invite/cancel` | retira o convite |
 | PATCH | `/admin/users/{id}` | situação, perfil e prazos |
 | GET | `/admin/audit` | auditoria da clínica |
 | GET | `/platform/dashboard` | números da plataforma |

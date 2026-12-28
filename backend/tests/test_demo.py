@@ -88,7 +88,6 @@ def test_app_mode_no_auth_bypass(db, demo, client, monkeypatch, mode):
             json={
                 "name": "No Global",
                 "email": "no@test.local",
-                "password": PASSWORD,
                 "role": "platform_admin",
             },
         ).status_code

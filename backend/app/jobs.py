@@ -318,9 +318,10 @@ def claim():
 
 
 def clean_up():
-    """Apaga sessões vencidas, senhas erradas antigas e e-mails que não saíram."""
+    """Apaga sessões e links vencidos, senhas erradas antigas e e-mails parados."""
     with SessionLocal() as db:
-        db.execute(delete(m.Session).where(m.Session.expires_at < m.now()))
+        for expiring in (m.Session, m.AccountLink):
+            db.execute(delete(expiring).where(expiring.expires_at < m.now()))
         db.execute(
             delete(m.LoginAttempt).where(
                 m.LoginAttempt.window_start < m.now() - timedelta(days=1)

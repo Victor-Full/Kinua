@@ -3,6 +3,7 @@ import { api, apiBlob, patch, post, upload } from "../http/client";
 import { parseResponse } from "./contract";
 import * as s from "./schemas";
 import type {
+  Activation,
   AnalyzeInput,
   AssessmentInput,
   AssessmentUpdate,
@@ -64,6 +65,11 @@ export const kinua = {
     create(s.ignoredSchema, "/auth/clinic", { clinic_id }),
   answerInvite: (clinic_id: string, accept: boolean) =>
     create(s.ignoredSchema, "/auth/invite", { clinic_id, accept }),
+  // POST: o código do link não pode ir para a URL nem para os logs.
+  checkInvite: (token: string) =>
+    create(s.inviteSchema, "/auth/activate/check", { token }),
+  activate: (body: Activation) =>
+    create(s.ignoredSchema, "/auth/activate", body),
   dashboard: () => read(s.dashboardSchema, "/dashboard"),
 
   patient: (id: string) => read(s.patientSchema, `/patients/${id}`),
@@ -147,6 +153,10 @@ export const kinua = {
     create(s.memberSchema, membersPath(scope), body),
   updateMember: (scope: MemberScope, id: string, body: UserPatch) =>
     change(s.memberSchema, `${membersPath(scope)}/${id}`, body),
+  resendInvite: (scope: MemberScope, id: string) =>
+    create(s.ignoredSchema, `${membersPath(scope)}/${id}/invite`),
+  cancelInvite: (scope: MemberScope, id: string) =>
+    create(s.ignoredSchema, `${membersPath(scope)}/${id}/invite/cancel`),
   clinicAudit: () => read(z.array(s.auditSchema), "/admin/audit"),
 
   clinics: () => read(z.array(s.clinicSchema), "/platform/clinics"),

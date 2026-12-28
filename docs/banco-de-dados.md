@@ -1,6 +1,6 @@
 # Banco de dados
 
-PostgreSQL 17. Versão da estrutura: **`b12280260001`**. As tabelas são descritas em `backend/app/models.py`
+PostgreSQL 17. Versão da estrutura: **`b12280260002`**. As tabelas são descritas em `backend/app/models.py`
 e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** ficam no banco.
 
 ## Como as tabelas se ligam
@@ -8,7 +8,8 @@ e só mudam por migração em `backend/migrations`. Fotos e vídeos **não** fic
 ```text
 users ── clinic_members ── sessions
 
-clinics ─┬─ clinic_members ── emails
+clinics ─┬─ clinic_members ─┬─ emails
+         │                  └─ account_links
          ├─ audit_logs
          └─ patients ── assessments ─┬─ assessment_media ─┬─ analyses ─┬─ biomechanical_measurements ─┬─ attention_findings ── professional_reviews
                                      │                    │            │                              └─ rom_measurements
@@ -32,6 +33,7 @@ protocol_categories ── protocols ── protocol_versions
 | `clinic_members` | Vínculo da pessoa com cada clínica: perfil, prazos, suspensão e convite à espera |
 | `sessions` | Sessões abertas e a clínica em uso. Guarda só o hash do código, nunca o código |
 | `login_attempts` | Contagem de senhas erradas, com o e-mail em hash |
+| `account_links` | Links de uso único enviados por e-mail. Guarda só o hash do código, com prazo |
 | `emails` | Mensagens à espera de envio. A linha some quando a mensagem é entregue |
 | `audit_logs` | Quem fez o quê e quando, sem conteúdo clínico |
 
@@ -88,7 +90,7 @@ protocol_categories ── protocols ── protocol_versions
 - Os pontos do quadro são 132 números: x, y, z e visibilidade de cada ponto, na ordem de `LANDMARK_NAMES`.
   Essa ordem nunca muda. Leitura e escrita passam por `app/pose_points.py`. Um teste cobra a ordem e os valores.
 - Paciente não é apagado, e sim arquivado (`archived_at`): sai das listas, não recebe avaliação nova e guarda o histórico.
-- O `worker` apaga, de hora em hora, sessões vencidas, contagens de senha errada com mais de um dia
+- O `worker` apaga, de hora em hora, sessões e links vencidos, contagens de senha errada com mais de um dia
   e e-mails que não saíram há mais de 30 dias.
 - O e-mail entra na fila na mesma transação da ação que o causou, com `queue_email` (`app/emails.py`). O texto é escrito na
   hora do envio, só com nome da pessoa, nome da clínica e link. Nunca dado de paciente.

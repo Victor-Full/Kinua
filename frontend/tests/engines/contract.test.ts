@@ -273,6 +273,25 @@ describe("operações", () => {
       "PATCH",
       "/platform/users/1",
     ],
+    [
+      "resendInvite",
+      () => kinua.resendInvite("clinic", "1"),
+      "POST",
+      "/admin/users/1/invite",
+    ],
+    [
+      "cancelInvite",
+      () => kinua.cancelInvite("platform", "1"),
+      "POST",
+      "/platform/users/1/invite/cancel",
+    ],
+    [
+      "checkInvite",
+      () => kinua.checkInvite("x"),
+      "POST",
+      "/auth/activate/check",
+    ],
+    ["activate", () => kinua.activate(nothing), "POST", "/auth/activate"],
     ["clinicAudit", () => kinua.clinicAudit(), "GET", "/admin/audit"],
     ["clinics", () => kinua.clinics(), "GET", "/platform/clinics"],
     [

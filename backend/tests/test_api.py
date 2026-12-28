@@ -4,6 +4,7 @@ from PIL import Image
 from sqlalchemy import select
 
 from app import models as m
+from tests.invites import accept
 
 
 def patient(client):
@@ -249,19 +250,19 @@ def test_media_cannot_be_attached_to_other_assessment(auth, landmarks):
     assert r.status_code == 404
 
 
-def test_admin_user_creation(auth):
+def test_admin_user_creation(auth, db):
     r = auth.post(
         "/admin/users",
         json={
             "name": "Novo profissional",
             "email": "new@test.local",
-            "password": "Long-password-123",
             "role": "physiotherapist",
         },
     )
     assert r.status_code == 201
     assert "password" not in r.text
     auth.post("/auth/logout")
+    accept(db, "new@test.local", "Long-password-123")
     assert (
         auth.post(
             "/auth/login",
@@ -275,7 +276,6 @@ def test_admin_user_creation(auth):
             json={
                 "name": "Forbidden",
                 "email": "no@test.local",
-                "password": "Long-password-123",
             },
         ).status_code
         == 403

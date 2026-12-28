@@ -25,10 +25,10 @@ def digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def verify_password(encoded: str, password: str) -> bool:
-
+def verify_password(encoded: str | None, password: str) -> bool:
+    """Sem senha guardada, recusa no mesmo tempo que levaria para conferir."""
     try:
-        return hasher.verify(encoded, password)
+        return hasher.verify(encoded or DUMMY_HASH, password)
 
     except (VerificationError, InvalidHashError):
         return False

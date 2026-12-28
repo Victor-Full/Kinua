@@ -29,6 +29,15 @@ class Login(StrictModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class LinkToken(StrictModel):
+    token: str = Field(min_length=1, max_length=128)
+
+
+class Activation(LinkToken):
+    name: str = Field(min_length=2, max_length=160)
+    password: str = Field(min_length=12, max_length=128)
+
+
 class ClinicChoice(StrictModel):
     clinic_id: str = Field(max_length=36)
 

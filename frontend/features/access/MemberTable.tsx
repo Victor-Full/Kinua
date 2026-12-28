@@ -7,10 +7,16 @@ import AccessBadge from "./AccessBadge";
 
 export default function MemberTable({
   members,
+  busy,
   onSelect,
+  onResend,
+  onCancelInvite,
 }: {
   members: Member[];
+  busy: boolean;
   onSelect: (member: Member) => void;
+  onResend: (member: Member) => void;
+  onCancelInvite: (member: Member) => void;
 }) {
   return (
     <DataTable
@@ -34,9 +40,32 @@ export default function MemberTable({
             {u.last_login_at ? formatExpiry(u.last_login_at) : "Nunca acessou"}
           </td>
           <td>
-            <Button variant="secondary" onClick={() => onSelect(u)}>
-              Gerenciar
-            </Button>
+            <div className="button-row">
+              {" "}
+              <Button variant="secondary" onClick={() => onSelect(u)}>
+                Gerenciar
+              </Button>
+              {u.access.code === "invite_pending" && (
+                <>
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    aria-label={`Reenviar convite de ${u.email}`}
+                    onClick={() => onResend(u)}
+                  >
+                    Reenviar convite
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    aria-label={`Retirar convite de ${u.email}`}
+                    onClick={() => onCancelInvite(u)}
+                  >
+                    Retirar convite
+                  </Button>
+                </>
+              )}
+            </div>
           </td>
         </tr>
       ))}

@@ -40,12 +40,12 @@ def new_account(
     *,
     name: str,
     email: str,
-    password_hash: str,
+    password_hash: str | None = None,
     role: str = "physiotherapist",
     identifier: str | None = None,
     **access,
 ) -> m.ClinicMember:
-    """Cria a pessoa e o primeiro vínculo dela."""
+    """Cria a pessoa e o primeiro vínculo dela. Sem senha, ela ainda não entra."""
     identifier = identifier or m.uid()
     db.add(
         m.User(

@@ -30,8 +30,6 @@ def send(db):
 
 
 def test_invite_is_sent_once_to_who_already_has_an_account(auth, db, outbox):
-    assert invite(auth, "nova@test.local").status_code == 201
-    assert not waiting(db)
     assert invite(auth).status_code == 201
     assert send(db) and not send(db)
     (message,) = outbox
@@ -40,7 +38,7 @@ def test_invite_is_sent_once_to_who_already_has_an_account(auth, db, outbox):
     assert "Clinic 1" in text and "Professional 2" in text
     # O endereço vem da configuração, nunca do pedido.
     assert "http://localhost:3000\n" in text
-    assert "Nome digitado" not in text
+    assert "Nome digitado" not in text and "/convite" not in text
     assert not waiting(db)
 
 

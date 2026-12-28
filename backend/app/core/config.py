@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_security: Literal["starttls", "tls", "none"] = "starttls"
     mail_from: str = "KINUA <nao-responda@kinua.local>"
+    # Consulta uma lista pública de senhas vazadas. A senha nunca sai do servidor.
+    check_leaked_passwords: bool = True
     pose_model_path: str = "./data/models/pose_landmarker_lite.task"
 
     @field_validator(

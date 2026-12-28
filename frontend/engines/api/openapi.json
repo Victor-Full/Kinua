@@ -1,6 +1,36 @@
 {
   "components": {
     "schemas": {
+      "Activation": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "name",
+          "password"
+        ],
+        "title": "Activation",
+        "type": "object"
+      },
       "AnalyzeInput": {
         "additionalProperties": false,
         "properties": {
@@ -586,6 +616,22 @@
         "title": "Landmark",
         "type": "object"
       },
+      "LinkToken": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "LinkToken",
+        "type": "object"
+      },
       "Login": {
         "additionalProperties": false,
         "properties": {
@@ -1144,12 +1190,6 @@
             "title": "Name",
             "type": "string"
           },
-          "password": {
-            "maxLength": 128,
-            "minLength": 12,
-            "title": "Password",
-            "type": "string"
-          },
           "role": {
             "default": "physiotherapist",
             "enum": [
@@ -1163,8 +1203,7 @@
         },
         "required": [
           "name",
-          "email",
-          "password"
+          "email"
         ],
         "title": "UserCreate",
         "type": "object"
@@ -1488,6 +1527,82 @@
           }
         },
         "summary": "Update User"
+      }
+    },
+    "/admin/users/{identifier}/invite": {
+      "post": {
+        "description": "Manda o convite de novo. O link anterior deixa de valer no envio.",
+        "operationId": "resend_invite_admin_users__identifier__invite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "schema": {
+              "title": "Identifier",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resend Invite"
+      }
+    },
+    "/admin/users/{identifier}/invite/cancel": {
+      "post": {
+        "description": "O vínculo some, e com ele o link e o e-mail que ainda não saiu.",
+        "operationId": "cancel_invite_admin_users__identifier__invite_cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "schema": {
+              "title": "Identifier",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Invite"
       }
     },
     "/analyses/{analysis_id}/series": {
@@ -2167,6 +2282,79 @@
           }
         },
         "summary": "Upload Video"
+      }
+    },
+    "/auth/activate": {
+      "post": {
+        "operationId": "activate_auth_activate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Activation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate"
+      }
+    },
+    "/auth/activate/check": {
+      "post": {
+        "description": "Só mostra de quem é o convite. O link continua valendo.",
+        "operationId": "check_link_auth_activate_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Link"
       }
     },
     "/auth/clinic": {
@@ -3236,6 +3424,82 @@
           }
         },
         "summary": "Update User"
+      }
+    },
+    "/platform/users/{identifier}/invite": {
+      "post": {
+        "description": "Manda o convite de novo. O link anterior deixa de valer no envio.",
+        "operationId": "resend_invite_platform_users__identifier__invite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "schema": {
+              "title": "Identifier",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resend Invite"
+      }
+    },
+    "/platform/users/{identifier}/invite/cancel": {
+      "post": {
+        "description": "O vínculo some, e com ele o link e o e-mail que ainda não saiu.",
+        "operationId": "cancel_invite_platform_users__identifier__invite_cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "schema": {
+              "title": "Identifier",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Invite"
       }
     },
     "/protocols": {

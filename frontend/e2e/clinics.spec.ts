@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { acceptInvite } from "./convites";
 
 test("um login em duas clínicas: convite, escolha e pacientes separados", async ({
   page,
@@ -38,12 +39,13 @@ test("um login em duas clínicas: convite, escolha e pacientes separados", async
       data: {
         name: "Fisio Fictício",
         email,
-        password: index ? "senha-que-nao-vale" : password,
         role: "physiotherapist",
         clinic_id: (await clinic.json()).id,
       },
     });
     expect(created.status()).toBe(201);
+    // O primeiro convite cria a conta. O segundo espera a resposta dentro dela.
+    if (!index) await acceptInvite(page.request, email, password);
   }
 
   await login(email);
