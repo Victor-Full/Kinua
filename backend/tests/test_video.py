@@ -101,6 +101,10 @@ def test_worker_persists_series_report_and_immutability(
     frames_result = series.json()
     assert len(frames_result) == 10
     assert len(frames_result[1]["landmarks"]) == len(landmarks)
+    # O que a tela recebe são os pontos exatos, sem a lista interna do banco.
+    received = {p["name"]: p for p in frames_result[1]["landmarks"]}
+    assert received == {p["name"]: {"z": None, **p} for p in landmarks}
+    assert "points" not in frames_result[1]
     assert analysis["motion"]["phase_detection"]["cycles"] == []
     assert analysis["measurements"][0]["details"]["statistic"] == "mean"
     assert enqueue(auth, a, media).status_code == 409

@@ -16,6 +16,7 @@ from . import models as m
 from .biomechanics.motion import MotionEngine, summarize
 from .clinical.engine import AttentionEngine, ClinicalRulesEngine
 from .core.database import SessionLocal
+from .pose_points import pack
 from .repositories import record as record_audit
 from .rom import ROMEngine
 from .storage import get_storage, storage_operation
@@ -183,15 +184,9 @@ def process_job(job_id, provider_factory=MediaPipePoseProvider, expected_token=N
                 },
                 phase=motion["phase_detection"]["phases"][i],
                 quality=record["quality"],
+                points=pack(record["landmarks"]),
             )
             db.add(frame)
-            db.flush()
-            db.add_all(
-                [
-                    m.PoseLandmark(frame_id=frame.id, **p.model_dump())
-                    for p in record["landmarks"]
-                ]
-            )
         for summary in summaries:
             measurement = m.BiomechanicalMeasurement(analysis_id=analysis.id, **summary)
             db.add(measurement)

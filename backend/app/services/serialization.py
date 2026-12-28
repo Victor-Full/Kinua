@@ -11,10 +11,10 @@ from ..models import (
     AttentionFinding,
     BiomechanicalMeasurement,
     PoseFrame,
-    PoseLandmark,
     ProcessingJob,
     ProfessionalReview,
 )
+from ..pose_points import unpack
 
 
 def row(item):
@@ -43,24 +43,12 @@ def analysis_series(db, analysis_id):
         .where(PoseFrame.analysis_id == analysis_id)
         .order_by(PoseFrame.frame_index)
     ).all()
-    by_frame = {f.id: [] for f in frames}
-    if frames:
-        for landmark in db.scalars(
-            select(PoseLandmark).where(PoseLandmark.frame_id.in_(by_frame))
-        ):
-            by_frame[landmark.frame_id].append(
-                {
-                    key: getattr(landmark, key)
-                    for key in ("name", "x", "y", "z", "visibility")
-                }
-            )
-    return [
-        {
-            **row(f),
-            "landmarks": by_frame[f.id],
-        }
-        for f in frames
-    ]
+    series = []
+    for frame in frames:
+        data = row(frame)
+        data["landmarks"] = unpack(data.pop("points"))
+        series.append(data)
+    return series
 
 
 def analysis_result(db, analysis, include_video_series=False):

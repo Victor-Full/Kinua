@@ -29,7 +29,6 @@ OWNERSHIP = {
     "analyses": ("assessment_id", "assessments"),
     "processing_jobs": ("assessment_id", "assessments"),
     "pose_frames": ("analysis_id", "analyses"),
-    "pose_landmarks": ("frame_id", "pose_frames"),
     "biomechanical_measurements": ("analysis_id", "analyses"),
     "attention_findings": ("analysis_id", "analyses"),
     "professional_reviews": ("finding_id", "attention_findings"),
