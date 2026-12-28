@@ -14,6 +14,9 @@ Guia operacional para fisioterapeutas e administradores de clínica. O estado t�
 
 O administrador da clínica gerencia sua equipe. O fisioterapeuta utiliza os recursos clínicos. O administrador global cuida de acesso/comercial e não recebe acesso automático aos prontuários.
 
+No primeiro acesso, abra o link do convite que chega por e-mail e crie a sua senha. O link vale por 3 dias; se vencer, peça outro
+ao administrador da clínica.
+
 Ainda não existe recuperação automática de senha. Em caso de esquecimento, procure o administrador responsável. Não compartilhe credenciais.
 
 Se houver identificação de **DEMO**, use exclusivamente informações fictícias.

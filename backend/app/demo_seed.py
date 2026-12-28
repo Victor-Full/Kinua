@@ -5,7 +5,7 @@ import getpass
 import os
 from datetime import date, timedelta
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 from sqlalchemy import delete, select
 
 from . import models as m
@@ -17,6 +17,13 @@ from .core.database import Base, owner_sessions
 from .core.security import digest, hasher, verify_password
 from .schemas import Login
 from .storage import get_storage, validate_storage_key
+
+
+class DemoAccount(UserCreate):
+    """A demonstração não recebe convite: a senha vem de quem a cria."""
+
+    password: str = Field(min_length=12, max_length=128)
+
 
 # Ownership edges, deliberately excluding actors and globally shared catalogs.
 OWNERSHIP = {
@@ -173,8 +180,7 @@ def seed_demo(factory, email, password, reset=False):
         raise ValueError(
             "Demo seed desabilitado. Exige ALLOW_DEMO_SEED=true explicitamente."
         )
-    # Same password/name/email validation as regular user provisioning.
-    body = UserCreate(name="Profissional Demonstração", email=email, password=password)
+    body = DemoAccount(name="Profissional Demonstração", email=email, password=password)
     with factory.begin() as db:
         existing = db.scalar(select(m.User).where(m.User.email == body.email.lower()))
         if existing:

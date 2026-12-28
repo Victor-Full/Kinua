@@ -1,4 +1,6 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect, Page } from "@playwright/test";
+import { acceptInvite, inviteLink } from "./convites";
 
 test.use({ timezoneId: "America/Bahia" });
 
@@ -54,7 +56,6 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
     .click();
   await page.getByLabel("Nome", { exact: true }).fill("Admin QA " + suffix);
   await page.getByLabel("E-mail", { exact: true }).fill(email);
-  await page.getByLabel("Senha inicial").fill(password);
   await page
     .getByRole("combobox", { name: "Clínica", exact: true })
     .selectOption(clinic.id);
@@ -66,7 +67,9 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
       r.url().endsWith("/api/platform/users") &&
       r.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Cadastrar usuário" }).click();
+  await page
+    .getByRole("button", { name: "Enviar convite", exact: true })
+    .click();
   const createdUserResponse = await createdUser;
   expect(createdUserResponse.status()).toBe(201);
   expect(createdUserResponse.request().postDataJSON()).toMatchObject({
@@ -81,10 +84,37 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
   ).json();
   const user = members[0];
 
+  // A pessoa convidada cria a própria senha pelo link do e-mail.
+  const guestContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  guest.setDefaultTimeout(12000);
+  const link = await inviteLink(page.request, email);
+  await guest.goto(link);
+  await expect(
+    guest.getByRole("heading", { name: `${clinicName} convidou você` }),
+  ).toBeVisible();
+  expect(guest.url()).not.toContain("#");
+  await guest.getByLabel("Seu nome").fill("Admin QA " + suffix);
+  await guest.getByLabel("Nova senha").fill(password);
+  await guest.screenshot({ path: "test-results/convite.png" });
+  expect((await new AxeBuilder({ page: guest }).analyze()).violations).toEqual(
+    [],
+  );
+  await guest.getByRole("button", { name: "Criar senha e aceitar" }).click();
+  await expect(
+    guest.getByRole("heading", { name: "Senha criada" }),
+  ).toBeVisible();
+  await guest.getByRole("link", { name: "Entrar" }).click();
+  await expect(
+    guest.getByRole("heading", { name: "Bem-vindo à KINUA" }),
+  ).toBeVisible();
+  await guest.goto(link);
+  await expect(guest.getByText(/^Este link não vale mais/)).toBeVisible();
+  await guestContext.close();
+
   const futureEmail = "future" + suffix + "@qa.local";
   await page.getByLabel("Nome", { exact: true }).fill("Future QA " + suffix);
   await page.getByLabel("E-mail", { exact: true }).fill(futureEmail);
-  await page.getByLabel("Senha inicial").fill(password);
   await page
     .getByRole("combobox", { name: "Clínica", exact: true })
     .selectOption(clinic.id);
@@ -96,7 +126,9 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
       r.url().endsWith("/api/platform/users") &&
       r.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Cadastrar usuário" }).click();
+  await page
+    .getByRole("button", { name: "Enviar convite", exact: true })
+    .click();
   const futureResponse = await futureCreated;
   expect(futureResponse.status()).toBe(201);
   expect(futureResponse.request().postDataJSON().access_starts_at).toBe(
@@ -106,6 +138,7 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
     await page.request.get("/api/platform/users?q=" + futureEmail)
   ).json();
   const futureUser = futureMembers[0];
+  await acceptInvite(page.request, futureEmail, password);
   const futureContext = await browser.newContext({
     baseURL: process.env.E2E_BASE_URL,
     timezoneId: "America/Bahia",
@@ -139,8 +172,9 @@ test("platform administration, trial, tenant workflow, suspension, expiry and ex
   await clinicPage
     .getByLabel("E-mail", { exact: true })
     .fill("physio" + suffix + "@qa.local");
-  await clinicPage.getByLabel("Senha inicial").fill(password);
-  await clinicPage.getByRole("button", { name: "Cadastrar usuário" }).click();
+  await clinicPage
+    .getByRole("button", { name: "Enviar convite", exact: true })
+    .click();
   await expect(
     clinicPage.getByRole("row").filter({ hasText: "physio" + suffix }),
   ).toBeVisible();

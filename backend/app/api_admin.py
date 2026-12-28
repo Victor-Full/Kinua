@@ -14,12 +14,16 @@ from .accounts import Actor, new_account
 from .core.access import access_state, utc
 from .core.database import get_db
 from .core.search import contains
-from .core.security import current_user, hasher, platform_admin
+from .core.security import current_user, platform_admin
 from .emails import queue_email
 from .schemas import NoNullCharacter
 from .services.serialization import row
 
 router = APIRouter()
+
+INVITES_PER_DAY = 50
+
+RESEND_AFTER = timedelta(minutes=2)
 
 Role = Literal["admin", "physiotherapist", "platform_admin"]
 
@@ -72,7 +76,6 @@ class UserCreate(Input):
     email: str = Field(
         min_length=3, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
     )
-    password: str = Field(min_length=12, max_length=128)
     role: Role = "physiotherapist"
     clinic_id: str | None = None
     is_active: bool = True
@@ -366,25 +369,79 @@ def users(
     ]
 
 
-def invite(db, person, clinic, access):
-    """Quem já tem conta mantém a própria senha e decide se entra na clínica."""
+def managed_member(db, actor, identifier, **options):
+    """O vínculo, se for de quem administra: da própria clínica ou da plataforma."""
+    member = db.get(m.ClinicMember, identifier, populate_existing=True, **options)
+    if not member or (
+        actor.role == "admin"
+        and (member.clinic_id != actor.clinic_id or member.role == "platform_admin")
+    ):
+        raise HTTPException(404, "Usuário não encontrado.")
+    return member
+
+
+def pending_member(db, actor, identifier):
+    member = managed_member(db, actor, identifier, with_for_update=True)
+    if not member.invite_pending:
+        raise HTTPException(409, "Este convite já foi respondido.")
+    return member
+
+
+def check_invites(db, actor, member=None):
+    """O convite sai para qualquer endereço: sem limite, viraria envio em massa."""
+    recent = (
+        select(func.count())
+        .select_from(m.AuditLog)
+        .where(
+            m.AuditLog.clinic_id == actor.clinic_id,
+            m.AuditLog.action.like("%.user_invited")
+            | m.AuditLog.action.like("%.invite_resent"),
+        )
+    )
+    if member and db.scalar(
+        recent.where(
+            m.AuditLog.resource_id == member.id,
+            m.AuditLog.created_at > m.now() - RESEND_AFTER,
+        )
+    ):
+        raise HTTPException(429, "O convite acabou de sair. Aguarde 2 minutos.")
+    if (
+        actor.role != "platform_admin"
+        and db.scalar(recent.where(m.AuditLog.created_at > m.now() - timedelta(days=1)))
+        >= INVITES_PER_DAY
+    ):
+        raise HTTPException(429, "Limite de convites por dia atingido. Tente amanhã.")
+
+
+def invite(db, body, clinic, access):
+    """A resposta é a mesma para quem já tem conta: não revela quem usa o KINUA."""
+    person = db.scalar(select(m.User).where(m.User.email == body.email.lower()))
+    if not person:
+        return new_account(
+            db,
+            clinic.id,
+            name=body.name,
+            email=body.email,
+            invite_pending=True,
+            **access,
+        )
     linked = db.execute(
         select(m.ClinicMember.clinic_id, m.Clinic.is_demo)
         .join(m.Clinic, m.Clinic.id == m.ClinicMember.clinic_id)
         .where(m.ClinicMember.user_id == person.id)
     ).all()
-    if (
-        access["role"] == "platform_admin"
-        or clinic.is_demo
-        or any(demo or identifier == clinic.id for identifier, demo in linked)
+    unused = not linked and not person.password_hash  # convite cancelado antes
+    if (access["role"] == "platform_admin" and not unused) or any(
+        demo or identifier == clinic.id for identifier, demo in linked
     ):
         raise HTTPException(409, "Não foi possível cadastrar este e-mail.")
+    if unused:
+        person.name = body.name
     member = m.ClinicMember(
         user_id=person.id, clinic_id=clinic.id, invite_pending=True, **access
     )
     db.add(member)
     db.flush()
-    queue_email(db, "clinic_invite", member)
     return member
 
 
@@ -404,8 +461,11 @@ def create_user(
     clinic = lock_clinic(db, body.clinic_id or actor.clinic_id)
     if clinic.is_demo and body.role == "platform_admin":
         raise HTTPException(403, "Administrador global não pertence à demonstração.")
+    if clinic.is_demo:
+        raise HTTPException(403, "A demonstração não envia convites.")
     if body.is_active:
         check_capacity(db, clinic)
+    check_invites(db, actor)
     if (
         body.access_starts_at
         and body.access_expires_at
@@ -418,28 +478,51 @@ def create_user(
         "access_starts_at": body.access_starts_at,
         "access_expires_at": body.access_expires_at,
     }
-    person = db.scalar(select(m.User).where(m.User.email == body.email.lower()))
-    if person:
-        u = invite(db, person, clinic, access)
-    else:
-        u = new_account(
-            db,
-            clinic.id,
-            name=body.name,
-            email=body.email,
-            password_hash=hasher.hash(body.password),
-            **access,
-        )
-        person = db.get(m.User, u.user_id)
+    u = invite(db, body, clinic, access)
+    queue_email(db, "clinic_invite", u)
     event(
         db,
         actor,
-        "platform.user_invited" if u.invite_pending else "platform.user_created",
+        "platform.user_invited",
         u.id,
         {"clinic_id": clinic.id, "role": u.role},
     )
     db.commit()
-    return user_view(u, person, clinic)
+    return user_view(u, db.get(m.User, u.user_id), clinic)
+
+
+@router.post("/platform/users/{identifier}/invite")
+@router.post("/admin/users/{identifier}/invite")
+def resend_invite(
+    identifier: str,
+    actor: Actor = Depends(managed_actor),
+    db: Session = Depends(get_db, scope="function"),
+):
+    """Manda o convite de novo. O link anterior deixa de valer no envio."""
+    lock_clinic(db, actor.clinic_id)
+    member = pending_member(db, actor, identifier)
+    check_invites(db, actor, member)
+    db.execute(delete(m.Email).where(m.Email.member_id == member.id))
+    queue_email(db, "clinic_invite", member)
+    event(db, actor, "platform.invite_resent", member.id)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/platform/users/{identifier}/invite/cancel")
+@router.post("/admin/users/{identifier}/invite/cancel")
+def cancel_invite(
+    identifier: str,
+    actor: Actor = Depends(managed_actor),
+    db: Session = Depends(get_db, scope="function"),
+):
+    """O vínculo some, e com ele o link e o e-mail que ainda não saiu."""
+    lock_clinic(db, actor.clinic_id)
+    member = pending_member(db, actor, identifier)
+    event(db, actor, "platform.invite_cancelled", member.id)
+    db.delete(member)
+    db.commit()
+    return {"ok": True}
 
 
 @router.patch("/platform/users/{identifier}")
@@ -461,18 +544,15 @@ def update_user(
             .execution_options(populate_existing=True)
         )
     )
-    u = db.get(m.ClinicMember, identifier, populate_existing=True)
-    if not u or (
-        actor.role == "admin"
-        and (u.clinic_id != actor.clinic_id or u.role == "platform_admin")
-    ):
-        raise HTTPException(404, "Usuário não encontrado.")
+    u = managed_member(db, actor, identifier)
     if actor.role != "platform_admin" and body.role == "platform_admin":
         raise HTTPException(403, "Permissão não autorizada.")
     if u.role == "platform_admin" and (
         body.is_active is False or (body.role and body.role != "platform_admin")
     ):
-        if not any(v.id != u.id and v.is_active for v in globals):
+        if not any(
+            v.id != u.id and v.is_active and not v.invite_pending for v in globals
+        ):
             raise HTTPException(
                 409, "Não é permitido remover o último platform_admin ativo."
             )

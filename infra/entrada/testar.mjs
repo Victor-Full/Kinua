@@ -123,7 +123,9 @@ const checks = {
   "tentativa de senha em série é barrada; o resto segue": async () => {
     const tries = [];
     for (let i = 0; i < 30; i++) {
-      const reply = await ask("/api/auth/login", {
+      // Criar a senha pelo convite divide o mesmo limite.
+      const path = i % 2 ? "login" : "activate";
+      const reply = await ask("/api/auth/" + path, {
         method: "POST",
         body: "{}",
       });

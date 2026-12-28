@@ -12,6 +12,7 @@ from app.core.access import access_state
 from app.core.security import hasher
 from app.main import app
 from app.storage import S3StorageProvider
+from tests.invites import accept
 
 NOW = datetime(2026, 9, 14, tzinfo=timezone.utc)
 
@@ -112,7 +113,6 @@ def test_clinic_admin_idor(auth):
             json={
                 "name": "Invalid",
                 "email": "other@test.local",
-                "password": "Test-password-123",
                 "clinic_id": "clinic-2",
             },
         ).status_code
@@ -124,7 +124,6 @@ def test_clinic_admin_idor(auth):
             json={
                 "name": "Invalid",
                 "email": "other@test.local",
-                "password": "Test-password-123",
                 "role": "platform_admin",
             },
         ).status_code
@@ -187,11 +186,11 @@ def test_administration_flow(platform, db):
         json={
             "name": "Clinic Admin",
             "email": "clinic@test.local",
-            "password": "Test-password-123",
             "role": "admin",
             "clinic_id": identifier,
         },
     ).json()
+    accept(db, "clinic@test.local")
     with TestClient(app, headers={"X-Requested-With": "Biometria"}) as clinic:
         assert (
             clinic.post(
@@ -205,7 +204,6 @@ def test_administration_flow(platform, db):
             json={
                 "name": "Physio QA",
                 "email": "physio@test.local",
-                "password": "Test-password-123",
             },
         )
         assert professional.status_code == 201
@@ -215,7 +213,6 @@ def test_administration_flow(platform, db):
                 json={
                     "name": "Overflow",
                     "email": "overflow@test.local",
-                    "password": "Test-password-123",
                 },
             ).status_code
             == 409
@@ -327,21 +324,22 @@ def _fresh_login(email: str):
         )
 
 
-def _platform_user(platform, clinic_id: str, email: str, **overrides):
+def _platform_user(platform, db, clinic_id: str, email: str, **overrides):
     body = {
         "name": "Access Regression",
         "email": email,
-        "password": "Test-password-123",
         "role": "physiotherapist",
         "clinic_id": clinic_id,
     }
     body.update(overrides)
     response = platform.post("/platform/users", json=body)
     assert response.status_code == 201, response.text
-    return response.json()
+    assert response.json()["access"]["code"] == "invite_pending"
+    accept(db, email)
+    return platform.get("/platform/users", params={"q": email}).json()[0]
 
 
-def test_new_user_lifetime_without_override_logs_in_immediately(platform):
+def test_new_user_lifetime_without_override_logs_in_immediately(platform, db):
     future = m.now() + timedelta(days=1)
     clinic = platform.post(
         "/platform/clinics",
@@ -358,6 +356,7 @@ def test_new_user_lifetime_without_override_logs_in_immediately(platform):
     assert clinic["access_expires_at"] is None
     user = _platform_user(
         platform,
+        db,
         clinic["id"],
         "lifetime-immediate@test.local",
         access_starts_at=None,
@@ -368,7 +367,7 @@ def test_new_user_lifetime_without_override_logs_in_immediately(platform):
     assert _fresh_login("lifetime-immediate@test.local").status_code == 200
 
 
-def test_new_user_monthly_inherits_clinic_window(platform):
+def test_new_user_monthly_inherits_clinic_window(platform, db):
     now = m.now()
     clinic = platform.post(
         "/platform/clinics",
@@ -380,19 +379,20 @@ def test_new_user_monthly_inherits_clinic_window(platform):
             "access_expires_at": (now + timedelta(days=30)).isoformat(),
         },
     ).json()
-    user = _platform_user(platform, clinic["id"], "monthly-inherit@test.local")
+    user = _platform_user(platform, db, clinic["id"], "monthly-inherit@test.local")
     assert user["access_starts_at"] is None
     assert user["access"]["allowed"] is True
     assert _fresh_login("monthly-inherit@test.local").status_code == 200
 
 
-def test_user_explicit_start_blocks_then_allows_same_account(platform):
+def test_user_explicit_start_blocks_then_allows_same_account(platform, db):
     clinic = platform.post(
         "/platform/clinics",
         json={"name": "Explicit user start", "plan_code": "lifetime"},
     ).json()
     user = _platform_user(
         platform,
+        db,
         clinic["id"],
         "future-user@test.local",
         access_starts_at=(m.now() + timedelta(days=1)).isoformat(),
@@ -409,12 +409,12 @@ def test_user_explicit_start_blocks_then_allows_same_account(platform):
     assert _fresh_login("future-user@test.local").status_code == 200
 
 
-def test_access_policy_distinguishes_user_and_clinic_blocks(platform):
+def test_access_policy_distinguishes_user_and_clinic_blocks(platform, db):
     clinic = platform.post(
         "/platform/clinics",
         json={"name": "Access state ordering", "plan_code": "monthly"},
     ).json()
-    user = _platform_user(platform, clinic["id"], "states@test.local")
+    user = _platform_user(platform, db, clinic["id"], "states@test.local")
 
     assert (
         platform.patch(
@@ -512,7 +512,6 @@ def test_user_access_start_requires_timezone(platform):
         json={
             "name": "Naive date",
             "email": "naive-date@test.local",
-            "password": "Test-password-123",
             "clinic_id": clinic["id"],
             "access_starts_at": "2026-09-16T00:30:00",
         },

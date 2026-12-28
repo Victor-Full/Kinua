@@ -24,6 +24,7 @@ from starlette.background import BackgroundTask
 from . import models as m
 from . import schemas as s
 from .accounts import Actor, clinic_choices, memberships
+from .api_activation import router as activation_router
 from .api_admin import router as admin_router
 from .api_protocols import router as protocol_router
 from .api_video import router as video_router
@@ -40,7 +41,6 @@ from .core.login_limit import (
 )
 from .core.search import contains
 from .core.security import (
-    DUMMY_HASH,
     SignedIn,
     admin,
     current_user,
@@ -63,6 +63,7 @@ from .services.serialization import analysis_series, assessment_result, row
 from .storage import get_storage, media_prefix, normalize_image
 
 app = FastAPI(title="KINUA API", version="2.3.0")
+app.include_router(activation_router)
 app.include_router(admin_router)
 app.include_router(video_router)
 app.include_router(protocol_router)
@@ -191,7 +192,7 @@ def login(
         select(m.User.id, m.User.password_hash).where(m.User.email == email)
     ).first()
     db.rollback()  # libera a conexão durante a conferência da senha, que é lenta
-    valid = verify_password(found.password_hash if found else DUMMY_HASH, body.password)
+    valid = verify_password(found.password_hash if found else None, body.password)
     user = db.get(m.User, found.id) if valid and found else None
     if not user:
         raise HTTPException(401, "E-mail ou senha inválidos.")

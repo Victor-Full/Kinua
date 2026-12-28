@@ -22,6 +22,7 @@ export type ClinicExtension = Body["Extension"];
 export type UserCreate = Body["UserCreate"];
 export type UserPatch = Body["UserPatch"];
 export type LoginInput = Body["Login"];
+export type Activation = Body["Activation"];
 
 // Respostas: derivadas dos esquemas conferidos em tempo de execução.
 export type User = z.infer<typeof schemas.userSchema>;
@@ -43,3 +44,4 @@ export type ProtocolStep = z.infer<typeof schemas.protocolStepSchema>;
 export type Clinic = z.infer<typeof schemas.clinicSchema>;
 export type Access = Clinic["access"];
 export type Member = z.infer<typeof schemas.memberSchema>;
+export type Invite = z.infer<typeof schemas.inviteSchema>;

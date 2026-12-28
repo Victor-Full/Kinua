@@ -45,7 +45,6 @@ export default function UserAccess({
     const form = e.currentTarget;
     const f = new FormData(form);
     const is_active = formText(f, "is_active") === "true";
-    let invited = false;
     setMessage("");
     if (
       selected &&
@@ -70,25 +69,44 @@ export default function UserAccess({
           suspension_reason: formText(f, "suspension_reason") || null,
         });
       else
-        invited = await kinua
-          .createMember(scope, {
-            ...access,
-            name: formText(f, "name"),
-            email: formText(f, "email"),
-            password: formText(f, "password"),
-            is_active: true,
-            ...(platform ? { clinic_id: formText(f, "clinic_id") } : {}),
-          })
-          .then((member) => member.access.code === "invite_pending");
+        await kinua.createMember(scope, {
+          ...access,
+          name: formText(f, "name"),
+          email: formText(f, "email"),
+          is_active: true,
+          ...(platform ? { clinic_id: formText(f, "clinic_id") } : {}),
+        });
     });
     if (!saved) return;
     setSelected(null);
     form.reset();
     setMessage(
-      invited
-        ? "Convite criado. Esta pessoa já usa o KINUA: ela continua com a senha que tem e aceita o convite ao entrar."
-        : "Acesso salvo.",
+      selected
+        ? "Acesso salvo."
+        : "Convite a caminho do e-mail. A pessoa cria a própria senha pelo link, que vale por 3 dias.",
     );
+  }
+  async function resend(member: Member) {
+    setMessage("");
+    if (await action.run(() => kinua.resendInvite(scope, member.id)))
+      setMessage(
+        `Convite reenviado para ${member.email}. O link anterior deixa de valer.`,
+      );
+  }
+  async function cancelInvite(member: Member) {
+    setMessage("");
+    if (
+      !(await confirm({
+        title: "Retirar convite?",
+        message: `O link enviado para ${member.email} deixa de funcionar.`,
+        confirmLabel: "Retirar convite",
+      }))
+    )
+      return;
+    if (await action.run(() => kinua.cancelInvite(scope, member.id))) {
+      if (selected?.id === member.id) setSelected(null);
+      setMessage("Convite retirado.");
+    }
   }
   return (
     <section className="panel">
@@ -100,10 +118,18 @@ export default function UserAccess({
         clinics={clinics}
       />
       {busy && <p role="status">Carregando…</p>}
-      <MemberTable members={members} onSelect={setSelected} />
+      <MemberTable
+        members={members}
+        busy={busy}
+        onSelect={setSelected}
+        onResend={(member) => void resend(member)}
+        onCancelInvite={(member) => void cancelInvite(member)}
+      />
       {!busy && !members.length && <p>Nenhum usuário encontrado.</p>}
       <h3>
-        {selected ? "Editar acesso de " + selected.name : "Cadastrar usuário"}
+        {selected
+          ? "Editar acesso de " + selected.name
+          : "Convidar para a equipe"}
       </h3>
       <MemberForm
         key={selected?.id || "new"}

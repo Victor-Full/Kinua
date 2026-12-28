@@ -124,7 +124,8 @@ class User(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     email: Mapped[str] = mapped_column(String(254), unique=True)
     name: Mapped[str] = mapped_column(String(160))
-    password_hash: Mapped[str] = mapped_column(Text)
+    # Vazio: convidada que ainda não criou a senha. Não entra no sistema.
+    password_hash: Mapped[str | None] = mapped_column(Text)
     # Número no conselho profissional (CREFITO).
     registration: Mapped[str] = mapped_column(String(80), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(
@@ -153,7 +154,7 @@ class ClinicMember(Base):
     clinic_id: Mapped[str] = mapped_column(ForeignKey("clinics.id"), index=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     role: Mapped[str] = mapped_column(String(20), default="physiotherapist")
-    # Quem já tem conta só entra na clínica nova depois de aceitar.
+    # Ninguém entra na clínica antes de aceitar o convite.
     invite_pending: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default="false"
     )
@@ -194,6 +195,22 @@ class LoginAttempt(Base):
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     count: Mapped[int] = mapped_column(Integer, default=0)
     window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AccountLink(Base):
+    """Link de uso único enviado por e-mail. O banco só conhece o resumo dele."""
+
+    __tablename__ = "account_links"
+    __table_args__ = (one_of("account_links", "kind", "invite"),)
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    member_id: Mapped[str | None] = mapped_column(
+        ForeignKey("clinic_members.id", ondelete="CASCADE"), index=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 class Email(Base):

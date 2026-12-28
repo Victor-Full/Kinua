@@ -10,6 +10,7 @@ import {
   type APIRequestContext,
   type Page,
 } from "@playwright/test";
+import { acceptInvite, inviteLink } from "./convites";
 
 const BASE = process.env.E2E_BASE_URL ?? "";
 const PASSWORD = process.env.E2E_PASSWORD!;
@@ -292,10 +293,10 @@ test("uma clínica não alcança nada da outra, nem sem sessão", async ({
     await create(platform, "platform/users", {
       name: "Invasor",
       email,
-      password: PASSWORD,
       role: "admin",
       clinic_id: clinic.id,
     });
+    await acceptInvite(platform, email, PASSWORD);
     await login(intruder, email);
 
     const reads = [
@@ -347,7 +348,6 @@ test("uma clínica não alcança nada da outra, nem sem sessão", async ({
       data: {
         name: "Promovido",
         email: `promovido${suffix}@qa.local`,
-        password: PASSWORD,
         role: "platform_admin",
       },
     });
@@ -633,4 +633,58 @@ test("identificador inválido ou inexistente não vira erro interno", async ({
         399,
       );
     }
+});
+
+test("link de convite: adulterado, repetido, retirado ou usado para tomar conta alheia", async ({
+  page,
+  playwright,
+}) => {
+  await login(page.request);
+  const guest = await playwright.request.newContext({ baseURL: BASE });
+  const answer = (path: string, data: object) =>
+    guest.post("/api/auth/activate" + path, { headers, data });
+  const account = { name: "Invasor", password: PASSWORD };
+  try {
+    const email = `convite${Date.now()}@qa.local`;
+    const invited = await create(page.request, "admin/users", {
+      name: "Convidada",
+      email,
+    });
+    // Nem quem convida recebe o código: só a caixa de e-mail da pessoa.
+    expect(JSON.stringify(invited)).not.toMatch(/token|convite#/);
+    const token = (await inviteLink(page.request, email)).split("#")[1];
+    const altered = (token[0] === "a" ? "b" : "a") + token.slice(1);
+    for (const fake of [altered, token.slice(0, -1), token + "x", "' OR 1=1--"])
+      expect((await answer("", { ...account, token: fake })).status()).toBe(
+        410,
+      );
+    // Dois pedidos ao mesmo tempo: só um cria a senha.
+    const both = await Promise.all(
+      [1, 2].map(() => answer("", { ...account, token })),
+    );
+    expect(both.map((reply) => reply.status()).sort()).toEqual([200, 410]);
+    expect((await answer("/check", { token })).status()).toBe(410);
+
+    // Convidar quem já tem conta não dá link: a senha dela não pode ser trocada.
+    const known = await page.request.post("/api/admin/users", {
+      headers,
+      data: { name: "Vítima", email: process.env.E2E_EMAIL },
+    });
+    expect(known.status()).toBe(409);
+
+    const second = `retirado${Date.now()}@qa.local`;
+    const { id } = await create(page.request, "admin/users", {
+      name: "Retirada",
+      email: second,
+    });
+    const removed = (await inviteLink(page.request, second)).split("#")[1];
+    const cancel = `/api/admin/users/${id}/invite/cancel`;
+    expect((await guest.post(cancel, { headers })).status()).toBe(401);
+    expect((await page.request.post(cancel, { headers })).status()).toBe(200);
+    expect((await answer("", { ...account, token: removed })).status()).toBe(
+      410,
+    );
+  } finally {
+    await guest.dispose();
+  }
 });

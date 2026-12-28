@@ -4,6 +4,7 @@ O texto é escrito só na hora do envio e nunca leva dado de paciente. Se o sist
 cair entre o envio e o registro, a mensagem sai de novo com o mesmo Message-ID.
 """
 
+import secrets
 import smtplib
 import ssl
 import time
@@ -11,26 +12,57 @@ from datetime import timedelta
 from email.message import EmailMessage
 from email.utils import formatdate
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from . import models as m
 from .core.config import settings
 from .core.database import SessionLocal
+from .core.security import digest
 
 # Com espera dobrando a cada falha, até 6 horas: a última tentativa sai cerca de um dia depois.
 MAX_ATTEMPTS = 12
 KEEP_FAILED = timedelta(days=30)
+INVITE_LASTS = timedelta(hours=72)
 
 
 def queue_email(db: Session, kind: str, member: m.ClinicMember) -> None:
     db.add(m.Email(kind=kind, member_id=member.id))
 
 
-def _clinic_invite(user: m.User, member: m.ClinicMember, clinic: m.Clinic):
+def _invite_link(db: Session, user: m.User, member: m.ClinicMember) -> str:
+    """O link nasce no envio: não fica guardado, e o prazo conta da chegada."""
+    db.execute(delete(m.AccountLink).where(m.AccountLink.member_id == member.id))
+    token = secrets.token_urlsafe(32)
+    db.add(
+        m.AccountLink(
+            token_hash=digest(token),
+            kind="invite",
+            user_id=user.id,
+            member_id=member.id,
+            expires_at=m.now() + INVITE_LASTS,
+        )
+    )
+    # Depois do `#`, o navegador não manda o código ao servidor nem aos registros.
+    return f"{settings().public_url}/convite#{token}"
+
+
+def _clinic_invite(db: Session, user: m.User, member: m.ClinicMember, clinic: m.Clinic):
     if not member.invite_pending:
         return None  # já respondeu
+    if not user.password_hash:
+        # Sem o nome da pessoa: quem o digitou foi outra, e o texto seria dela.
+        return (
+            "Convite para uma clínica no KINUA",
+            "Olá.\n\n"
+            f"A clínica {clinic.name} convidou você para a equipe dela no KINUA.\n\n"
+            "Crie a sua senha para entrar:\n"
+            f"{_invite_link(db, user, member)}\n\n"
+            "O link vale por 3 dias e só funciona uma vez. Se ele vencer, peça outro"
+            " à clínica.\n\n"
+            "Se você não conhece essa clínica, ignore esta mensagem.\n",
+        )
     return (
         "Convite para uma clínica no KINUA",
         f"Olá, {user.name}.\n\n"
@@ -52,7 +84,7 @@ def compose(db: Session, email: m.Email) -> EmailMessage | None:
         .join(m.Clinic, m.Clinic.id == m.ClinicMember.clinic_id)
         .where(m.ClinicMember.id == email.member_id)
     ).one()
-    written = MESSAGES[email.kind](user, member, clinic)
+    written = MESSAGES[email.kind](db, user, member, clinic)
     if not written:
         return None
     message = EmailMessage()

@@ -19,7 +19,6 @@ def invite(client, email="user2@test.local", **extra):
         json={
             "name": "Nome digitado",
             "email": email,
-            "password": "Outra-senha-12345",
             **extra,
         },
     )

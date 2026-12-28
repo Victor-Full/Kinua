@@ -12,7 +12,13 @@
 
 - `users` é a pessoa: um e-mail, uma senha. `clinic_members` é o vínculo com cada clínica, com perfil, prazos e suspensão próprios.
 - Quem tem uma clínica entra direto. Quem tem mais de uma, ou um convite, escolhe ao entrar. Antes da escolha, nenhuma rota clínica abre (409).
-- Cadastrar um e-mail que já tem conta cria um convite. A senha digitada é ignorada, a clínica não vê o nome da pessoa e nada abre até ela aceitar.
+- Cadastrar é sempre convidar, por e-mail. Ninguém escolhe nem conhece a senha de outra pessoa.
+- Quem ainda não tem conta recebe um link de 72 horas, que funciona uma vez, e cria a própria senha. Quem já tem conta não recebe
+  link: entra com a senha que usa e aceita ou recusa.
+- A resposta do cadastro é a mesma nos dois casos, e a clínica não vê o nome da pessoa até ela aceitar.
+- O convite pode ser reenviado (espera de 2 minutos, e o link anterior deixa de valer) ou retirado. Cada clínica envia até 50 por dia.
+- Senha: de 12 a 128 caracteres, sem exigir símbolo. O sistema recusa a que contém o e-mail ou "kinua" e a que já apareceu em
+  vazamentos, pela lista pública Pwned Passwords. Só os 5 primeiros caracteres do hash saem do servidor. Lista fora do ar não impede o cadastro.
 - Suspender alguém fecha só as sessões daquela clínica. O convite ocupa uma vaga do plano.
 - Conta de demonstração não entra em clínica real, nem o contrário.
 - Em `/admin/users` e `/platform/users`, `id` é o do vínculo, não o da pessoa.

@@ -20,28 +20,65 @@ describe("usuários e acessos", () => {
     vi.spyOn(kinua, "members").mockResolvedValue([member]);
   });
 
-  it("cadastra na própria clínica sem enviar clínica escolhida", async () => {
+  it("convida para a própria clínica sem enviar clínica escolhida nem senha", async () => {
     const create = vi.spyOn(kinua, "createMember").mockResolvedValue(member);
     renderScreen(<UserAccess />);
     await screen.findByText("Bia");
     type("Nome", "Bia");
     type("E-mail", "bia@qa.local");
-    type("Senha inicial", "senha-de-teste-longa");
-    send("Senha inicial");
-    await screen.findByText("Acesso salvo.");
+    send("Nome");
+    await screen.findByText(/^Convite a caminho/);
     expect(create).toHaveBeenCalledWith("clinic", {
       name: "Bia",
       email: "bia@qa.local",
-      password: "senha-de-teste-longa",
       role: "physiotherapist",
       is_active: true,
       access_starts_at: null,
       access_expires_at: null,
     });
-    // A senha não fica na tela depois de salva.
-    expect(screen.getByLabelText<HTMLInputElement>("Senha inicial").value).toBe(
-      "",
+    expect(screen.queryByLabelText(/senha/i)).toBeNull();
+  });
+
+  it("reenvia ou retira o convite que ainda não foi respondido", async () => {
+    const pending = {
+      ...member,
+      access: { ...member.access, allowed: false, code: "invite_pending" },
+    };
+    vi.spyOn(kinua, "members").mockResolvedValue([pending]);
+    const resend = vi
+      .spyOn(kinua, "resendInvite")
+      .mockRejectedValueOnce(new Error("Aguarde 2 minutos."))
+      .mockResolvedValue({});
+    const cancel = vi.spyOn(kinua, "cancelInvite").mockResolvedValue({});
+    renderScreen(<UserAccess />);
+    await screen.findByText("Bia");
+    const again = "Reenviar convite de " + member.email;
+    click(again);
+    await screen.findByText("Aguarde 2 minutos.");
+    click(again);
+    await screen.findByText(/^Convite reenviado/);
+    expect(resend).toHaveBeenLastCalledWith("clinic", "m1");
+
+    click("Gerenciar");
+    const remove = "Retirar convite de " + member.email;
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLButtonElement>("button", { name: remove })
+          .disabled,
+      ).toBe(false),
     );
+    click(remove);
+    await screen.findByRole("alertdialog");
+    click("Cancelar");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(cancel).not.toHaveBeenCalled();
+    click(remove);
+    await screen.findByRole("alertdialog");
+    click("Retirar convite");
+    await screen.findByText("Convite retirado.");
+    expect(cancel).toHaveBeenCalledWith("clinic", "m1");
+    // A edição aberta era do convite que não existe mais.
+    expect(screen.queryByLabelText("Estado")).toBeNull();
   });
 
   it("só suspende depois de confirmar", async () => {

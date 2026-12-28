@@ -26,15 +26,6 @@ export default function MemberForm({
           <>
             <TextField label="Nome" name="name" required minLength={2} />
             <TextField label="E-mail" name="email" type="email" required />
-            <TextField
-              label="Senha inicial"
-              name="password"
-              type="password"
-              minLength={12}
-              maxLength={128}
-              autoComplete="new-password"
-              required
-            />
             {platform && (
               <SelectField label="Clínica" name="clinic_id" required>
                 {clinics.map((c) => (
@@ -88,7 +79,7 @@ export default function MemberForm({
         )}
       </div>
       <Button type="submit" disabled={busy}>
-        {member ? "Salvar acesso" : "Cadastrar usuário"}
+        {member ? "Salvar acesso" : "Enviar convite"}
       </Button>
       {member && (
         <Button variant="secondary" onClick={onCancel}>

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { acceptInvite } from "./convites";
 
 const headers = {
   "X-Requested-With": "Biometria",
@@ -173,12 +174,12 @@ test("uma clínica não abre o endereço de paciente ou avaliação de outra", a
     data: {
       name: "Outra pessoa",
       email,
-      password: process.env.E2E_PASSWORD,
       clinic_id: (await clinic.json()).id,
       role: "admin",
     },
   });
   expect(member.status()).toBe(201);
+  await acceptInvite(admin.request, email, process.env.E2E_PASSWORD!);
   await platform.close();
 
   const context = await browser.newContext({ baseURL });

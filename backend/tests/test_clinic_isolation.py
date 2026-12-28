@@ -33,6 +33,7 @@ SHARED = {
     "sessions",
     "login_attempts",
     "emails",
+    "account_links",
     "protocol_categories",
     "protocols",
     "protocol_versions",
