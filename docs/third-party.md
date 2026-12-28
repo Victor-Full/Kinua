@@ -1,6 +1,6 @@
 # Componentes de terceiros e versões
 
-Atualizado em 22/12/2026. Dependências são instaladas a partir de PyPI/npm e preservam as licenças de cada projeto. Antes de redistribuição comercial, revisar licenças/metadados das versões efetivamente resolvidas.
+Atualizado em 28/12/2026. Dependências são instaladas a partir de PyPI/npm e preservam as licenças de cada projeto. Antes de redistribuição comercial, revisar licenças/metadados das versões efetivamente resolvidas.
 
 ## Runtime principal
 
@@ -20,10 +20,10 @@ Atualizado em 22/12/2026. Dependências são instaladas a partir de PyPI/npm e p
 | Cryptography | 51.0.1 |
 | MediaPipe Python | 0.10.35 |
 | OpenCV contrib Python | 5.0.0.93 |
-| Pillow | 12.3.0 |
+| Pillow | 13.0.0 |
 | ReportLab | 5.0.1 |
 | boto3 | 1.43.93 |
-| pypdf | 6.18.1 |
+| pypdf | 7.4.2 |
 | Next.js resolvido | 16.5.3 |
 | React resolvido | 19.3.1 |
 | React DOM resolvido | 19.3.1 |

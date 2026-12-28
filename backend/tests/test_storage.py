@@ -30,3 +30,18 @@ def test_small_image_rejected():
     Image.new("RGB", (10, 10)).save(source, "PNG")
     with pytest.raises(HTTPException):
         normalize_image(source.getvalue())
+
+
+@pytest.mark.parametrize("fmt", ["TIFF", "GIF", "BMP"])
+def test_other_formats_never_reach_their_reader(fmt, monkeypatch):
+    source = io.BytesIO()
+    Image.new("RGB", (100, 200)).save(source, fmt)
+    Image.init()
+    opened = []
+    reader, accept = Image.OPEN[fmt]
+    monkeypatch.setitem(
+        Image.OPEN, fmt, (lambda *a: opened.append(fmt) or reader(*a), accept)
+    )
+    with pytest.raises(HTTPException):
+        normalize_image(source.getvalue())
+    assert not opened
