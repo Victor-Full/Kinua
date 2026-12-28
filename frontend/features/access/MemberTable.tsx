@@ -40,30 +40,32 @@ export default function MemberTable({
             {u.last_login_at ? formatExpiry(u.last_login_at) : "Nunca acessou"}
           </td>
           <td>
-            <Button variant="secondary" onClick={() => onSelect(u)}>
-              Gerenciar
-            </Button>
-            {u.access.code === "invite_pending" && (
-              <>
-                {" "}
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  aria-label={`Reenviar convite de ${u.email}`}
-                  onClick={() => onResend(u)}
-                >
-                  Reenviar convite
-                </Button>{" "}
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  aria-label={`Retirar convite de ${u.email}`}
-                  onClick={() => onCancelInvite(u)}
-                >
-                  Retirar convite
-                </Button>
-              </>
-            )}
+            <div className="button-row">
+              {" "}
+              <Button variant="secondary" onClick={() => onSelect(u)}>
+                Gerenciar
+              </Button>
+              {u.access.code === "invite_pending" && (
+                <>
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    aria-label={`Reenviar convite de ${u.email}`}
+                    onClick={() => onResend(u)}
+                  >
+                    Reenviar convite
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    aria-label={`Retirar convite de ${u.email}`}
+                    onClick={() => onCancelInvite(u)}
+                  >
+                    Retirar convite
+                  </Button>
+                </>
+              )}
+            </div>
           </td>
         </tr>
       ))}
