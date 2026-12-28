@@ -7,8 +7,8 @@ A situação de cada parte está em [`estado-atual.md`](estado-atual.md).
 
 1. **Backend, segurança**, em 7 etapas (andamento no [`CONTEXTO.md`](frontend/CONTEXTO.md)): e-mail, convite, senha, segundo fator
    para todos, sessão e formato das respostas, prontos. A chave de acesso fica para depois do piloto.
-2. **Operação**, em 5 etapas: registros de erro, saúde do processador, vigia com avisos e backup com restauração de teste (prontos), e
-   atualização em um comando com guia de incidentes.
+2. **Operação**, em 5 etapas: registros de erro, saúde do processador, vigia com avisos, backup com restauração de teste e
+   atualização em um comando com [guia para cada aviso](avisos.md). Pronta no código; falta ligar no servidor.
 3. **Backup:** banco e arquivos em outro local, metas de perda e de tempo de volta. O teste de restauração já é mensal e automático.
 4. **Servidor e homologação:** escolher o servidor, tornar o repositório privado, publicar com HTTPS e repetir lá o teste de carga.
 5. **Validação final:** [roteiro em aparelhos reais](frontend/ROTEIRO-APARELHOS.md), teste de invasão externo e clínica piloto.

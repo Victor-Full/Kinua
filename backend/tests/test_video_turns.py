@@ -1,6 +1,10 @@
 """Rodízio da fila: uma clínica com muitos vídeos não atrasa as outras."""
 
+import os
+import signal
+import threading
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy.exc import OperationalError
@@ -95,10 +99,35 @@ def test_worker_waits_when_database_is_down(monkeypatch):
 
     monkeypatch.setattr(jobs, "claim", claim)
     monkeypatch.setattr(jobs, "pulse", lambda _part: None)
-    monkeypatch.setattr(jobs.time, "sleep", waits.append)
+    monkeypatch.setattr(jobs.stopping, "wait", waits.append)
     monkeypatch.setattr("sys.argv", ["jobs", "--once"])
     jobs.main()
     assert answers == [] and waits == [5]
+
+
+def test_stopping_finishes_the_current_video(queue, db, monkeypatch):
+    """Uma atualização não interrompe o vídeo de ninguém, nem começa outro."""
+    monkeypatch.setattr(jobs, "SessionLocal", db.app_sessions)
+    monkeypatch.setattr(jobs, "send_forever", lambda: None)
+    monkeypatch.setattr(jobs, "pulse", lambda _part: None)
+    monkeypatch.setattr(jobs, "stopping", threading.Event())
+    queue(1, "primeiro", -2)
+    queue(2, "segundo", -1)
+    ran = []
+
+    def video(command, **_):
+        ran.append(command)
+        os.kill(os.getpid(), signal.SIGTERM)
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(jobs.subprocess, "run", video)
+    monkeypatch.setattr("sys.argv", ["jobs"])
+    before = signal.getsignal(signal.SIGTERM)
+    try:
+        jobs.main()
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    assert len(ran) == 1
 
 
 def test_long_wait_becomes_an_alert(queue, db, monkeypatch):

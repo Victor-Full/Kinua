@@ -43,7 +43,7 @@ Não há clínica usando esta versão. Todos os dados usados no desenvolvimento 
 
 ## O que falta para a entrega
 
-1. Operação: atualização em um comando. Registros de erro, saúde do processador, vigia e restauração de teste automática estão prontos.
+1. Operação: pronta no código (registros de erro, saúde do processador, vigia, restauração de teste e atualização em um comando). Falta ligar no servidor.
 2. Escolher onde guardar o backup (a cópia de banco e arquivos já está pronta) e quais e-mails recebem os avisos.
 3. Servidor escolhido, repositório privado e homologação.
 4. Roteiro em aparelhos reais, teste de invasão externo e clínica piloto.

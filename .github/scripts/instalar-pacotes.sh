@@ -13,6 +13,9 @@ for attempt in 1 2 3; do
     exec sudo apt-get install -y "$@"
   fi
   echo "Tentativa $attempt de baixar os pacotes falhou."
-  sleep 10
+  # O espelho da Azure às vezes fica a 80 KB/s: as próximas usam o servidor oficial.
+  sudo sed -i 's|azure\.archive\.ubuntu\.com|archive.ubuntu.com|' \
+    $(ls /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2> /dev/null)
+  sleep 5
 done
 exit 1

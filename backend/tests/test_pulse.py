@@ -61,7 +61,7 @@ def test_the_queue_gives_a_sign_on_every_turn(monkeypatch):
     monkeypatch.setattr(jobs, "claim", lambda: None)
     monkeypatch.setattr(jobs, "clean_up_hourly", lambda last: last)
     monkeypatch.setattr(jobs, "send_forever", lambda: None)
-    monkeypatch.setattr(jobs.time, "sleep", lambda _: None)
+    monkeypatch.setattr(jobs.stopping, "wait", lambda _: None)
     monkeypatch.setattr("sys.argv", ["jobs", "--once"])
     jobs.main()
     assert seen == ["videos"]

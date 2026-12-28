@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+import signal
 import subprocess
 import sys
 import threading
@@ -373,11 +374,19 @@ def run_job(job_id, token):
         )
 
 
+stopping = threading.Event()
+
+
+def stop_after_this(*_):
+    """Pediram para parar: termina o vídeo em andamento e não pega outro."""
+    stopping.set()
+
+
 def work(once=False):
     """A fila: um vídeo por vez. Os e-mails andam à parte."""
     threading.Thread(target=send_forever, name="emails", daemon=True).start()
     cleaned_at = None
-    while True:
+    while not stopping.is_set():
         try:
             pulse("videos")
             job_id = claim()
@@ -385,7 +394,7 @@ def work(once=False):
         except OperationalError as error:
             # Banco reiniciando ou ocupado: o processador espera, em vez de cair.
             failure("database_unavailable", error, logging.WARNING)
-            time.sleep(5)
+            stopping.wait(5)
             continue
         if job_id:
             with SessionLocal() as db:
@@ -429,7 +438,7 @@ def work(once=False):
                 )
         if once:
             return
-        time.sleep(1)
+        stopping.wait(1)
 
 
 def main():
@@ -443,6 +452,7 @@ def main():
         with counting(background=False):
             run_job(args.job, args.token)
         return
+    signal.signal(signal.SIGTERM, stop_after_this)
     with counting():
         work(once=args.once)
 

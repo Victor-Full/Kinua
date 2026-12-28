@@ -8,5 +8,7 @@ RUN mkdir -p /app/data/media && chown -R appuser:appuser /app
 USER appuser
 ENV POSE_MODEL_PATH=/app/models/pose_landmarker_lite.task
 RUN python -m app.vision.provider
+ARG KINUA_RELEASE=development
+ENV KINUA_RELEASE=${KINUA_RELEASE}
 EXPOSE 8000
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers ${BACKEND_COPIES:-1} --no-access-log"]

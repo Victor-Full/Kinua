@@ -5,6 +5,13 @@ x-registros: &registros
     max-size: 10m
     max-file: '5'
 
+# A imagem da API, do processador e do vigia. A versão vem de ops/atualizar.sh.
+x-imagem: &imagem
+  context: .
+  dockerfile: infra/backend.Dockerfile
+  args:
+    KINUA_RELEASE: ${KINUA_RELEASE:-development}
+
 # O que a API, o processador e o vigia usam igual.
 x-ambiente: &ambiente
   ENVIRONMENT: ${ENVIRONMENT:-development}
@@ -50,9 +57,7 @@ services:
     restart: unless-stopped
     logging: *registros
   backend:
-    build:
-      context: .
-      dockerfile: infra/backend.Dockerfile
+    build: *imagem
     environment:
       <<: *ambiente
       DB_CONNECTIONS: ${DB_CONNECTIONS:-15}
@@ -70,9 +75,7 @@ services:
     restart: unless-stopped
     logging: *registros
   worker:
-    build:
-      context: .
-      dockerfile: infra/backend.Dockerfile
+    build: *imagem
     command: [python, -m, app.jobs]
     deploy:
       replicas: ${WORKER_COPIES:-1}
@@ -90,15 +93,17 @@ services:
       timeout: 10s
       start_period: 1m
       retries: 1
+    # Ao parar, termina o vídeo em andamento (até 4 minutos). O init repassa o
+    # pedido de parar mesmo antes de o processador estar pronto para ouvir.
+    init: true
+    stop_grace_period: 5m
     restart: unless-stopped
     logging: *registros
   # Confere o sistema a cada minuto e avisa por e-mail. Sobe com:
   # docker compose --profile vigia up -d --build
   vigia:
     profiles: [vigia]
-    build:
-      context: .
-      dockerfile: infra/backend.Dockerfile
+    build: *imagem
     command: [python, -m, app.watch]
     environment:
       <<: [*ambiente, *envio]
