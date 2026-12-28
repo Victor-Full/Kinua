@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import os
 from datetime import timedelta
 from typing import Literal
@@ -13,6 +14,7 @@ from fastapi import (
     Response,
     UploadFile,
 )
+from fastapi.exceptions import ResponseValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import func, literal, select
@@ -21,6 +23,7 @@ from sqlalchemy.orm import Session as DBSession
 from starlette.background import BackgroundTask
 
 from . import models as m
+from . import responses as r
 from . import schemas as s
 from .accounts import Actor, audit_person, clinic_choices, memberships
 from .api_account import router as account_router
@@ -66,7 +69,19 @@ from .services.comparison import compare
 from .services.serialization import analysis_series, assessment_result, row
 from .storage import get_storage, media_prefix, normalize_image
 
-app = FastAPI(title="KINUA API", version="2.3.0")
+logger = logging.getLogger("kinua.api")
+
+
+def documentation(environment: str) -> dict:
+    """Em produção a API não publica a lista das próprias rotas."""
+    if environment == "production":
+        return {"openapi_url": None}
+    return {}
+
+
+app = FastAPI(
+    title="KINUA API", version="2.3.0", **documentation(settings().environment)
+)
 app.include_router(account_router)
 app.include_router(two_factor_router)
 app.include_router(admin_router)
@@ -74,7 +89,7 @@ app.include_router(video_router)
 app.include_router(protocol_router)
 
 
-@app.get("/comparisons")
+@app.get("/comparisons", response_model=r.Comparison)
 def comparison(
     a: str,
     b: str,
@@ -145,6 +160,18 @@ async def database_busy(request, exc):
     )
 
 
+@app.exception_handler(ResponseValidationError)
+async def unexpected_answer(request, exc):
+    # Só os nomes dos campos: o erro completo traz dado de paciente para o log.
+    fields = sorted({".".join(map(str, e["loc"][1:])) for e in exc.errors()})[:10]
+    route = request.scope["route"].path
+    logger.error("Resposta fora do contrato em %s: %s", route, fields)
+    return JSONResponse(
+        {"detail": "Não foi possível montar a resposta. Tente novamente."},
+        status_code=500,
+    )
+
+
 @app.exception_handler(DataError)
 async def invalid_data(request, exc):
     return JSONResponse({"detail": "Dado inválido na solicitação."}, status_code=422)
@@ -158,23 +185,23 @@ async def conflict(request, exc):
     )
 
 
-@app.get("/health/live")
+@app.get("/health/live", response_model=r.Health)
 def health_live():
     return {"status": "ok", "service": "biometria", "version": app.version}
 
 
-@app.get("/health/ready")
+@app.get("/health/ready", response_model=r.Health)
 def health_ready(db: DBSession = Depends(get_db, scope="function")):
     db.execute(select(1))
     return {"status": "ok", "service": "biometria", "version": app.version}
 
 
-@app.get("/health")
+@app.get("/health", response_model=r.Health)
 def health(db: DBSession = Depends(get_db, scope="function")):
     return health_ready(db)
 
 
-@app.get("/version")
+@app.get("/version", response_model=r.Version)
 def version():
     return {
         "app_version": app.version,
@@ -184,7 +211,7 @@ def version():
     }
 
 
-@app.post("/auth/login")
+@app.post("/auth/login", response_model=r.LoggedIn)
 def login(
     body: s.Login, response: Response, db: DBSession = Depends(get_db, scope="function")
 ):
@@ -230,7 +257,7 @@ def opening_membership(db, user_id):
     return allowed[0] if len(allowed) == 1 and not invited else None
 
 
-@app.get("/auth/me")
+@app.get("/auth/me", response_model=r.Me)
 def me(
     current: SignedIn = Depends(signed_in),
     db: DBSession = Depends(get_db, scope="function"),
@@ -248,7 +275,7 @@ def me(
     }
 
 
-@app.post("/auth/clinic")
+@app.post("/auth/clinic", response_model=r.Ok)
 def choose_clinic(
     body: s.ClinicChoice,
     current: SignedIn = Depends(signed_in),
@@ -271,7 +298,7 @@ def choose_clinic(
     return {"ok": True}
 
 
-@app.post("/auth/invite")
+@app.post("/auth/invite", response_model=r.Ok)
 def answer_invite(
     body: s.InviteAnswer,
     current: SignedIn = Depends(signed_in),
@@ -299,7 +326,7 @@ def answer_invite(
     return {"ok": True}
 
 
-@app.post("/auth/logout")
+@app.post("/auth/logout", response_model=r.Ok)
 def logout(
     response: Response,
     # Sai também quem parou na segunda etapa ou teve o acesso bloqueado.
@@ -314,7 +341,7 @@ def logout(
     return {"ok": True}
 
 
-@app.get("/dashboard")
+@app.get("/dashboard", response_model=r.Dashboard)
 def dashboard(
     user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
@@ -355,7 +382,7 @@ def dashboard(
 
 
 # POST: o nome digitado na busca não pode ir para a URL nem para os logs.
-@app.post("/patients/search")
+@app.post("/patients/search", response_model=r.PatientPage)
 def search_patients(
     body: s.PatientSearch,
     user: Actor = Depends(current_user),
@@ -387,7 +414,7 @@ def search_patients(
     }
 
 
-@app.get("/patients/{patient_id}")
+@app.get("/patients/{patient_id}", response_model=r.Patient)
 def get_patient(
     patient_id: str,
     user: Actor = Depends(current_user),
@@ -396,7 +423,7 @@ def get_patient(
     return row(patient_for(db, patient_id, user))
 
 
-@app.post("/patients", status_code=201)
+@app.post("/patients", response_model=r.Patient, status_code=201)
 def create_patient(
     body: s.PatientInput,
     user: Actor = Depends(current_user),
@@ -415,7 +442,7 @@ def create_patient(
     return row(patient)
 
 
-@app.patch("/patients/{patient_id}")
+@app.patch("/patients/{patient_id}", response_model=r.Patient)
 def update_patient(
     patient_id: str,
     body: s.PatientUpdate,
@@ -439,7 +466,7 @@ def update_patient(
     return row(patient)
 
 
-@app.post("/patients/{patient_id}/archive")
+@app.post("/patients/{patient_id}/archive", response_model=r.Patient)
 def archive_patient(
     patient_id: str,
     body: s.PatientArchive,
@@ -455,7 +482,7 @@ def archive_patient(
     return row(patient)
 
 
-@app.get("/patients/{patient_id}/assessments")
+@app.get("/patients/{patient_id}/assessments", response_model=list[r.AssessmentSummary])
 def history(
     patient_id: str,
     user: Actor = Depends(current_user),
@@ -475,7 +502,7 @@ def history(
     ]
 
 
-@app.post("/assessments", status_code=201)
+@app.post("/assessments", response_model=r.AssessmentSummary, status_code=201)
 def create_assessment(
     body: s.AssessmentInput,
     user: Actor = Depends(current_user),
@@ -492,7 +519,7 @@ def create_assessment(
     return row(assessment)
 
 
-@app.get("/assessments/{assessment_id}")
+@app.get("/assessments/{assessment_id}", response_model=r.Assessment)
 def get_assessment(
     assessment_id: str,
     user: Actor = Depends(current_user),
@@ -501,7 +528,7 @@ def get_assessment(
     return assessment_result(db, assessment_for(db, assessment_id, user))
 
 
-@app.get("/analyses/{analysis_id}/series")
+@app.get("/analyses/{analysis_id}/series", response_model=list[r.Frame])
 def get_analysis_series(
     analysis_id: str,
     user: Actor = Depends(current_user),
@@ -514,7 +541,7 @@ def get_analysis_series(
     return analysis_series(db, analysis.id)
 
 
-@app.patch("/assessments/{assessment_id}")
+@app.patch("/assessments/{assessment_id}", response_model=r.Assessment)
 def update_assessment(
     assessment_id: str,
     body: s.AssessmentUpdate,
@@ -580,7 +607,7 @@ def update_assessment(
     return assessment_result(db, assessment)
 
 
-@app.post("/assessments/{assessment_id}/media", status_code=201)
+@app.post("/assessments/{assessment_id}/media", response_model=r.Media, status_code=201)
 async def upload(
     assessment_id: str,
     file: UploadFile = File(...),
@@ -661,7 +688,9 @@ def media_file(
     )
 
 
-@app.post("/assessments/{assessment_id}/analyze", status_code=201)
+@app.post(
+    "/assessments/{assessment_id}/analyze", response_model=r.Assessment, status_code=201
+)
 def process(
     assessment_id: str,
     body: s.AnalyzeInput,
@@ -672,7 +701,7 @@ def process(
     return assessment_result(db, assessment_for(db, assessment_id, user))
 
 
-@app.post("/findings/{finding_id}/review")
+@app.post("/findings/{finding_id}/review", response_model=r.ReviewedFinding)
 def review(
     finding_id: str,
     body: s.ReviewInput,
@@ -783,12 +812,12 @@ def report(
     )
 
 
-@app.get("/settings/rules")
+@app.get("/settings/rules", response_model=r.Content)
 def rules(user: Actor = Depends(current_user)):
     return RULESET
 
 
-@app.get("/admin/audit")
+@app.get("/admin/audit", response_model=list[r.AuditEntry])
 def audit_log(
     user: Actor = Depends(admin), db: DBSession = Depends(get_db, scope="function")
 ):

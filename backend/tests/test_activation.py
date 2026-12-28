@@ -47,7 +47,7 @@ def member(auth):
 
 def test_answer_is_the_same_with_or_without_an_account(auth):
     new, known = invite(auth, NEW).json(), invite(auth, "user2@test.local").json()
-    changes = ("id", "name", "email", "created_at", "updated_at")
+    changes = ("id", "name", "email")
     for body in (new, known):
         assert body["name"] == body["email"]
         for field in changes:

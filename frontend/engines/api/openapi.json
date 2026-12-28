@@ -1,6 +1,72 @@
 {
   "components": {
     "schemas": {
+      "Access": {
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "days_remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Remaining"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          }
+        },
+        "required": [
+          "allowed",
+          "code",
+          "plan",
+          "is_demo",
+          "expires_at",
+          "days_remaining"
+        ],
+        "title": "Access",
+        "type": "object"
+      },
       "Activation": {
         "additionalProperties": false,
         "properties": {
@@ -31,6 +97,102 @@
         "title": "Activation",
         "type": "object"
       },
+      "Analysis": {
+        "properties": {
+          "biomechanics_version": {
+            "title": "Biomechanics Version",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/Frame"
+            },
+            "title": "Frames",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/SavedMeasurement"
+            },
+            "title": "Measurements",
+            "type": "array"
+          },
+          "media": {
+            "$ref": "#/components/schemas/Media"
+          },
+          "media_id": {
+            "title": "Media Id",
+            "type": "string"
+          },
+          "motion": {
+            "additionalProperties": true,
+            "title": "Motion",
+            "type": "object"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "provider_version": {
+            "title": "Provider Version",
+            "type": "string"
+          },
+          "quality": {
+            "additionalProperties": true,
+            "title": "Quality",
+            "type": "object"
+          },
+          "rom_measurements": {
+            "items": {
+              "$ref": "#/components/schemas/ROMRecord"
+            },
+            "title": "Rom Measurements",
+            "type": "array"
+          },
+          "rules_version": {
+            "title": "Rules Version",
+            "type": "string"
+          },
+          "series_deferred": {
+            "title": "Series Deferred",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "media_id",
+          "provider",
+          "provider_version",
+          "biomechanics_version",
+          "rules_version",
+          "created_at",
+          "quality",
+          "motion",
+          "media",
+          "measurements",
+          "rom_measurements",
+          "findings",
+          "frames",
+          "series_deferred"
+        ],
+        "title": "Analysis",
+        "type": "object"
+      },
       "AnalyzeInput": {
         "additionalProperties": false,
         "properties": {
@@ -41,7 +203,7 @@
           },
           "landmarks": {
             "items": {
-              "$ref": "#/components/schemas/Landmark"
+              "$ref": "#/components/schemas/Landmark-Input"
             },
             "maxItems": 33,
             "minItems": 1,
@@ -83,6 +245,115 @@
           "landmarks"
         ],
         "title": "AnalyzeInput",
+        "type": "object"
+      },
+      "Assessment": {
+        "description": "Avaliação aberta, com análises, processamentos e protocolo.",
+        "properties": {
+          "analyses": {
+            "items": {
+              "$ref": "#/components/schemas/Analysis"
+            },
+            "title": "Analyses",
+            "type": "array"
+          },
+          "assessment_protocol": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProtocolRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conclusion": {
+            "title": "Conclusion",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "patient_id": {
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "string"
+          },
+          "protocol_parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol Parent Id"
+          },
+          "rom_session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ROMSession"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "kind",
+          "mode",
+          "protocol",
+          "side",
+          "status",
+          "notes",
+          "conclusion",
+          "created_at",
+          "assessment_protocol",
+          "protocol_parent_id",
+          "rom_session",
+          "jobs",
+          "analyses"
+        ],
+        "title": "Assessment",
         "type": "object"
       },
       "AssessmentInput": {
@@ -142,6 +413,64 @@
         "title": "AssessmentInput",
         "type": "object"
       },
+      "AssessmentSummary": {
+        "properties": {
+          "conclusion": {
+            "title": "Conclusion",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "patient_id": {
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "kind",
+          "mode",
+          "protocol",
+          "side",
+          "status",
+          "notes",
+          "conclusion",
+          "created_at"
+        ],
+        "title": "AssessmentSummary",
+        "type": "object"
+      },
       "AssessmentUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -193,6 +522,52 @@
           }
         },
         "title": "AssessmentUpdate",
+        "type": "object"
+      },
+      "AuditEntry": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "resource_id": {
+            "title": "Resource Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "actor_id",
+          "resource_id",
+          "created_at",
+          "changes"
+        ],
+        "title": "AuditEntry",
         "type": "object"
       },
       "Body_upload_assessments__assessment_id__media_post": {
@@ -267,7 +642,85 @@
         "title": "CaptureStart",
         "type": "object"
       },
-      "ClinicChoice": {
+      "Clinic": {
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          },
+          "access_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Expires At"
+          },
+          "access_starts_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Starts At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "max_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Users"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plan_code": {
+            "title": "Plan Code",
+            "type": "string"
+          },
+          "subscription_status": {
+            "title": "Subscription Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_demo",
+          "is_active",
+          "plan_code",
+          "subscription_status",
+          "access_starts_at",
+          "access_expires_at",
+          "max_users",
+          "access"
+        ],
+        "title": "Clinic",
+        "type": "object"
+      },
+      "ClinicChoice-Input": {
         "additionalProperties": false,
         "properties": {
           "clinic_id": {
@@ -278,6 +731,34 @@
         },
         "required": [
           "clinic_id"
+        ],
+        "title": "ClinicChoice",
+        "type": "object"
+      },
+      "ClinicChoice-Output": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "invite": {
+            "title": "Invite",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "invite"
         ],
         "title": "ClinicChoice",
         "type": "object"
@@ -512,6 +993,170 @@
         "title": "ClinicPatch",
         "type": "object"
       },
+      "ComparedMeasurement": {
+        "properties": {
+          "a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A"
+          },
+          "b": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "statistic": {
+            "title": "Statistic",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "unit",
+          "a",
+          "b",
+          "difference",
+          "reason",
+          "statistic"
+        ],
+        "title": "ComparedMeasurement",
+        "type": "object"
+      },
+      "Comparison": {
+        "properties": {
+          "comparable": {
+            "title": "Comparable",
+            "type": "boolean"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedMeasurement"
+            },
+            "title": "Measurements",
+            "type": "array"
+          },
+          "notice": {
+            "default": "",
+            "title": "Notice",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "comparable",
+          "reasons",
+          "measurements"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
+      "Completed": {
+        "properties": {
+          "assessment_id": {
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "status"
+        ],
+        "title": "Completed",
+        "type": "object"
+      },
+      "Dashboard": {
+        "properties": {
+          "assessments": {
+            "title": "Assessments",
+            "type": "integer"
+          },
+          "last_30_days": {
+            "title": "Last 30 Days",
+            "type": "integer"
+          },
+          "patients": {
+            "title": "Patients",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/RecentAssessment"
+            },
+            "title": "Recent",
+            "type": "array"
+          }
+        },
+        "required": [
+          "patients",
+          "assessments",
+          "pending",
+          "last_30_days",
+          "recent"
+        ],
+        "title": "Dashboard",
+        "type": "object"
+      },
       "EmailAddress": {
         "additionalProperties": false,
         "properties": {
@@ -551,6 +1196,100 @@
         "title": "Extension",
         "type": "object"
       },
+      "Finding": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "explanation": {
+            "additionalProperties": true,
+            "title": "Explanation",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/components/schemas/Review"
+            },
+            "title": "Reviews",
+            "type": "array"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "region",
+          "side",
+          "severity",
+          "state",
+          "description",
+          "confidence",
+          "explanation",
+          "reviews"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "Frame": {
+        "properties": {
+          "frame_index": {
+            "title": "Frame Index",
+            "type": "integer"
+          },
+          "landmarks": {
+            "items": {
+              "$ref": "#/components/schemas/Landmark-Output"
+            },
+            "title": "Landmarks",
+            "type": "array"
+          },
+          "measurements": {
+            "additionalProperties": true,
+            "title": "Measurements",
+            "type": "object"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "timestamp_ms": {
+            "title": "Timestamp Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "frame_index",
+          "timestamp_ms",
+          "phase",
+          "measurements",
+          "landmarks"
+        ],
+        "title": "Frame",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -562,6 +1301,52 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Invite": {
+        "properties": {
+          "clinic": {
+            "title": "Clinic",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clinic",
+          "email",
+          "name"
+        ],
+        "title": "Invite",
         "type": "object"
       },
       "InviteAnswer": {
@@ -584,7 +1369,64 @@
         "title": "InviteAnswer",
         "type": "object"
       },
-      "Landmark": {
+      "Job": {
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "media_id": {
+            "title": "Media Id",
+            "type": "string"
+          },
+          "options": {
+            "additionalProperties": true,
+            "title": "Options",
+            "type": "object"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "media_id",
+          "state",
+          "progress",
+          "error",
+          "updated_at",
+          "options"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
+      "JobState": {
+        "properties": {
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "JobState",
+        "type": "object"
+      },
+      "Landmark-Input": {
         "additionalProperties": false,
         "properties": {
           "name": {
@@ -632,6 +1474,46 @@
         "title": "Landmark",
         "type": "object"
       },
+      "Landmark-Output": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          }
+        },
+        "required": [
+          "name",
+          "x",
+          "y",
+          "z",
+          "visibility"
+        ],
+        "title": "Landmark",
+        "type": "object"
+      },
       "LinkToken": {
         "additionalProperties": false,
         "properties": {
@@ -646,6 +1528,36 @@
           "token"
         ],
         "title": "LinkToken",
+        "type": "object"
+      },
+      "LoggedIn": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "title": "LoggedIn",
         "type": "object"
       },
       "Login": {
@@ -669,6 +1581,265 @@
           "password"
         ],
         "title": "Login",
+        "type": "object"
+      },
+      "Me": {
+        "properties": {
+          "clinic_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinic Id"
+          },
+          "clinic_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinic Name"
+          },
+          "clinics": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicChoice-Output"
+            },
+            "title": "Clinics",
+            "type": "array"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "clinic_id",
+          "clinic_name",
+          "is_demo",
+          "clinics"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
+      "Measurement": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "unit",
+          "confidence",
+          "details"
+        ],
+        "title": "Measurement",
+        "type": "object"
+      },
+      "Media": {
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "view": {
+            "title": "View",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "view",
+          "mime",
+          "width",
+          "height"
+        ],
+        "title": "Media",
+        "type": "object"
+      },
+      "Member": {
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/Access"
+          },
+          "access_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Expires At"
+          },
+          "access_starts_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Starts At"
+          },
+          "clinic_id": {
+            "title": "Clinic Id",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "suspension_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspension Reason"
+          },
+          "two_factor": {
+            "title": "Two Factor",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "clinic_id",
+          "is_active",
+          "access_starts_at",
+          "access_expires_at",
+          "suspension_reason",
+          "last_login_at",
+          "two_factor",
+          "access"
+        ],
+        "title": "Member",
+        "type": "object"
+      },
+      "Ok": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "Ok",
         "type": "object"
       },
       "PasswordChange": {
@@ -715,6 +1886,67 @@
           "password"
         ],
         "title": "PasswordReset",
+        "type": "object"
+      },
+      "Patient": {
+        "properties": {
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "birth_date": {
+            "title": "Birth Date",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Details",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "birth_date",
+          "archived_at",
+          "revision",
+          "details"
+        ],
+        "title": "Patient",
         "type": "object"
       },
       "PatientArchive": {
@@ -841,6 +2073,27 @@
           "birth_date"
         ],
         "title": "PatientInput",
+        "type": "object"
+      },
+      "PatientPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Patient"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "PatientPage",
         "type": "object"
       },
       "PatientSearch": {
@@ -998,6 +2251,184 @@
         "title": "PatientUpdate",
         "type": "object"
       },
+      "PendingAssessment": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "patient_id": {
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id"
+        ],
+        "title": "PendingAssessment",
+        "type": "object"
+      },
+      "PendingProtocol": {
+        "properties": {
+          "assessment": {
+            "$ref": "#/components/schemas/PendingAssessment"
+          },
+          "completed_steps": {
+            "title": "Completed Steps",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "total_steps": {
+            "title": "Total Steps",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessment",
+          "patient_name",
+          "name",
+          "version",
+          "completed_steps",
+          "total_steps"
+        ],
+        "title": "PendingProtocol",
+        "type": "object"
+      },
+      "PlatformStats": {
+        "properties": {
+          "active_clinics": {
+            "title": "Active Clinics",
+            "type": "integer"
+          },
+          "active_users": {
+            "title": "Active Users",
+            "type": "integer"
+          },
+          "clinics": {
+            "title": "Clinics",
+            "type": "integer"
+          },
+          "demo_clinics": {
+            "title": "Demo Clinics",
+            "type": "integer"
+          },
+          "expired_subscriptions": {
+            "title": "Expired Subscriptions",
+            "type": "integer"
+          },
+          "expired_users": {
+            "title": "Expired Users",
+            "type": "integer"
+          },
+          "expiring_30": {
+            "title": "Expiring 30",
+            "type": "integer"
+          },
+          "expiring_7": {
+            "title": "Expiring 7",
+            "type": "integer"
+          },
+          "production_clinics": {
+            "title": "Production Clinics",
+            "type": "integer"
+          },
+          "suspended_users": {
+            "title": "Suspended Users",
+            "type": "integer"
+          },
+          "total_clinics": {
+            "title": "Total Clinics",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clinics",
+          "total_clinics",
+          "production_clinics",
+          "demo_clinics",
+          "active_clinics",
+          "expired_subscriptions",
+          "expiring_7",
+          "expiring_30",
+          "active_users",
+          "suspended_users",
+          "expired_users"
+        ],
+        "title": "PlatformStats",
+        "type": "object"
+      },
+      "Protocol": {
+        "properties": {
+          "category_id": {
+            "title": "Category Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "category_id"
+        ],
+        "title": "Protocol",
+        "type": "object"
+      },
+      "ProtocolCatalog": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/ProtocolCategory"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ProtocolVersion"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories",
+          "versions"
+        ],
+        "title": "ProtocolCatalog",
+        "type": "object"
+      },
+      "ProtocolCategory": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ProtocolCategory",
+        "type": "object"
+      },
       "ProtocolComplete": {
         "additionalProperties": false,
         "properties": {
@@ -1012,6 +2443,286 @@
           "conclusion"
         ],
         "title": "ProtocolComplete",
+        "type": "object"
+      },
+      "ProtocolRun": {
+        "properties": {
+          "assessment_id": {
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "snapshot": {
+            "additionalProperties": true,
+            "title": "Snapshot",
+            "type": "object"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ProtocolStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "assessment_id",
+          "snapshot",
+          "steps"
+        ],
+        "title": "ProtocolRun",
+        "type": "object"
+      },
+      "ProtocolStep": {
+        "properties": {
+          "child": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepChild"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "child_assessment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Child Assessment Id"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "title": "Definition",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "step_key": {
+            "title": "Step Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "step_key",
+          "state",
+          "revision",
+          "result",
+          "note",
+          "started_at",
+          "completed_at",
+          "child_assessment_id",
+          "child",
+          "definition"
+        ],
+        "title": "ProtocolStep",
+        "type": "object"
+      },
+      "ProtocolVersion": {
+        "properties": {
+          "definition": {
+            "additionalProperties": true,
+            "title": "Definition",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/Protocol"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "definition",
+          "protocol"
+        ],
+        "title": "ProtocolVersion",
+        "type": "object"
+      },
+      "QrCode": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size",
+          "path"
+        ],
+        "title": "QrCode",
+        "type": "object"
+      },
+      "ROMHistoryRecord": {
+        "properties": {
+          "analysis_id": {
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "assessment_id": {
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "excursion": {
+            "title": "Excursion",
+            "type": "number"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fps"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "movement": {
+            "title": "Movement",
+            "type": "string"
+          },
+          "peak_frame_index": {
+            "title": "Peak Frame Index",
+            "type": "integer"
+          },
+          "peak_timestamp_ms": {
+            "title": "Peak Timestamp Ms",
+            "type": "number"
+          },
+          "peak_value": {
+            "title": "Peak Value",
+            "type": "number"
+          },
+          "provider_version": {
+            "title": "Provider Version",
+            "type": "string"
+          },
+          "review_state": {
+            "title": "Review State",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "view": {
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "analysis_id",
+          "movement",
+          "side",
+          "minimum",
+          "maximum",
+          "excursion",
+          "peak_value",
+          "peak_frame_index",
+          "peak_timestamp_ms",
+          "confidence",
+          "details",
+          "assessment_id",
+          "created_at",
+          "view",
+          "provider_version",
+          "engine_version",
+          "fps",
+          "review_state"
+        ],
+        "title": "ROMHistoryRecord",
         "type": "object"
       },
       "ROMPreview": {
@@ -1031,7 +2742,7 @@
           },
           "landmarks": {
             "items": {
-              "$ref": "#/components/schemas/Landmark"
+              "$ref": "#/components/schemas/Landmark-Input"
             },
             "maxItems": 33,
             "title": "Landmarks",
@@ -1085,6 +2796,121 @@
         "title": "ROMPreview",
         "type": "object"
       },
+      "ROMPreviewResult": {
+        "properties": {
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/Measurement"
+            },
+            "title": "Measurements",
+            "type": "array"
+          },
+          "quality": {
+            "additionalProperties": true,
+            "title": "Quality",
+            "type": "object"
+          }
+        },
+        "required": [
+          "measurements",
+          "quality"
+        ],
+        "title": "ROMPreviewResult",
+        "type": "object"
+      },
+      "ROMRecord": {
+        "properties": {
+          "analysis_id": {
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "excursion": {
+            "title": "Excursion",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "movement": {
+            "title": "Movement",
+            "type": "string"
+          },
+          "peak_frame_index": {
+            "title": "Peak Frame Index",
+            "type": "integer"
+          },
+          "peak_timestamp_ms": {
+            "title": "Peak Timestamp Ms",
+            "type": "number"
+          },
+          "peak_value": {
+            "title": "Peak Value",
+            "type": "number"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "analysis_id",
+          "movement",
+          "side",
+          "minimum",
+          "maximum",
+          "excursion",
+          "peak_value",
+          "peak_frame_index",
+          "peak_timestamp_ms",
+          "confidence",
+          "details"
+        ],
+        "title": "ROMRecord",
+        "type": "object"
+      },
+      "ROMSession": {
+        "properties": {
+          "definition": {
+            "additionalProperties": true,
+            "title": "Definition",
+            "type": "object"
+          },
+          "movement": {
+            "title": "Movement",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "movement",
+          "version",
+          "definition"
+        ],
+        "title": "ROMSession",
+        "type": "object"
+      },
       "ROMStart": {
         "additionalProperties": false,
         "properties": {
@@ -1114,6 +2940,121 @@
         "title": "ROMStart",
         "type": "object"
       },
+      "RecentAssessment": {
+        "properties": {
+          "conclusion": {
+            "title": "Conclusion",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "patient_id": {
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "kind",
+          "mode",
+          "protocol",
+          "side",
+          "status",
+          "notes",
+          "conclusion",
+          "created_at",
+          "patient_name"
+        ],
+        "title": "RecentAssessment",
+        "type": "object"
+      },
+      "RecoveryCodes": {
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recovery Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recovery_codes"
+        ],
+        "title": "RecoveryCodes",
+        "type": "object"
+      },
+      "ResetOwner": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "ResetOwner",
+        "type": "object"
+      },
+      "Review": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note",
+          "state",
+          "created_at"
+        ],
+        "title": "Review",
+        "type": "object"
+      },
       "ReviewInput": {
         "additionalProperties": false,
         "properties": {
@@ -1139,6 +3080,106 @@
         "title": "ReviewInput",
         "type": "object"
       },
+      "ReviewedFinding": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "explanation": {
+            "additionalProperties": true,
+            "title": "Explanation",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "region",
+          "side",
+          "severity",
+          "state",
+          "description",
+          "confidence",
+          "explanation"
+        ],
+        "title": "ReviewedFinding",
+        "type": "object"
+      },
+      "SavedMeasurement": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "unit",
+          "confidence",
+          "details",
+          "id"
+        ],
+        "title": "SavedMeasurement",
+        "type": "object"
+      },
       "StartProtocol": {
         "additionalProperties": false,
         "properties": {
@@ -1156,6 +3197,37 @@
           "version_id"
         ],
         "title": "StartProtocol",
+        "type": "object"
+      },
+      "Started": {
+        "properties": {
+          "assessment_id": {
+            "title": "Assessment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessment_id"
+        ],
+        "title": "Started",
+        "type": "object"
+      },
+      "StepChild": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "StepChild",
         "type": "object"
       },
       "StepUpdate": {
@@ -1211,7 +3283,7 @@
         "title": "TwoFactorCode",
         "type": "object"
       },
-      "TwoFactorSetup": {
+      "TwoFactorSetup-Input": {
         "additionalProperties": false,
         "properties": {
           "code": {
@@ -1222,6 +3294,46 @@
           }
         },
         "title": "TwoFactorSetup",
+        "type": "object"
+      },
+      "TwoFactorSetup-Output": {
+        "properties": {
+          "qr": {
+            "$ref": "#/components/schemas/QrCode"
+          },
+          "secret": {
+            "title": "Secret",
+            "type": "string"
+          },
+          "uri": {
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "uri",
+          "qr"
+        ],
+        "title": "TwoFactorSetup",
+        "type": "object"
+      },
+      "TwoFactorStatus": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "recovery_codes_left": {
+            "title": "Recovery Codes Left",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "recovery_codes_left"
+        ],
+        "title": "TwoFactorStatus",
         "type": "object"
       },
       "UserCreate": {
@@ -1408,6 +3520,24 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "Version": {
+        "properties": {
+          "app_version": {
+            "title": "App Version",
+            "type": "string"
+          },
+          "release": {
+            "title": "Release",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_version",
+          "release"
+        ],
+        "title": "Version",
+        "type": "object"
+      },
       "VideoJobInput": {
         "additionalProperties": false,
         "properties": {
@@ -1459,7 +3589,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEntry"
+                  },
+                  "title": "Response Audit Log Admin Audit Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -1519,7 +3655,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Member"
+                  },
+                  "title": "Response Users Admin Users Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -1553,7 +3695,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
               }
             },
             "description": "Successful Response"
@@ -1600,7 +3744,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
               }
             },
             "description": "Successful Response"
@@ -1638,7 +3784,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -1676,7 +3824,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -1713,7 +3863,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Frame"
+                  },
+                  "title": "Response Get Analysis Series Analyses  Analysis Id  Series Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -1749,7 +3905,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
               }
             },
             "description": "Successful Response"
@@ -1786,7 +3944,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProtocolRun"
+                }
               }
             },
             "description": "Successful Response"
@@ -1833,7 +3993,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Completed"
+                }
               }
             },
             "description": "Successful Response"
@@ -1889,7 +4051,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProtocolRun"
+                }
               }
             },
             "description": "Successful Response"
@@ -1945,7 +4109,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
               }
             },
             "description": "Successful Response"
@@ -1981,7 +4147,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentSummary"
+                }
               }
             },
             "description": "Successful Response"
@@ -2018,7 +4186,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Assessment"
+                }
               }
             },
             "description": "Successful Response"
@@ -2063,7 +4233,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Assessment"
+                }
               }
             },
             "description": "Successful Response"
@@ -2110,7 +4282,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Assessment"
+                }
               }
             },
             "description": "Successful Response"
@@ -2147,7 +4321,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Job"
+                  },
+                  "title": "Response Jobs Assessments  Assessment Id  Jobs Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -2192,7 +4372,9 @@
           "202": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
               }
             },
             "description": "Successful Response"
@@ -2239,7 +4421,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
               }
             },
             "description": "Successful Response"
@@ -2355,7 +4539,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
               }
             },
             "description": "Successful Response"
@@ -2391,7 +4577,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -2428,7 +4616,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Invite"
+                }
               }
             },
             "description": "Successful Response"
@@ -2454,7 +4644,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ClinicChoice"
+                "$ref": "#/components/schemas/ClinicChoice-Input"
               }
             }
           },
@@ -2464,7 +4654,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -2500,7 +4692,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -2536,7 +4730,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedIn"
+                }
               }
             },
             "description": "Successful Response"
@@ -2562,7 +4758,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -2578,7 +4776,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
               }
             },
             "description": "Successful Response"
@@ -2605,7 +4805,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -2642,7 +4844,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -2678,7 +4882,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -2714,7 +4920,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ResetOwner"
+                }
               }
             },
             "description": "Successful Response"
@@ -2740,7 +4948,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorStatus"
+                }
               }
             },
             "description": "Successful Response"
@@ -2764,7 +4974,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -2800,7 +5012,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
               }
             },
             "description": "Successful Response"
@@ -2836,7 +5050,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
               }
             },
             "description": "Successful Response"
@@ -2863,7 +5079,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TwoFactorSetup"
+                "$ref": "#/components/schemas/TwoFactorSetup-Input"
               }
             }
           },
@@ -2873,7 +5089,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetup-Output"
+                }
               }
             },
             "description": "Successful Response"
@@ -2919,7 +5137,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
               }
             },
             "description": "Successful Response"
@@ -2945,7 +5165,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
               }
             },
             "description": "Successful Response"
@@ -2982,7 +5204,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewedFinding"
+                }
               }
             },
             "description": "Successful Response"
@@ -3008,7 +5232,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
               }
             },
             "description": "Successful Response"
@@ -3024,7 +5250,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
               }
             },
             "description": "Successful Response"
@@ -3040,7 +5268,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
               }
             },
             "description": "Successful Response"
@@ -3067,7 +5297,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/JobState"
+                }
               }
             },
             "description": "Successful Response"
@@ -3140,7 +5372,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
               }
             },
             "description": "Successful Response"
@@ -3176,7 +5410,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PatientPage"
+                }
               }
             },
             "description": "Successful Response"
@@ -3213,7 +5449,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
               }
             },
             "description": "Successful Response"
@@ -3258,7 +5496,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
               }
             },
             "description": "Successful Response"
@@ -3305,7 +5545,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
               }
             },
             "description": "Successful Response"
@@ -3342,7 +5584,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentSummary"
+                  },
+                  "title": "Response History Patients  Patient Id  Assessments Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -3379,7 +5627,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ROMHistoryRecord"
+                  },
+                  "title": "Response Rom History Patients  Patient Id  Rom Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -3419,7 +5673,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEntry"
+                  },
+                  "title": "Response Logs Platform Audit Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -3472,7 +5732,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Clinic"
+                  },
+                  "title": "Response Clinics Platform Clinics Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -3506,7 +5772,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Clinic"
+                }
               }
             },
             "description": "Successful Response"
@@ -3543,7 +5811,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Clinic"
+                }
               }
             },
             "description": "Successful Response"
@@ -3588,7 +5858,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Clinic"
+                }
               }
             },
             "description": "Successful Response"
@@ -3635,7 +5907,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Clinic"
+                }
               }
             },
             "description": "Successful Response"
@@ -3661,7 +5935,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformStats"
+                }
               }
             },
             "description": "Successful Response"
@@ -3721,7 +5997,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Member"
+                  },
+                  "title": "Response Users Platform Users Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -3755,7 +6037,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
               }
             },
             "description": "Successful Response"
@@ -3802,7 +6086,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
               }
             },
             "description": "Successful Response"
@@ -3840,7 +6126,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -3878,7 +6166,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -3916,7 +6206,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
               }
             },
             "description": "Successful Response"
@@ -3942,7 +6234,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProtocolCatalog"
+                }
               }
             },
             "description": "Successful Response"
@@ -3958,7 +6252,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PendingProtocol"
+                  },
+                  "title": "Response Pending Protocols Pending Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -3984,7 +6284,9 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
               }
             },
             "description": "Successful Response"
@@ -4010,7 +6312,14 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Movements Rom Movements Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -4036,7 +6345,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ROMPreviewResult"
+                }
               }
             },
             "description": "Successful Response"
@@ -4062,7 +6373,11 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Rules Settings Rules Get",
+                  "type": "object"
+                }
               }
             },
             "description": "Successful Response"
@@ -4078,7 +6393,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
               }
             },
             "description": "Successful Response"

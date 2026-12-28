@@ -8,6 +8,8 @@
 - CORS/origens explícitas e proteção adicional em mutações por `X-Requested-With`.
 - Rate limit de login por conta/janela.
 - Isolamento por `clinic_id` em recursos clínicos, no código e de novo dentro do banco (row level security).
+- Cada rota declara o que devolve (`backend/app/responses.py`). Coluna interna não chega ao navegador, e resposta errada vira erro 500 sem dado de paciente no log.
+- Em produção a API não publica a lista das próprias rotas (`/docs` e `/openapi.json`).
 - O sistema em uso não é dono das tabelas: não apaga paciente nem altera laudo ou auditoria.
 - `platform_admin` sem acesso clínico automático.
 - Uploads com limite, validação/decodificação e nomes de storage controlados pelo servidor.

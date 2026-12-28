@@ -7,6 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from . import models as m
+from . import responses as r
 from . import schemas as s
 from .account_links import discard_links, open_link
 from .accounts import audit_person
@@ -55,14 +56,14 @@ def invited(db: Session, token: str) -> tuple[m.User, m.ClinicMember, m.Clinic]:
     return user, member, clinic
 
 
-@router.post("/auth/activate/check")
+@router.post("/auth/activate/check", response_model=r.Invite)
 def check_invite(body: s.LinkToken, db: Session = Depends(get_db, scope="function")):
     """Só mostra de quem é o convite. O link continua valendo."""
     user, _member, clinic = invited(db, body.token)
     return {"clinic": clinic.name, "email": user.email, "name": user.name}
 
 
-@router.post("/auth/activate")
+@router.post("/auth/activate", response_model=r.Ok)
 def activate(body: s.Activation, db: Session = Depends(get_db, scope="function")):
     email = invited(db, body.token)[0].email
     db.rollback()  # libera o banco: conferir e embaralhar a senha demora
@@ -81,7 +82,7 @@ def activate(body: s.Activation, db: Session = Depends(get_db, scope="function")
     return {"ok": True}
 
 
-@router.post("/auth/password/forgot")
+@router.post("/auth/password/forgot", response_model=r.Ok)
 def forgot_password(
     body: s.EmailAddress, db: Session = Depends(get_db, scope="function")
 ):
@@ -107,13 +108,13 @@ def forgot_password(
     return {"ok": True}
 
 
-@router.post("/auth/password/reset/check")
+@router.post("/auth/password/reset/check", response_model=r.ResetOwner)
 def check_reset(body: s.LinkToken, db: Session = Depends(get_db, scope="function")):
     user, _link = open_link(db, "password_reset", body.token, RESET_EXPIRED)
     return {"email": user.email}
 
 
-@router.post("/auth/password/reset")
+@router.post("/auth/password/reset", response_model=r.Ok)
 def reset_password(
     body: s.PasswordReset, db: Session = Depends(get_db, scope="function")
 ):
@@ -129,7 +130,7 @@ def reset_password(
     return {"ok": True}
 
 
-@router.post("/auth/password")
+@router.post("/auth/password", response_model=r.Ok)
 def change_password(
     body: s.PasswordChange,
     current: SignedIn = Depends(signed_in),

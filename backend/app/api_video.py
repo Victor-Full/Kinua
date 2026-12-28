@@ -6,6 +6,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from . import models as m
+from . import responses as r
 from .accounts import Actor
 from .core.config import settings
 from .core.database import get_db
@@ -20,7 +21,9 @@ from .vision.video import validate_upload
 router = APIRouter()
 
 
-@router.post("/assessments/{assessment_id}/videos", status_code=201)
+@router.post(
+    "/assessments/{assessment_id}/videos", response_model=r.Media, status_code=201
+)
 @storage_operation
 def upload_video(
     assessment_id: str,
@@ -104,7 +107,7 @@ def upload_video(
     return result
 
 
-@router.post("/assessments/{assessment_id}/jobs", status_code=202)
+@router.post("/assessments/{assessment_id}/jobs", response_model=r.Job, status_code=202)
 def enqueue(
     assessment_id: str,
     body: VideoJobInput,
@@ -152,7 +155,7 @@ def enqueue(
     return row(job)
 
 
-@router.get("/assessments/{assessment_id}/jobs")
+@router.get("/assessments/{assessment_id}/jobs", response_model=list[r.Job])
 def jobs(
     assessment_id: str,
     user: Actor = Depends(current_user),
@@ -169,7 +172,7 @@ def jobs(
     ]
 
 
-@router.post("/jobs/{job_id}/cancel")
+@router.post("/jobs/{job_id}/cancel", response_model=r.JobState)
 def cancel(
     job_id: str,
     user: Actor = Depends(current_user),

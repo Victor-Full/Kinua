@@ -5,6 +5,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from . import models as m
+from . import responses as r
 from . import schemas as s
 from . import two_factor
 from .accounts import audit_person
@@ -22,7 +23,7 @@ def renew_session(db: Session, response: Response, current: SignedIn) -> None:
     open_session(db, response, user_id, member_id, verified=True)
 
 
-@router.post("/auth/two-factor")
+@router.post("/auth/two-factor", response_model=r.Ok)
 def verify(
     body: s.TwoFactorCode,
     response: Response,
@@ -41,7 +42,7 @@ def verify(
     return {"ok": True}
 
 
-@router.post("/auth/two-factor/setup")
+@router.post("/auth/two-factor/setup", response_model=r.TwoFactorSetup)
 def setup(
     body: s.TwoFactorSetup,
     current: SignedIn = Depends(password_accepted),
@@ -61,7 +62,7 @@ def setup(
     return answer
 
 
-@router.post("/auth/two-factor/enable")
+@router.post("/auth/two-factor/enable", response_model=r.RecoveryCodes)
 def enable(
     body: s.TwoFactorCode,
     response: Response,
@@ -89,7 +90,7 @@ def enable(
     return {"recovery_codes": codes}
 
 
-@router.get("/auth/two-factor")
+@router.get("/auth/two-factor", response_model=r.TwoFactorStatus)
 def status(
     current: SignedIn = Depends(signed_in),
     db: Session = Depends(get_db, scope="function"),
@@ -100,7 +101,7 @@ def status(
     }
 
 
-@router.post("/auth/two-factor/codes")
+@router.post("/auth/two-factor/codes", response_model=r.RecoveryCodes)
 def new_codes(
     body: s.TwoFactorCode,
     current: SignedIn = Depends(signed_in),

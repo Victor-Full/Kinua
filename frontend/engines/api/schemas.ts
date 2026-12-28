@@ -1,8 +1,8 @@
 /**
  * Formato das respostas do backend, conferido em tempo de execução.
  *
- * As respostas do FastAPI ainda não são tipadas no OpenAPI, por isso os esquemas
- * ficam aqui. Campos que a tela não usa são descartados na leitura.
+ * O servidor declara as respostas em `backend/app/responses.py`; aqui fica só o
+ * que a tela usa. `openapi.test.ts` acusa quando os dois lados discordam.
  */
 import * as z from "zod/mini";
 

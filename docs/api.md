@@ -1,6 +1,6 @@
 # API — KINUA 2.3.0
 
-Documentação interativa local: `http://127.0.0.1:8000/docs`. OpenAPI: `/openapi.json`. Em produção a API é consumida pelo frontend via `/api/*` e não precisa de domínio público.
+Documentação interativa local: `http://127.0.0.1:8000/docs`. OpenAPI: `/openapi.json`. As duas só existem fora da produção, onde a API é consumida pelo frontend via `/api/*` e não precisa de domínio público.
 
 Recursos clínicos exigem cookie `biometria_session`. Mutações exigem `X-Requested-With: Biometria` e Origin permitido quando presente.
 
