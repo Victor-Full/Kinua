@@ -2,7 +2,8 @@
 # Cópia de segurança do banco e dos arquivos, criptografada antes de sair do servidor.
 #
 #   kinua-backup            uma cópia agora
-#   kinua-backup --daily    uma por dia, na hora de BACKUP_HOUR (UTC)
+#   kinua-backup --forever  a cada BACKUP_EVERY_HOURS, a partir de BACKUP_HOUR (UTC),
+#                           e uma restauração de teste por mês
 #
 # Ver docs/backup-recovery.md.
 set -eu
@@ -35,6 +36,9 @@ backup() (
     fi
   fi
 
+  # Tranca deixada por uma cópia interrompida, por exemplo ao reiniciar o servidor.
+  restic unlock --quiet
+
   # Primeiro o banco, depois os arquivos: todo arquivo citado no banco já existe.
   # Sem compressão no pg_dump: assim só o que mudou é enviado, e o restic comprime.
   pg_dump "$DB_URL" --format=custom --compress=0 --no-owner --no-privileges \
@@ -45,10 +49,15 @@ backup() (
 
   run="$(date -u +%Y%m%dT%H%M%SZ)"
   (cd "$work" && restic backup --quiet --host kinua --tag banco --tag "$run" kinua)
-  if [ -d "$MEDIA_DIR" ]; then
-    (cd "$MEDIA_DIR" && restic backup --quiet --host kinua --tag arquivos --tag "$run" .)
-  else
+  if [ ! -d "$MEDIA_DIR" ]; then
     log "pasta de arquivos não encontrada: $MEDIA_DIR" >&2
+    exit 1
+  elif [ -n "$(find "$MEDIA_DIR" -type f | head -n 1)" ]; then
+    (cd "$MEDIA_DIR" && restic backup --quiet --host kinua --tag arquivos --tag "$run" .)
+  elif [ "$(psql "$DB_URL" -Atc 'SELECT count(*) FROM assessment_media')" = 0 ]; then
+    log "sistema ainda sem fotos e vídeos: só o banco foi copiado"
+  else
+    log "a pasta de arquivos está vazia, mas o banco cita fotos ou vídeos: $MEDIA_DIR" >&2
     exit 1
   fi
 
@@ -63,24 +72,45 @@ backup() (
   log "PASS cópia=$run estrutura=$version"
 )
 
-if [ "${1:-}" != "--daily" ]; then
+if [ "${1:-}" != "--forever" ]; then
   backup
   exit
 fi
 
-log "uma cópia por dia, às ${BACKUP_HOUR:-6}h UTC"
-last="$(cat "$STATE_DIR/last-success" 2> /dev/null || echo 0)"
-# Servidor novo, ou que ficou desligado na hora da cópia: não espera até amanhã.
-if [ $(($(date -u +%s) - last)) -gt 86400 ]; then
-  "$0" || log "FALHOU. Nova tentativa na próxima hora marcada; veja a mensagem acima." >&2
-fi
+EVERY="${BACKUP_EVERY_HOURS:-24}"
+case "$EVERY" in
+  1 | 2 | 3 | 4 | 6 | 8 | 12 | 24) ;;
+  *) log "BACKUP_EVERY_HOURS precisa ser 1, 2, 3, 4, 6, 8, 12 ou 24" >&2; exit 1 ;;
+esac
+STEP=$((EVERY * 3600))
+START=$((${BACKUP_HOUR:-6} * 3600))
+RETRY=3600
+MONTH=$((30 * 86400))
+
+since() {
+  echo $(($(date -u +%s) - $(cat "$STATE_DIR/$1" 2> /dev/null || echo 0)))
+}
+
+log "uma cópia a cada $EVERY h, a partir das ${BACKUP_HOUR:-6}h UTC"
+wait_for=0
+# Servidor novo, ou que ficou desligado na hora da cópia, não espera a próxima.
+[ "$(since last-success)" -gt "$STEP" ] || wait_for=$STEP
 while :; do
-  now="$(date -u +%s)"
-  next=$((now - now % 86400 + ${BACKUP_HOUR:-6} * 3600))
-  [ "$next" -gt "$now" ] || next=$((next + 86400))
-  # Em segundo plano, para o container parar na hora quando pedirem.
-  sleep $((next - now)) &
-  wait $!
+  if [ "$wait_for" -gt 0 ]; then
+    now="$(date -u +%s)"
+    # Só a espera normal segue o relógio; a de uma falha é de uma hora.
+    [ "$wait_for" -lt "$STEP" ] || wait_for=$((STEP - (now - START) % STEP))
+    # Em segundo plano, para o container parar na hora quando pedirem.
+    sleep "$wait_for" &
+    wait $!
+  fi
+  wait_for=$STEP
   # Em outro processo: dentro de um `||`, o shell ignoraria os erros do meio.
-  "$0" || log "FALHOU. Nova tentativa na próxima hora marcada; veja a mensagem acima." >&2
+  if ! "$0"; then
+    log "FALHOU. Nova tentativa em uma hora; veja a mensagem acima." >&2
+    [ "$STEP" -le "$RETRY" ] || wait_for=$RETRY
+  elif [ "$(since last-drill)" -gt "$MONTH" ]; then
+    kinua-restore-drill --monthly ||
+      log "RESTAURAÇÃO DE TESTE FALHOU. Repete depois da próxima cópia; veja a mensagem acima." >&2
+  fi
 done
