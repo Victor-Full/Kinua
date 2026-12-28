@@ -1196,6 +1196,34 @@
         "title": "StepUpdate",
         "type": "object"
       },
+      "TwoFactorCode": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^(\\d{3} ?\\d{3}|[A-Za-z2-7]{4}([ -]?[A-Za-z2-7]{4}){2})$",
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "TwoFactorCode",
+        "type": "object"
+      },
+      "TwoFactorSetup": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "default": "",
+            "pattern": "^(\\d{3} ?\\d{3}|[A-Za-z2-7]{4}([ -]?[A-Za-z2-7]{4}){2})?$",
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "title": "TwoFactorSetup",
+        "type": "object"
+      },
       "UserCreate": {
         "additionalProperties": false,
         "properties": {
@@ -2705,6 +2733,165 @@
         "summary": "Check Reset"
       }
     },
+    "/auth/two-factor": {
+      "get": {
+        "operationId": "status_auth_two_factor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status"
+      },
+      "post": {
+        "operationId": "verify_auth_two_factor_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify"
+      }
+    },
+    "/auth/two-factor/codes": {
+      "post": {
+        "operationId": "new_codes_auth_two_factor_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "New Codes"
+      }
+    },
+    "/auth/two-factor/enable": {
+      "post": {
+        "operationId": "enable_auth_two_factor_enable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enable"
+      }
+    },
+    "/auth/two-factor/setup": {
+      "post": {
+        "description": "Quem já usa a verificação confirma o código atual antes de trocar o celular.",
+        "operationId": "setup_auth_two_factor_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorSetup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Setup"
+      }
+    },
     "/comparisons": {
       "get": {
         "operationId": "comparison_comparisons_get",
@@ -3708,6 +3895,44 @@
           }
         },
         "summary": "Cancel Invite"
+      }
+    },
+    "/platform/users/{identifier}/two-factor/release": {
+      "post": {
+        "description": "Só a plataforma: o mesmo login pode abrir várias clínicas.",
+        "operationId": "release_two_factor_platform_users__identifier__two_factor_release_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "schema": {
+              "title": "Identifier",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Release Two Factor"
       }
     },
     "/protocols": {

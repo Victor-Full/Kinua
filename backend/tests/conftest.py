@@ -14,6 +14,8 @@ os.environ["DATABASE_URL"] = "sqlite:///" + str(Path(_test_dir.name) / "bootstra
 os.environ["STORAGE_DIR"] = str(Path(_test_dir.name) / "media")
 # Nenhum teste depende da internet.
 os.environ["CHECK_LEAKED_PASSWORDS"] = "false"
+# A segunda etapa tem testes próprios; os outros entram só com a senha.
+os.environ["REQUIRE_TWO_FACTOR"] = "false"
 from app import models as m  # noqa: E402
 from app.accounts import new_account  # noqa: E402
 from app.core.database import Base, get_db  # noqa: E402

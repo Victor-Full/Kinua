@@ -11,6 +11,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { acceptInvite, inviteLink, resetLink } from "./emails";
+import { appCode } from "./totp";
 
 const BASE = process.env.E2E_BASE_URL ?? "";
 const PASSWORD = process.env.E2E_PASSWORD!;
@@ -735,5 +736,52 @@ test("senha esquecida não revela contas, não aceita link de outro tipo e não 
     expect((await guest.get("/api/auth/me")).status()).toBe(401);
   } finally {
     await guest.dispose();
+  }
+});
+
+test("segunda etapa: código repetido, adivinhado em série ou celular trocado só com a senha são recusados", async ({
+  page,
+  playwright,
+}) => {
+  await login(page.request);
+  const email = `codigo${Date.now()}@qa.local`;
+  await create(page.request, "admin/users", { name: "Código", email });
+  await acceptInvite(page.request, email, PASSWORD);
+  const devices = await Promise.all(
+    [1, 2, 3].map(() => playwright.request.newContext({ baseURL: BASE })),
+  );
+  const [owner, first, second] = devices;
+  const send = (device: typeof owner, path: string, code: string) =>
+    device.post("/api/auth/two-factor" + path, { headers, data: { code } });
+  try {
+    await login(owner, email);
+    const { secret } = await (await send(owner, "/setup", "")).json();
+    const enabled = await send(owner, "/enable", appCode(secret));
+    expect(enabled.status()).toBe(200);
+
+    // Quem só tem a senha não abre dados nem liga a verificação em outro celular.
+    await Promise.all([login(first, email), login(second, email)]);
+    expect((await first.get("/api/patients/x")).status()).toBe(403);
+    expect((await send(first, "/setup", "")).status()).toBe(403);
+    expect((await send(first, "/enable", appCode(secret, 1))).status()).toBe(
+      403,
+    );
+    // O mesmo código em dois aparelhos ao mesmo tempo: só um entra.
+    const both = await Promise.all(
+      [first, second].map((device) => send(device, "", appCode(secret, 1))),
+    );
+    expect(both.map((reply) => reply.status()).sort()).toEqual([200, 422]);
+
+    await login(second, email);
+    const guesses = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        send(second, "", String(100000 + i)),
+      ),
+    );
+    const refused = guesses.map((reply) => reply.status());
+    expect(refused.filter((status) => status === 422)).toHaveLength(5);
+    expect(refused.filter((status) => status === 429)).toHaveLength(7);
+  } finally {
+    await Promise.all(devices.map((device) => device.dispose()));
   }
 });

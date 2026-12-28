@@ -34,12 +34,23 @@ Depois de atualizar o código, repita os dois primeiros comandos `docker compose
 ENVIRONMENT=production       # exige PostgreSQL, HTTPS e cookies seguros
 APP_MODE=production
 SECURE_COOKIES=true
+SECRETS_KEY=                 # obrigatória, ver "Chave da segunda etapa"
 ALLOWED_ORIGINS=https://SEU-ENDERECO
 ALLOW_DEMO_SEED=false
 STORAGE_BACKEND=s3           # ou local, com o volume incluído no backup
 CATALOGO=                    # vazio nas clínicas
 HSTS_MAX_AGE=                # vazio até o certificado ser confiável em todos os aparelhos; depois, 31536000
 ```
+
+### Chave da segunda etapa
+
+`SECRETS_KEY` cifra os segredos da verificação em duas etapas. Produção não sobe sem ela:
+
+```sh
+openssl rand -base64 32      # uma vez só; vai para o .env do servidor
+```
+
+Trocar ou perder a chave obriga todos a ligar a verificação de novo. Guarde uma cópia fora do servidor, junto com `RESTIC_PASSWORD`.
 
 ### Duas contas no banco
 
@@ -51,7 +62,7 @@ GRANT kinua_app TO kinua_sistema;
 ```
 
 - `DATABASE_URL`: o login novo. É a única que o backend e o processador recebem no dia a dia.
-- `OWNER_DATABASE_URL`: o dono das tabelas. Só para `alembic`, `app.seed` e `app.demo_seed`, passado no
+- `OWNER_DATABASE_URL`: o dono das tabelas. Só para `alembic`, `app.seed`, `app.demo_seed` e `app.release_two_factor`, passado no
   próprio comando (`docker compose exec -e OWNER_DATABASE_URL=... backend ...`). Não deixe no `.env` do servidor.
 
 O dono precisa poder criar papéis (`CREATEROLE`). No computador de desenvolvimento uma conta só basta: o

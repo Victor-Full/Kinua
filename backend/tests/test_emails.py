@@ -1,3 +1,4 @@
+import base64
 import smtplib
 from datetime import timedelta
 
@@ -150,16 +151,29 @@ def test_without_a_server_nothing_is_sent(monkeypatch, capsys):
     assert "SMTP_HOST vazio" in capsys.readouterr().out
 
 
+SECRETS_KEY = base64.b64encode(bytes(range(32))).decode()
+
+
 @pytest.mark.parametrize(
-    "wrong", [{"smtp_security": "none"}, {"mail_from": "sem endereço"}]
+    "wrong",
+    [
+        {"smtp_security": "none"},
+        {"mail_from": "sem endereço"},
+        {"secrets_key": ""},
+        {"secrets_key": "Y3VydGE="},
+        {"secrets_key": "não é base64"},
+        {"require_two_factor": False},
+    ],
 )
-def test_production_refuses_unsafe_email_settings(wrong):
+def test_production_refuses_unsafe_settings(wrong):
     production = {
         "environment": "production",
         "secure_cookies": True,
         "allowed_origins": "https://kinua.example",
         "database_url": "postgresql://banco/kinua",
         "smtp_host": "smtp.example",
+        "secrets_key": SECRETS_KEY,
+        "require_two_factor": True,
     }
     assert Settings(**production).public_url == "https://kinua.example"
     with pytest.raises(ValidationError):

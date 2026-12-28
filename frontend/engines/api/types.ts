@@ -46,3 +46,4 @@ export type ProtocolStep = z.infer<typeof schemas.protocolStepSchema>;
 export type Clinic = z.infer<typeof schemas.clinicSchema>;
 export type Access = Clinic["access"];
 export type Member = z.infer<typeof schemas.memberSchema>;
+export type TwoFactorSetup = z.infer<typeof schemas.twoFactorSetupSchema>;

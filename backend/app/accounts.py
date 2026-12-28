@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from . import models as m
 from .core.access import access_state
+from .core.isolation import use_clinic
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,25 @@ def memberships(db: Session, user_id: str) -> list[tuple[m.ClinicMember, m.Clini
             .order_by(m.Clinic.name, m.Clinic.id)
         )
     ]
+
+
+def audit_person(
+    db: Session, user_id: str, action: str, only: m.ClinicMember | None = None
+) -> None:
+    """O login é um só: cada clínica da pessoa registra o que mudou nele."""
+    linked = [only] if only else [member for member, _ in memberships(db, user_id)]
+    for member in linked:
+        if not member.invite_pending:
+            use_clinic(db, member.clinic_id)
+            db.add(
+                m.AuditLog(
+                    clinic_id=member.clinic_id,
+                    actor_id=user_id,
+                    action=action,
+                    resource_id=user_id,
+                )
+            )
+            db.flush()
 
 
 def clinic_choices(db: Session, user_id: str) -> list[dict]:

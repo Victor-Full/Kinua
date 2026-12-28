@@ -29,8 +29,11 @@ async function emailLink(
 
 export const inviteLink = (api: APIRequestContext, email: string) =>
   emailLink(api, email, "Convite");
-export const resetLink = (api: APIRequestContext, email: string) =>
-  emailLink(api, email, "senha nova");
+export const resetLink = (
+  api: APIRequestContext,
+  email: string,
+  subject = "senha nova",
+) => emailLink(api, email, subject);
 
 /** Cria a senha pelo link, como a pessoa convidada. */
 export async function acceptInvite(

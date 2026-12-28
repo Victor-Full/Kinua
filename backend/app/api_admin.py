@@ -18,6 +18,7 @@ from .core.security import current_user, platform_admin
 from .emails import queue_email
 from .schemas import NoNullCharacter
 from .services.serialization import row
+from .two_factor import release
 
 router = APIRouter()
 
@@ -124,6 +125,7 @@ def user_view(member, user, clinic):
     result["last_login_at"] = (
         None if pending or not user.last_login_at else utc(user.last_login_at)
     )
+    result["two_factor"] = bool(user.totp_secret) and not pending
     result["access"] = access_state(member, clinic)
     return result
 
@@ -520,6 +522,25 @@ def cancel_invite(
     member = pending_member(db, actor, identifier)
     event(db, actor, "platform.invite_cancelled", member.id)
     db.delete(member)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/platform/users/{identifier}/two-factor/release")
+def release_two_factor(
+    identifier: str,
+    actor: Actor = Depends(platform_admin),
+    db: Session = Depends(get_db, scope="function"),
+):
+    """Só a plataforma: o mesmo login pode abrir várias clínicas."""
+    member = managed_member(db, actor, identifier)
+    if member.user_id == actor.id:
+        raise HTTPException(409, "Troque o próprio celular em Minha conta.")
+    user = db.get(m.User, member.user_id, with_for_update=True)
+    if not user.totp_secret:
+        raise HTTPException(409, "Esta pessoa não usa a verificação.")
+    release(db, user)
+    event(db, actor, "platform.two_factor_released", member.id)
     db.commit()
     return {"ok": True}
 

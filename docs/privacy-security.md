@@ -3,6 +3,7 @@
 ## Controles implementados
 
 - Argon2 para senhas; sem senha padrão no código.
+- Verificação em duas etapas obrigatória. O segredo fica cifrado (AES-GCM) com uma chave que não está no banco.
 - Sessões opacas, hash SHA-256 no banco, cookies HttpOnly/Secure/SameSite Strict em produção.
 - CORS/origens explícitas e proteção adicional em mutações por `X-Requested-With`.
 - Rate limit de login por conta/janela.
@@ -15,12 +16,12 @@
 - Auditoria de ações sem registrar senha/hash/imagem/prontuário completo.
 - Containers de aplicação executam como usuário não-root.
 - Backend e PostgreSQL não precisam de domínio público.
-- `ENVIRONMENT=production` exige PostgreSQL, origens HTTPS e cookies Secure.
+- `ENVIRONMENT=production` exige PostgreSQL, origens HTTPS, cookies Secure, `SECRETS_KEY` e a segunda etapa.
 - O navegador só alcança as rotas da API que estão em lista (`frontend/engines/security/api-routes.mjs`).
 - Política de conteúdo (CSP) com código novo a cada página; nenhum script de fora.
 - Porta de entrada com HTTPS e limite de pedidos por endereço (`infra/entrada/`).
 - Toda semana e nos PRs que tocam essas partes: OWASP ZAP, CodeQL, Trivy e teste da porta de entrada.
-- 16 grupos de ataque testados de ponta a ponta (`frontend/e2e/attacks.spec.ts`).
+- 19 grupos de ataque testados de ponta a ponta (`frontend/e2e/attacks.spec.ts`).
 - Frontend publica `robots.txt` com `Disallow: /` e `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex`.
 - `Permissions-Policy` restringe câmera ao próprio site e desativa microfone.
 

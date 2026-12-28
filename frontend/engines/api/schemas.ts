@@ -371,6 +371,18 @@ export const inviteSchema = z.object({
 /** De quem é o link de senha nova. */
 export const resetSchema = z.object({ email: text });
 
+/** Verificação em duas etapas da própria conta. */
+export const twoFactorSchema = z.object({
+  enabled: flag,
+  recovery_codes_left: z.number(),
+});
+export const twoFactorSetupSchema = z.object({
+  secret: text,
+  uri: text,
+  qr: z.object({ size: z.number(), path: text }),
+});
+export const recoveryCodesSchema = z.object({ recovery_codes: z.array(text) });
+
 export const memberSchema = z.object({
   id: text,
   name: text,
@@ -381,6 +393,7 @@ export const memberSchema = z.object({
   access_starts_at: maybeText,
   access_expires_at: maybeText,
   last_login_at: maybeText,
+  two_factor: flag,
   access: accessSchema,
 });
 

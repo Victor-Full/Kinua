@@ -6,6 +6,10 @@ export type AccessStatus = {
   days_remaining?: number | null;
 };
 
+/** A senha já foi aceita; falta o código ou ligar a verificação. */
+export const needsSecondStep = (status: AccessStatus) =>
+  status.code === "two_factor_code" || status.code === "two_factor_setup";
+
 const EVENT = "kinua-access-denied";
 
 /** Avisa o app que a sessão terminou ou que o acesso foi bloqueado. */

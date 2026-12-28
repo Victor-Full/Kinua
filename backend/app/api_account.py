@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from . import models as m
 from . import schemas as s
 from .account_links import discard_links, open_link
-from .accounts import memberships
+from .accounts import audit_person
 from .core.attempts import count_attempt, forget_attempts
 from .core.database import get_db
 from .core.isolation import use_clinic
@@ -27,15 +27,6 @@ INVITE_EXPIRED = (
 RESET_EXPIRED = "Este link não vale mais. Peça outro para criar a senha."
 RESETS_PER_HOUR = 3
 WRONG_PASSWORDS = 5
-
-
-def audit_person(db: Session, user_id: str, action: str) -> None:
-    """A senha vale em todas as clínicas da pessoa: cada uma vê a troca."""
-    for member, clinic in memberships(db, user_id):
-        if not member.invite_pending:
-            use_clinic(db, clinic.id)
-            record(db, clinic.id, user_id, action, user_id)
-            db.flush()
 
 
 def replace_password(

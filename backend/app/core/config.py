@@ -1,3 +1,6 @@
+import base64
+import binascii
+import hashlib
 from email.utils import parseaddr
 from functools import lru_cache
 from typing import Literal
@@ -40,6 +43,9 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_security: Literal["starttls", "tls", "none"] = "starttls"
     mail_from: str = "KINUA <nao-responda@kinua.local>"
+    # 32 bytes em base64: cifra o segredo da verificação em duas etapas.
+    secrets_key: str | None = None
+    require_two_factor: bool = True
     # Consulta uma lista pública de senhas vazadas. A senha nunca sai do servidor.
     check_leaked_passwords: bool = True
     pose_model_path: str = "./data/models/pose_landmarker_lite.task"
@@ -52,6 +58,7 @@ class Settings(BaseSettings):
         "smtp_host",
         "smtp_user",
         "smtp_password",
+        "secrets_key",
         mode="before",
     )
     @classmethod
@@ -95,9 +102,25 @@ class Settings(BaseSettings):
                 raise ValueError("Produção exige PostgreSQL.")
             if self.smtp_host and self.smtp_security == "none":
                 raise ValueError("Produção exige e-mail com conexão criptografada.")
+            if not self.secrets_key:
+                raise ValueError("Produção exige SECRETS_KEY.")
+            if not self.require_two_factor:
+                raise ValueError("Produção exige a verificação em duas etapas.")
+        if len(self.master_key) != 32:
+            raise ValueError("SECRETS_KEY precisa ter 32 bytes em base64.")
         if not self.mail_domain:
             raise ValueError("MAIL_FROM precisa de um endereço, como a@exemplo.com.")
         return self
+
+    @property
+    def master_key(self) -> bytes:
+        if not self.secrets_key:
+            # Só para dados fictícios: a produção recusa a chave vazia.
+            return hashlib.sha256(b"kinua-desenvolvimento").digest()
+        try:
+            return base64.b64decode(self.secrets_key, validate=True)
+        except binascii.Error:
+            return b""
 
     @property
     def mail_domain(self) -> str:

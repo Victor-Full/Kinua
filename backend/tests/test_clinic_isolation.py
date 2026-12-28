@@ -34,6 +34,7 @@ SHARED = {
     "login_attempts",
     "emails",
     "account_links",
+    "recovery_codes",
     "protocol_categories",
     "protocols",
     "protocol_versions",

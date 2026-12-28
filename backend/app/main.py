@@ -1,6 +1,5 @@
 import hashlib
 import os
-import secrets
 from datetime import timedelta
 from typing import Literal
 
@@ -23,10 +22,11 @@ from starlette.background import BackgroundTask
 
 from . import models as m
 from . import schemas as s
-from .accounts import Actor, clinic_choices, memberships
+from .accounts import Actor, audit_person, clinic_choices, memberships
 from .api_account import router as account_router
 from .api_admin import router as admin_router
 from .api_protocols import router as protocol_router
+from .api_two_factor import router as two_factor_router
 from .api_video import router as video_router
 from .clinical.engine import RULESET
 from .core.access import access_state
@@ -41,13 +41,17 @@ from .core.database import get_db
 from .core.isolation import use_clinic
 from .core.search import contains
 from .core.security import (
+    COOKIE,
     SignedIn,
     admin,
     current_user,
     digest,
+    password_accepted,
+    second_step,
     signed_in,
     verify_password,
 )
+from .core.sessions import open_session
 from .report_brand import report_filename
 from .reports import make_pdf
 from .repositories import (
@@ -64,6 +68,7 @@ from .storage import get_storage, media_prefix, normalize_image
 
 app = FastAPI(title="KINUA API", version="2.3.0")
 app.include_router(account_router)
+app.include_router(two_factor_router)
 app.include_router(admin_router)
 app.include_router(video_router)
 app.include_router(protocol_router)
@@ -198,29 +203,12 @@ def login(
         raise HTTPException(401, "E-mail ou senha inválidos.")
     forget_attempts(db, key)
     member = opening_membership(db, user.id)
-    user.last_login_at = m.now()
-    token = secrets.token_urlsafe(48)
-    db.add(
-        m.Session(
-            token_hash=digest(token),
-            user_id=user.id,
-            member_id=member.id if member else None,
-            expires_at=m.now() + timedelta(hours=settings().session_hours),
-        )
-    )
-    if member:
-        use_clinic(db, member.clinic_id)
-        record(db, member.clinic_id, user.id, "auth.login", user.id)
+    entered = open_session(db, response, user.id, member.id if member else None)
+    if not second_step(entered):
+        user.last_login_at = m.now()
+        if member:
+            audit_person(db, user.id, "auth.login", member)
     db.commit()
-    response.set_cookie(
-        "biometria_session",
-        token,
-        httponly=True,
-        secure=settings().secure_cookies,
-        samesite="strict",
-        max_age=settings().session_hours * 3600,
-        path="/",
-    )
     return {
         "id": user.id,
         "name": user.name,
@@ -314,20 +302,15 @@ def answer_invite(
 @app.post("/auth/logout")
 def logout(
     response: Response,
-    current: SignedIn = Depends(signed_in),
+    # Sai também quem parou na segunda etapa ou teve o acesso bloqueado.
+    current: SignedIn = Depends(password_accepted),
     db: DBSession = Depends(get_db, scope="function"),
 ):
     db.delete(current.session)
     if current.member:
-        record(
-            db,
-            current.member.clinic_id,
-            current.user.id,
-            "auth.logout",
-            current.user.id,
-        )
+        audit_person(db, current.user.id, "auth.logout", current.member)
     db.commit()
-    response.delete_cookie("biometria_session", path="/")
+    response.delete_cookie(COOKIE, path="/")
     return {"ok": True}
 
 

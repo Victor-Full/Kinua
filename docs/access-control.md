@@ -31,6 +31,21 @@
 - A pessoa recebe um aviso por e-mail, e cada clínica dela registra a troca na auditoria.
 - Ninguém recupera a senha de outra pessoa, nem o administrador. A senha da demonstração não muda por aqui.
 
+## Verificação em duas etapas
+
+- Obrigatória para todos, menos na demonstração. Quem ainda não tem liga no primeiro login, lendo um QR code.
+- A senha sozinha abre uma sessão de 15 minutos que só serve para o código. Todas as outras rotas respondem 403. Um teste percorre
+  todas elas (`tests/test_two_factor.py`): rota nova já nasce coberta.
+- O código do aplicativo muda a cada 30 segundos e vale uma vez. São 5 tentativas a cada 15 minutos por pessoa, contando os logins
+  repetidos.
+- São 10 códigos de reserva, de um uso. O banco guarda só o hash, e a pessoa recebe um e-mail quando um é usado.
+- Trocar de celular ou gerar códigos novos pede o código atual. Ligar em um celular encerra as outras sessões.
+- Celular e códigos perdidos: só a plataforma libera, depois de confirmar a identidade por telefone ou pessoalmente. A senha
+  antiga também deixa de valer e a pessoa recomeça pelo e-mail, para quem roubou a senha não aproveitar a liberação. O
+  administrador da clínica não faz isso, porque o login vale em todas as clínicas da pessoa.
+- A própria equipe da plataforma é liberada por outra conta da plataforma ou, se for a única, no servidor:
+  `python -m app.release_two_factor --email ...`.
+
 ## Sessões
 
 - senha Argon2;
@@ -49,6 +64,7 @@ Cinco tentativas inválidas na janela de 15 minutos geram bloqueio temporário. 
 
 Códigos atuais incluem:
 
+- `two_factor_code` e `two_factor_setup` (falta a segunda etapa)
 - `account_disabled`
 - `user_access_expired`
 - `clinic_suspended`

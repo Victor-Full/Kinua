@@ -34,6 +34,8 @@
   --access-blocked: #8d3030;
   --access-blocked-soft: #fff0ef;
   --access-page: #eef6f7;
+  --qr-paper: #ffffff;
+  --qr-ink: #000000;
   /* Letras, da menor para a maior. */
   --text-1: 9px;
   --text-2: 10px;

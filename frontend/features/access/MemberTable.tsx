@@ -11,12 +11,15 @@ export default function MemberTable({
   onSelect,
   onResend,
   onCancelInvite,
+  onRelease,
 }: {
   members: Member[];
   busy: boolean;
   onSelect: (member: Member) => void;
   onResend: (member: Member) => void;
   onCancelInvite: (member: Member) => void;
+  /** Só a plataforma: o login vale em todas as clínicas da pessoa. */
+  onRelease?: (member: Member) => void;
 }) {
   return (
     <DataTable
@@ -45,6 +48,16 @@ export default function MemberTable({
               <Button variant="secondary" onClick={() => onSelect(u)}>
                 Gerenciar
               </Button>
+              {onRelease && u.two_factor && (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  aria-label={`Liberar celular perdido de ${u.email}`}
+                  onClick={() => onRelease(u)}
+                >
+                  Celular perdido
+                </Button>
+              )}
               {u.access.code === "invite_pending" && (
                 <>
                   <Button

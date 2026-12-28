@@ -51,6 +51,8 @@ export SECURE_COOKIES=false
 export SMTP_HOST=127.0.0.1 SMTP_PORT="$SMTP_TEST_PORT" SMTP_SECURITY=none
 # As senhas de teste são fictícias, e o resultado não pode depender da internet.
 export CHECK_LEAKED_PASSWORDS=false
+# As outras telas entram só com a senha. two-factor.spec liga a verificação de uma pessoa.
+export REQUIRE_TWO_FACTOR=false
 export POSE_MODEL_PATH="${POSE_MODEL_PATH:-$WORK/models/pose_landmarker_lite.task}"
 
 echo "==> Fixtures (imagem pública de exemplo do MediaPipe, sem dados reais)"
