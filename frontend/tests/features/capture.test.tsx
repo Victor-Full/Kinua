@@ -296,6 +296,9 @@ describe("vídeo", () => {
     click("Gravar movimento");
     await screen.findByText(/Gravando/);
     await screen.findByText("pendente");
+    await waitFor(() => expect(button("Parar gravação").disabled).toBe(false), {
+      timeout: 3000,
+    });
     click("Parar gravação");
     await screen.findByText("Descartar vídeo");
     await screen.findByText("pendente");

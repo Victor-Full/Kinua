@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 test("guided knee protocol, autosave, real ROM video, professional review, resume and report", async ({
   page,
@@ -67,6 +67,24 @@ test("guided knee protocol, autosave, real ROM video, professional review, resum
   await page.getByRole("button", { name: "Iniciar captura da etapa" }).click();
   await page.getByLabel("Conferi a câmera fixa e nivelada.").check();
   await page.getByLabel("Confirmei o plano do movimento.").check();
+  // Captura curta demais: a tela diz como repetir e a próxima segue até o laudo.
+  const send = page.getByRole("button", {
+    name: "Processar vídeo",
+    exact: true,
+  });
+  const uploaded = () =>
+    page.waitForResponse(
+      (r) => r.request().method() === "POST" && r.url().endsWith("/videos"),
+      { timeout: 90000 },
+    );
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "curta.webm",
+    mimeType: "video/webm",
+    buffer: Buffer.from(await instantClip(page), "base64"),
+  });
+  const [refused] = await Promise.all([uploaded(), send.click()]);
+  expect(refused.status()).toBe(422);
+  await expect(page.getByText(/muito curto\. Grave de novo/)).toBeVisible();
   await page
     .getByRole("button", { name: "Gravar movimento", exact: true })
     .click();
@@ -77,9 +95,9 @@ test("guided knee protocol, autosave, real ROM video, professional review, resum
   await page
     .getByRole("button", { name: "Parar gravação", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Processar vídeo", exact: true })
-    .click();
+  // Se o servidor recusar, o teste mostra o motivo em vez de só esperar.
+  const [accepted] = await Promise.all([uploaded(), send.click()]);
+  expect(accepted.status(), await accepted.text()).toBe(201);
   await expect(
     page.getByRole("heading", { name: "Joelho — flexão", exact: true }),
   ).toBeVisible({ timeout: 90000 });
@@ -182,3 +200,22 @@ test("guided knee protocol, autosave, real ROM video, professional review, resum
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+/** Gravação parada no mesmo instante em que começa: sai sem quadros suficientes. */
+function instantClip(page: Page) {
+  return page.evaluate(async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    const recorder = new MediaRecorder(stream, {
+      mimeType: "video/webm;codecs=vp8",
+    });
+    const parts: Blob[] = [];
+    recorder.ondataavailable = (event) => parts.push(event.data);
+    const stopped = new Promise((done) => (recorder.onstop = done));
+    recorder.start();
+    recorder.stop();
+    stream.getTracks().forEach((track) => track.stop());
+    await stopped;
+    const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
+    return btoa(String.fromCharCode(...bytes));
+  });
+}

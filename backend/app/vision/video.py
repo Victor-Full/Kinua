@@ -6,6 +6,14 @@ import cv2
 from ..core.config import settings
 
 
+class Refused(ValueError):
+    """Vídeo recusado: o motivo vai para o registro; o texto diz como tentar de novo."""
+
+    def __init__(self, reason: str, message: str):
+        super().__init__(message)
+        self.reason = reason
+
+
 def validate_upload(path: Path) -> dict:
     import json
     import subprocess
@@ -19,15 +27,19 @@ def validate_upload(path: Path) -> dict:
             timeout=90,
         )
     except subprocess.TimeoutExpired:
-        raise ValueError(
-            "A validação do vídeo excedeu 90 segundos. Use um arquivo menor."
+        raise Refused(
+            "timeout",
+            "A validação do vídeo excedeu 90 segundos. Tente de novo ou use um arquivo menor.",
         ) from None
     try:
         payload = json.loads(result.stdout)
     except (ValueError, TypeError):
-        raise ValueError("Não foi possível validar o vídeo.") from None
+        raise Refused(
+            "validator_failed",
+            "Não foi possível validar o vídeo. Tente de novo ou envie outro arquivo.",
+        ) from None
     if result.returncode:
-        raise ValueError(payload.get("error", "Vídeo incompatível."))
+        raise Refused(payload["reason"], payload["error"])
     return payload
 
 
@@ -39,7 +51,7 @@ def probe(path: Path) -> dict:
     elif header.startswith(b"\x1a\x45\xdf\xa3"):
         mime = "video/webm"
     else:
-        raise ValueError("Vídeo incompatível. Use MP4, MOV ou WebM.")
+        raise Refused("format", "Vídeo incompatível. Use MP4, MOV ou WebM.")
     cap = cv2.VideoCapture(str(path))
     try:
         # MediaRecorder WebM may omit frame count and duration. Decode the bounded
@@ -54,23 +66,33 @@ def probe(path: Path) -> dict:
                 break
             h, w = frame.shape[:2]
             if w * h > 3840 * 2160 or min(w, h) < 64:
-                raise ValueError("Use vídeo entre 64 px e 4K.")
+                raise Refused("size", "Use vídeo entre 64 px e 4K.")
             if count and (w, h) != (width, height):
-                raise ValueError("Resolução variável não suportada.")
+                raise Refused(
+                    "resolution_changed",
+                    "A resolução mudou durante o vídeo. Grave de novo sem girar o aparelho.",
+                )
             width, height = w, h
             stamp = float(cap.get(cv2.CAP_PROP_POS_MSEC))
             if not math.isfinite(stamp) or stamp < 0 or (count and stamp <= previous):
-                raise ValueError(
-                    "Timestamps inválidos. Reexporte o vídeo com taxa constante."
+                raise Refused(
+                    "timestamps",
+                    "Timestamps inválidos. Grave de novo ou reexporte o vídeo com taxa constante.",
                 )
             if stamp > settings().max_video_seconds * 1000 or count >= 7200:
-                raise ValueError("Limite de 60 segundos e 7200 frames por vídeo.")
+                raise Refused(
+                    "too_long",
+                    "Limite de 60 segundos e 7200 frames por vídeo. Grave ou envie um trecho menor.",
+                )
             if count:
                 intervals.append(stamp - previous)
             previous = stamp
             count += 1
         if count < 2:
-            raise ValueError("Vídeo não decodificável ou muito curto.")
+            raise Refused(
+                "too_short",
+                "Vídeo não decodificável ou muito curto. Grave de novo por pelo menos 2 segundos ou envie outro arquivo.",
+            )
         import statistics
 
         duration = (previous + statistics.median(intervals)) / 1000
@@ -134,6 +156,6 @@ if __name__ == "__main__":
 
     try:
         print(json.dumps(probe(Path(sys.argv[1])), ensure_ascii=True))
-    except ValueError as exc:
-        print(json.dumps({"error": str(exc)}, ensure_ascii=True))
+    except Refused as exc:
+        print(json.dumps({"reason": exc.reason, "error": str(exc)}, ensure_ascii=True))
         sys.exit(1)

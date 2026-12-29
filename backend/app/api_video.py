@@ -1,5 +1,7 @@
+import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import select, update
@@ -10,13 +12,14 @@ from . import responses as r
 from .accounts import Actor
 from .core.config import settings
 from .core.database import get_db
+from .core.log import event
 from .core.security import current_user
 from .repositories import assessment_for, audit
 from .rom import allowed_views
 from .schemas import VideoJobInput
 from .services.serialization import row
 from .storage import get_storage, media_prefix, storage_operation
-from .vision.video import validate_upload
+from .vision.video import Refused, validate_upload
 
 router = APIRouter()
 
@@ -66,7 +69,20 @@ def upload_video(
                         raise HTTPException(413, "Limite de 100 MB.")
                     target.write(chunk)
             file.file.close()
-            metadata = validate_upload(staged)
+            started = monotonic()
+            try:
+                metadata = validate_upload(staged)
+            except Refused as exc:
+                event(
+                    "video_refused",
+                    logging.WARNING,
+                    assessment=assessment_id,
+                    reason=exc.reason,
+                    bytes=size,
+                    check_seconds=round(monotonic() - started, 1),
+                )
+                raise
+            checked = round(monotonic() - started, 1)
             key, sha = storage.put_file(
                 staged,
                 extension,
@@ -102,6 +118,15 @@ def upload_video(
             file.file.close()
         except Exception:
             pass
+    event(
+        "video_accepted",
+        assessment=assessment_id,
+        media=media.id,
+        bytes=size,
+        seconds=round(metadata["duration_seconds"], 1),
+        frames=metadata["frame_count"],
+        check_seconds=checked,
+    )
     result = row(media)
     result.pop("storage_key")
     return result
@@ -152,6 +177,7 @@ def enqueue(
         db.flush()
     audit(db, user, "video.enqueued", job.id)
     db.commit()
+    event("video_queued", assessment=assessment_id, media=body.media_id, job=job.id)
     return row(job)
 
 

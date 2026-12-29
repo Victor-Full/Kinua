@@ -37,8 +37,11 @@ export default function VideoCapture({
   const [sent, setSent] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const queue = useVideoJobs(assessment, onSaved);
-  const { video, detach, recording, opening, seconds, record, stop } =
-    useVideoRecorder({ onFile: selectFile, onError: queue.setError });
+  const recorder = useVideoRecorder({
+    onFile: selectFile,
+    onError: queue.setError,
+  });
+  const { video, detach, recording, opening, seconds, record, stop } = recorder;
   const rom = assessment.rom_session?.definition;
   const busy = queue.busy || opening;
   const locked = busy || queue.active || recording;
@@ -116,7 +119,7 @@ export default function VideoCapture({
         )}
         <div className="button-row">
           {recording ? (
-            <Button onClick={stop}>
+            <Button disabled={!recorder.canStop} onClick={stop}>
               <Square size={16} />
               Parar gravação
             </Button>
