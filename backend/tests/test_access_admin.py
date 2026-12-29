@@ -666,3 +666,19 @@ def test_global_audit_is_not_in_clinic_feed(platform):
         not a["action"].startswith("platform.")
         for a in platform.get("/admin/audit").json()
     )
+
+
+def test_platform_reads_the_actions_of_every_administrator(platform, db):
+    # A pessoa que agiu era de outra clínica: só o acesso de plataforma mostra.
+    with db() as session:
+        session.add(
+            m.AuditLog(
+                clinic_id="clinic-2",
+                actor_id="user-2",
+                action="platform.clinic.updated",
+                resource_id="clinic-2",
+            )
+        )
+        session.commit()
+    actions = [item["action"] for item in platform.get("/platform/audit").json()]
+    assert "platform.clinic.updated" in actions
