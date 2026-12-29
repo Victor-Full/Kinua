@@ -309,6 +309,8 @@ def test_summary_describes_the_whole_video():
     right = limb("shoulder_abduction", 60, 640, 480)
     half, quality = engine.measure(right, 640, 480, "anterior", "rom", "bilateral", 0.7)
     assert [m["value"] is None for m in half] == [True, False]
+    assert half[0]["key"] == "left_rom" and half[0]["label"].endswith("esquerdo")
+    assert half[1]["key"] == "right_rom" and half[1]["label"].endswith("direito")
     assert quality["valid_frames"] == 1 and quality["coverage"] == 0.5
     assert quality["landmark_visibility_mean"] == pytest.approx(0.96)
     nobody, empty = engine.measure([], 640, 480, "anterior", "rom", "right", 0.7)
