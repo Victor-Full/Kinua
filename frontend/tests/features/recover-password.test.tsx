@@ -2,7 +2,7 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { kinua } from "@/engines/api/endpoints";
-import AccountSecurity from "@/features/account/AccountSecurity";
+import ChangePassword from "@/features/account/ChangePassword";
 import RecoverPassword from "@/features/session/RecoverPassword";
 import { renderScreen, type } from "./setup";
 
@@ -61,7 +61,7 @@ it("troca a senha com a atual e limpa os campos", async () => {
     .spyOn(kinua, "changePassword")
     .mockRejectedValueOnce(new Error("A senha atual não confere."))
     .mockResolvedValue({});
-  renderScreen(<AccountSecurity />);
+  renderScreen(<ChangePassword />);
   type("Senha atual", "a-de-hoje");
   type("Nova senha", "uma-frase-qualquer");
   send("Senha atual");

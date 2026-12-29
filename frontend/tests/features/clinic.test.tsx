@@ -275,6 +275,11 @@ describe("pacientes", () => {
 
 describe("configurações", () => {
   it("só o administrador vê usuários e auditoria", async () => {
+    vi.spyOn(kinua, "devices").mockResolvedValue([]);
+    vi.spyOn(kinua, "twoFactor").mockResolvedValue({
+      enabled: true,
+      recovery_codes_left: 3,
+    });
     vi.spyOn(kinua, "members").mockResolvedValue([member]);
     const audit = vi.spyOn(kinua, "clinicAudit").mockResolvedValue([
       {

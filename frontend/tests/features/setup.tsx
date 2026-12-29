@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, expect, vi } from "vitest";
 import type { Clinic, Member, Patient, User } from "@/engines/api/types";
 import AppProviders from "@/shared/providers/AppProviders";
 import {
@@ -7,7 +7,14 @@ import {
   useUnsavedChanges,
 } from "@/shared/providers/UnsavedChanges";
 
+// Chamada sem simulação ia para a rede de verdade, e o teste seguia sem avisar.
+const network = vi.fn(async (url: unknown) => {
+  throw new Error("Chamada sem simulação: " + String(url));
+});
+
 beforeEach(() => {
+  network.mockClear();
+  vi.stubGlobal("fetch", network);
   // O happy-dom não abre <dialog> como janela.
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
@@ -17,6 +24,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  expect(network.mock.calls.map(([url]) => url)).toEqual([]);
 });
 
 function Pending() {

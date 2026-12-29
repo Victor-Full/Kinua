@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app import jobs
 from app import models as m
@@ -73,6 +73,16 @@ def test_twelve_hours_end_it_even_in_use(auth, clock):
     assert keep(auth).status_code == 200
     assert ending(auth)["renewable"] is False
     clock(minutes=4)
+    assert keep(auth).status_code == 401
+
+
+def test_leaving_during_a_click_is_not_a_server_failure(auth, db, monkeypatch):
+    def leave_meanwhile(current):
+        with db() as another:
+            another.execute(delete(m.Session))
+            another.commit()
+
+    monkeypatch.setattr(security, "second_step", leave_meanwhile)
     assert keep(auth).status_code == 401
 
 

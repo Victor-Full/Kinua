@@ -181,6 +181,9 @@ def test_certificate(configured, tmp_path, days, words):
     )
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(certificate, key)
+    # O vigia só lê o certificado e desliga. Sem isto, o servidor ainda mandava
+    # dados de retomada da conexão e às vezes encontrava o outro lado fechado.
+    context.num_tickets = 0
     with socket.create_server(("127.0.0.1", 0)) as server:
 
         def serve():
