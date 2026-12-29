@@ -117,10 +117,13 @@ test("all navigation widths and console", async ({ page }) => {
     ]) {
       await page.getByRole("link", { name, exact: true }).click();
       await expect(page.locator("main")).toBeVisible();
+      // Medir só depois que as listas chegam: são elas que alargam a tela.
+      await page.waitForLoadState("networkidle");
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
+        `${name} em ${width} px`,
       ).toBe(true);
     }
   }

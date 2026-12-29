@@ -24,7 +24,8 @@ textarea {
 }
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* O campo de data tem largura mínima própria e empurraria a tela. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 22px;
 }
 .span2 {

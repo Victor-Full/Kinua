@@ -3,6 +3,8 @@
 import hashlib
 import io
 import math
+import sys
+from types import ModuleType
 
 import pytest
 from PIL import Image
@@ -132,6 +134,8 @@ def test_only_the_approved_pose_model_is_used(tmp_path, monkeypatch):
     monkeypatch.setattr(
         provider.urllib.request, "urlopen", lambda *_, **__: io.BytesIO(served[0])
     )
+    # Só a conferência do arquivo interessa: o detector nem chega a abrir.
+    monkeypatch.setitem(sys.modules, "mediapipe", ModuleType("mediapipe"))
     # Baixado diferente: não chega ao disco.
     with pytest.raises(ValueError, match="integridade"):
         provider.prepare_model()
