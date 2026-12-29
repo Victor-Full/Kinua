@@ -1,5 +1,6 @@
 """Engineering release checks. These do not establish clinical validity."""
 
+import hashlib
 import io
 import math
 
@@ -9,7 +10,9 @@ from test_api import assessment, upload
 
 from app import models as m
 from app.biomechanics.engine import angle
+from app.core.config import settings
 from app.storage import LocalStorageProvider
+from app.vision import provider
 
 
 def test_partial_assessment_update_preserves_existing_fields(auth):
@@ -120,3 +123,31 @@ def test_production_config_refuses_insecure_defaults():
         require_two_factor=True,
     )
     assert settings.origins == ["https://example.test"]
+
+
+def test_only_the_approved_pose_model_is_used(tmp_path, monkeypatch):
+    path = tmp_path / "models" / "pose.task"
+    monkeypatch.setattr(settings(), "pose_model_path", str(path))
+    served = [b"outro modelo"]
+    monkeypatch.setattr(
+        provider.urllib.request, "urlopen", lambda *_, **__: io.BytesIO(served[0])
+    )
+    # Baixado diferente: não chega ao disco.
+    with pytest.raises(ValueError, match="integridade"):
+        provider.prepare_model()
+    assert not path.exists()
+    with pytest.raises(ValueError, match="Modelo ausente"):
+        provider.MediaPipePoseProvider()
+    # Trocado no disco: nem o preparo nem a análise aceitam.
+    path.write_bytes(b"modelo trocado")
+    with pytest.raises(ValueError, match="diferente da vers"):
+        provider.prepare_model()
+    with pytest.raises(ValueError, match="inv"):
+        provider.MediaPipePoseProvider()
+    # O aprovado é aceito.
+    monkeypatch.setattr(
+        provider, "MODEL_HASH", hashlib.sha256(b"modelo aprovado").hexdigest()
+    )
+    path.unlink()
+    served[0] = b"modelo aprovado"
+    assert provider.prepare_model().read_bytes() == b"modelo aprovado"

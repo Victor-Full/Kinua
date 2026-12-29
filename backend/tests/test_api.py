@@ -4,6 +4,8 @@ from PIL import Image
 from sqlalchemy import select
 
 from app import models as m
+from app.accounts import new_account
+from app.core.security import hasher
 from tests.invites import accept
 
 
@@ -288,3 +290,44 @@ def test_responses_never_run_as_a_page(client):
     assert headers["cross-origin-resource-policy"] == "same-origin"
     # A documentação interativa precisa dos próprios scripts.
     assert "content-security-policy" not in client.get("/docs").headers
+
+
+def test_two_professionals_share_the_record(auth, landmarks, db):
+    with db() as session:
+        new_account(
+            session,
+            "clinic-1",
+            identifier="user-3",
+            name="Professional 3",
+            email="user3@test.local",
+            password_hash=hasher.hash("Test-password-123"),
+            role="physiotherapist",
+        )
+        session.commit()
+    a = assessment(auth)
+    media = upload(auth, a)
+    result = auth.post(
+        f"/assessments/{a['id']}/analyze",
+        json={
+            "media_id": media["id"],
+            "provider": "MediaPipePoseProvider",
+            "provider_version": "fixture",
+            "landmarks": landmarks,
+            "camera_level_confirmed": True,
+            "view_confirmed": True,
+        },
+    ).json()
+    finding = result["analyses"][0]["findings"][0]["id"]
+    auth.post("/auth/logout")
+    second = {"email": "user3@test.local", "password": "Test-password-123"}
+    assert auth.post("/auth/login", json=second).status_code == 200
+    (seen,) = auth.get(f"/patients/{a['patient_id']}/assessments").json()
+    assert seen["id"] == a["id"]
+    review = {"state": "professional_confirmed", "note": "Revisado pelo segundo."}
+    assert auth.post(f"/findings/{finding}/review", json=review).status_code == 200
+    with db() as session:
+        assert session.scalar(select(m.ProfessionalReview)).reviewer_id == "user-3"
+        actions = select(m.AuditLog.action, m.AuditLog.actor_id)
+        authors = dict(session.execute(actions).tuples().all())
+        assert authors["analysis.created"] == "user-1"
+        assert authors["finding.reviewed"] == "user-3"
