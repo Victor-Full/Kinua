@@ -1,3 +1,4 @@
+import pytest
 from sqlalchemy import text
 from test_api import patient, upload
 
@@ -65,3 +66,58 @@ def test_comparison_scope(auth, landmarks):
     assert (
         auth.get("/comparisons", params={"a": a["id"], "b": b["id"]}).status_code == 404
     )
+
+
+def change(db, *statements):
+    """Muda registros que o banco protege, para simular outra captura."""
+    with db() as session:
+        if session.bind.dialect.name == "postgresql":
+            for table in ("analyses", "assessments", "assessment_media"):
+                session.execute(text(f"ALTER TABLE {table} DISABLE TRIGGER USER"))
+        for model, key, values in statements:
+            row = session.get(model, key)
+            for name, value in values.items():
+                setattr(row, name, value)
+        session.commit()
+
+
+@pytest.mark.parametrize(
+    "model, values, reason",
+    [
+        (m.Assessment, {"protocol": "outro"}, "protocolo"),
+        (m.Assessment, {"side": "left"}, "lado"),
+        (m.AssessmentMedia, {"view": "posterior"}, "vista"),
+        (m.Analysis, {"provider_version": "outro/2"}, "provider_version"),
+        (m.Analysis, {"rules_version": "outra/2"}, "rules_version"),
+        (m.Analysis, {"motion": {"target_fps": 5}}, "FPS de análise"),
+        (
+            m.Analysis,
+            {"motion": {"rom": {"movement": "knee_flexion"}}},
+            "movimento ROM",
+        ),
+    ],
+)
+def test_each_difference_in_the_capture_blocks_the_comparison(
+    auth, db, landmarks, model, values, reason
+):
+    a, b = snapshots(auth, landmarks)
+    pair = {"a": a["id"], "b": b["id"]}
+    assert auth.get("/comparisons", params=pair).json()["comparable"]
+    with db() as session:
+        analysis = session.get(m.Analysis, b["id"])
+        key = {
+            m.Analysis: analysis.id,
+            m.Assessment: analysis.assessment_id,
+            m.AssessmentMedia: analysis.media_id,
+        }[model]
+    change(db, (model, key, values))
+    result = auth.get("/comparisons", params=pair).json()
+    assert not result["comparable"] and result["reasons"] == [reason]
+    assert result["measurements"] == []
+
+
+def test_two_patients_are_never_compared(auth, landmarks):
+    (a, _), (b, _) = snapshots(auth, landmarks), snapshots(auth, landmarks)
+    response = auth.get("/comparisons", params={"a": a["id"], "b": b["id"]})
+    assert response.status_code == 422
+    assert "mesmo paciente" in response.json()["detail"]
