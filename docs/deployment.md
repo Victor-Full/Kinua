@@ -167,7 +167,8 @@ São endereços internos da API. O processador não tem endereço: ele marca um 
 
 ## Registros
 
-`docker compose logs backend worker` mostra uma linha em JSON por acontecimento. Depois da partida, só há linha quando algo sai do normal.
+`docker compose logs backend worker` mostra uma linha em JSON por acontecimento. Depois da partida, só há linha quando algo sai do normal
+e a cada vídeo enviado: `video_accepted` (duração, quadros, tamanho), `video_refused` (motivo) e `video_queued`, ligados pelo mesmo `assessment`.
 
 | Campo | O que diz |
 |---|---|
@@ -175,11 +176,12 @@ São endereços internos da API. O processador não tem endereço: ele marca um 
 | `event` | O que houve: `request_failed`, `video_failed`, `email_not_sent`, `database_unavailable`... |
 | `code` | O código que a pessoa viu na tela, como `K7F3-92QA` |
 | `error`, `at` | Tipo do erro e os lugares do código por onde passou |
-| `route`, `job`, `email` | Qual rota, vídeo ou mensagem, sem dizer de quem |
+| `route`, `assessment`, `media`, `job`, `email` | Qual rota, avaliação, arquivo, tarefa ou mensagem, sem dizer de quem |
 
 ```sh
 docker compose logs backend worker | grep K7F3-92QA      # a pessoa informou um código
 docker compose logs --since 24h backend worker | grep '"level": "ERROR"'
+docker compose logs backend worker | grep '"video_'       # o caminho de cada vídeo, do envio à fila
 ```
 
 - **Nome, e-mail, medida, texto digitado e a mensagem original do erro nunca são gravados**: ela costuma trazer o valor que falhou.

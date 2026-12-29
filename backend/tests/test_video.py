@@ -1,3 +1,7 @@
+import subprocess
+
+import cv2
+import numpy as np
 import pytest
 from sqlalchemy import select
 from test_api import patient
@@ -6,7 +10,7 @@ from app import jobs
 from app import models as m
 from app.main import compact_report_snapshot
 from app.schemas import Landmark
-from app.vision.video import frames, probe
+from app.vision.video import Refused, frames, probe, validate_upload
 
 
 def setup_video(auth, video):
@@ -48,6 +52,59 @@ def test_video_timestamps_and_sampling(video):
     assert metadata["duration_seconds"] == pytest.approx(2)
     assert len(samples) == 10
     assert [r[1] for r in samples] == pytest.approx(list(range(0, 2000, 200)))
+
+
+def test_upload_and_queue_leave_a_trail_without_personal_data(auth, video, logged):
+    a, media = setup_video(auth, video)
+    job = enqueue(auth, a, media).json()
+    lines = {line["event"]: line for line in logged()}
+    accepted = lines["video_accepted"]
+    assert accepted["assessment"] == a["id"] and accepted["media"] == media["id"]
+    assert accepted["seconds"] == 2 and accepted["frames"] == 20
+    assert accepted["bytes"] == video.stat().st_size
+    queued = lines["video_queued"]
+    assert (queued["media"], queued["job"]) == (media["id"], job["id"])
+    assert "fixture.webm" not in str(lines)
+
+
+@pytest.mark.parametrize(
+    ("write", "reason", "advice"),
+    [
+        (lambda path: path.write_bytes(b""), "format", "MP4, MOV ou WebM"),
+        (lambda path: one_frame(path), "too_short", "Grave de novo"),
+    ],
+)
+def test_refused_video_says_how_to_retry_and_is_logged(
+    auth, db, video, logged, tmp_path, write, reason, advice
+):
+    a, _ = setup_video(auth, video)
+    bad = tmp_path / "curto.webm"
+    write(bad)
+    response = auth.post(
+        f"/assessments/{a['id']}/videos",
+        files={"file": ("curto.webm", bad.read_bytes(), "video/webm")},
+        data={"view": "anterior"},
+    )
+    assert response.status_code == 422 and advice in response.json()["detail"]
+    [line] = [line for line in logged() if line["event"] == "video_refused"]
+    assert (line["reason"], line["assessment"]) == (reason, a["id"])
+    # Só o primeiro vídeo ficou guardado.
+    with db() as session:
+        assert len(session.scalars(select(m.AssessmentMedia)).all()) == 1
+
+
+def one_frame(path):
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"VP80"), 10, (320, 240))
+    writer.write(np.zeros((240, 320, 3), np.uint8))
+    writer.release()
+
+
+def test_validator_that_dies_is_a_clear_refusal(monkeypatch, tmp_path):
+    result = subprocess.CompletedProcess([], -9, stdout="", stderr="")
+    monkeypatch.setattr(subprocess, "run", lambda *_, **__: result)
+    with pytest.raises(Refused, match="Tente de novo") as refused:
+        validate_upload(tmp_path / "x.webm")
+    assert refused.value.reason == "validator_failed"
 
 
 def test_queue_cancel_retry_and_scope(auth, db, video, monkeypatch):

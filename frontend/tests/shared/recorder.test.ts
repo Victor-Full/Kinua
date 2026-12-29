@@ -47,6 +47,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
@@ -63,12 +64,42 @@ it("grava e entrega um arquivo só", async () => {
   expect(onFile.mock.calls[0][0].size).toBeGreaterThan(0);
 });
 
-it("para sozinho em um minuto", async () => {
+it("para sozinho antes do limite de um minuto do servidor", async () => {
   const { result } = render();
   await act(() => result.current.record());
-  act(() => vi.advanceTimersByTime(61_000));
+  act(() => vi.advanceTimersByTime(59_000));
   expect(result.current.recording).toBe(false);
   expect(onFile).toHaveBeenCalledOnce();
+});
+
+it("só deixa parar depois do primeiro segundo", async () => {
+  const { result } = render();
+  await act(() => result.current.record());
+  act(() => vi.advanceTimersByTime(900));
+  expect(result.current.canStop).toBe(false);
+  act(() => vi.advanceTimersByTime(100));
+  expect(result.current.canStop).toBe(true);
+});
+
+it("conta pelo relógio quando o aparelho atrasa os avisos", async () => {
+  const { result } = render();
+  await act(() => result.current.record());
+  const now = performance.now();
+  vi.spyOn(performance, "now").mockReturnValue(now + 59_000);
+  act(() => vi.advanceTimersByTime(1000));
+  expect(result.current.recording).toBe(false);
+  expect(onFile).toHaveBeenCalledOnce();
+});
+
+it("gravação vazia não vira arquivo e pede outra", async () => {
+  const { result } = render();
+  await act(() => result.current.record());
+  FakeRecorder.last.ondataavailable = () => {};
+  act(() => result.current.stop());
+  expect(onFile).not.toHaveBeenCalled();
+  expect(onError).toHaveBeenLastCalledWith(
+    expect.stringContaining("Grave de novo"),
+  );
 });
 
 it("sair da tela encerra a gravação sem entregar arquivo", async () => {

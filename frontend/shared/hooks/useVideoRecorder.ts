@@ -3,7 +3,10 @@ import { errorMessage } from "@/engines/http/errors";
 import { recordingExtension, recordingMime } from "@/engines/media/files";
 import { useCamera } from "./useCamera";
 
-const MAX_SECONDS = 60;
+// O servidor recusa acima de 60 s. A parada automática pode atrasar: sobra 1 s.
+const MAX_SECONDS = 59;
+// Parada antes disso, a gravação pode sair sem quadros.
+const MIN_SECONDS = 1;
 const BITS_PER_SECOND = 2_500_000;
 const UNAVAILABLE =
   "Gravação indisponível. Use HTTPS/localhost ou envie um vídeo.";
@@ -73,19 +76,24 @@ export function useVideoRecorder({
         onError("Falha na gravação. Confira a câmera e tente novamente.");
       };
       current.onstop = () => {
-        if (mounted.current)
-          onFile(
-            new File(parts, "captura." + recordingExtension(mime), {
-              type: mime,
-            }),
+        if (!mounted.current) return;
+        if (!parts.length)
+          return onError(
+            "A gravação saiu vazia. Grave de novo por pelo menos 2 segundos.",
           );
+        onFile(
+          new File(parts, "captura." + recordingExtension(mime), {
+            type: mime,
+          }),
+        );
       };
       current.start();
       setRecording(true);
       setSeconds(0);
-      let elapsed = 0;
+      const started = performance.now();
       timer.current = setInterval(() => {
-        elapsed++;
+        // Pelo relógio: num aparelho lento, os avisos do intervalo atrasam.
+        const elapsed = Math.floor((performance.now() - started) / 1000);
         setSeconds(elapsed);
         if (elapsed >= MAX_SECONDS) stop();
       }, 1000);
@@ -97,5 +105,14 @@ export function useVideoRecorder({
     }
   }
 
-  return { video, detach, recording, opening, seconds, record, stop };
+  return {
+    video,
+    detach,
+    recording,
+    opening,
+    seconds,
+    canStop: seconds >= MIN_SECONDS,
+    record,
+    stop,
+  };
 }

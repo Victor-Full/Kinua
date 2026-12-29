@@ -149,6 +149,8 @@ E2E_DEMO_STORAGE="$WORK/demo-media" \
 if [ "$status" -ne 0 ]; then
   echo "==> Falhou. Últimas linhas dos logs:"
   tail -n 40 "$WORK"/logs/*.log
+  echo "==> Vídeos recebidos, recusados e na fila:"
+  grep -h '"event": "video_' "$WORK"/logs/*.log || true
   echo "==> Jobs de vídeo:"
   (cd "$ROOT/backend" && "$PYTHON" -c "
 from sqlalchemy import select
