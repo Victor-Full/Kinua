@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAutosave } from "@/engines/autosave";
+import { ApiError } from "@/engines/http/errors";
 
 describe("createAutosave", () => {
   it("não grava o que já está salvo", async () => {
@@ -54,5 +55,38 @@ describe("createAutosave", () => {
     expect(await autosave.flush()).toBe(true);
     expect(onSaved).toHaveBeenCalledWith("x");
     expect(onBusy.mock.calls.flat()).toEqual([true, false, true, false]);
+  });
+
+  it("sem resposta, repete o que enviou antes de mandar o texto novo", async () => {
+    // Como o servidor: recusa quem não parte do que está gravado.
+    let stored = "";
+    let known = "";
+    let value = "primeira";
+    let drop = true;
+    const write = vi.fn(async (next: string) => {
+      if (stored !== known && stored !== next)
+        throw new ApiError("Alterado em outra janela.", 409);
+      stored = next;
+      if (drop) throw new Error("sem rede");
+      known = next;
+    });
+    const autosave = createAutosave({ initial: "", read: () => value, write });
+    expect(await autosave.flush()).toBe(false);
+    drop = false;
+    value = "primeira e segunda";
+    expect(await autosave.flush()).toBe(true);
+    expect(stored).toBe("primeira e segunda");
+  });
+
+  it("recusado pelo servidor, não repete o valor antigo", async () => {
+    let value = "a";
+    const write = vi
+      .fn(async (_: string) => {})
+      .mockRejectedValueOnce(new ApiError("Alterado.", 409));
+    const autosave = createAutosave({ initial: "", read: () => value, write });
+    await autosave.flush();
+    value = "b";
+    await autosave.flush();
+    expect(write.mock.calls).toEqual([["a"], ["b"]]);
   });
 });

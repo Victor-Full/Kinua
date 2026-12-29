@@ -502,6 +502,48 @@ def test_platform_admin_and_demo_access_regressions():
     assert access_state(demo_user, demo, NOW)["allowed"] is True
 
 
+def test_demo_keeps_the_personal_date_and_the_suspension():
+    demo = m.Clinic(
+        is_demo=True, is_active=True, plan_code="trial", subscription_status="expired"
+    )
+
+    def allowed(**values):
+        member = m.ClinicMember(role="physiotherapist", **{"is_active": True, **values})
+        return access_state(member, demo, NOW)["allowed"]
+
+    assert allowed(access_expires_at=NOW + timedelta(seconds=1))
+    assert not allowed(access_expires_at=NOW - timedelta(seconds=1))
+    assert not allowed(access_starts_at=NOW + timedelta(seconds=1))
+    assert not allowed(is_active=False)
+    # No instante exato em que começa, já vale.
+    assert allowed(access_starts_at=NOW)
+
+
+def test_access_answer_describes_the_plan():
+    member = m.ClinicMember(role="physiotherapist", is_active=True)
+    dates = dict(
+        is_active=True,
+        subscription_status="active",
+        access_starts_at=NOW - timedelta(days=1),
+        access_expires_at=NOW + timedelta(days=2),
+    )
+
+    def answer(**values):
+        return access_state(member, m.Clinic(**dates, **values), NOW)
+
+    monthly = answer(is_demo=False, plan_code="monthly")
+    assert monthly["is_demo"] is False and monthly["days_remaining"] == 2
+    # Demonstração e vitalício não vencem com a data da clínica.
+    demo = answer(is_demo=True, plan_code="trial")
+    assert demo["is_demo"] is True and demo["plan"] == "demo"
+    lifetime = answer(is_demo=False, plan_code="lifetime")
+    for free in (demo, lifetime):
+        assert free["expires_at"] is None and free["days_remaining"] is None
+    member.access_expires_at = NOW - timedelta(days=3)
+    late = answer(is_demo=False, plan_code="monthly")
+    assert late["code"] == "user_access_expired" and late["days_remaining"] == 0
+
+
 def test_user_access_start_requires_timezone(platform):
     clinic = platform.post(
         "/platform/clinics",
@@ -624,3 +666,19 @@ def test_global_audit_is_not_in_clinic_feed(platform):
         not a["action"].startswith("platform.")
         for a in platform.get("/admin/audit").json()
     )
+
+
+def test_platform_reads_the_actions_of_every_administrator(platform, db):
+    # A pessoa que agiu era de outra clínica: só o acesso de plataforma mostra.
+    with db() as session:
+        session.add(
+            m.AuditLog(
+                clinic_id="clinic-2",
+                actor_id="user-2",
+                action="platform.clinic.updated",
+                resource_id="clinic-2",
+            )
+        )
+        session.commit()
+    actions = [item["action"] for item in platform.get("/platform/audit").json()]
+    assert "platform.clinic.updated" in actions

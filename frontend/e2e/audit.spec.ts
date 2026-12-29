@@ -101,6 +101,9 @@ test("all navigation widths and console", async ({ page }) => {
     [1024, 768],
     [768, 1024],
     [390, 844],
+    // Zoom de 200% em 1440 × 900 e de 400% em 1280 × 1024.
+    [720, 450],
+    [320, 256],
   ]) {
     await page.setViewportSize({ width, height });
     for (const name of [
@@ -114,10 +117,13 @@ test("all navigation widths and console", async ({ page }) => {
     ]) {
       await page.getByRole("link", { name, exact: true }).click();
       await expect(page.locator("main")).toBeVisible();
+      // Medir só depois que as listas chegam: são elas que alargam a tela.
+      await page.waitForLoadState("networkidle");
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
+        `${name} em ${width} px`,
       ).toBe(true);
     }
   }

@@ -64,6 +64,13 @@ def owner_sessions() -> sessionmaker:
     )
 
 
+def one_moment(db) -> None:
+    """Até o próximo commit, todas as leituras enxergam o mesmo instante."""
+    db.commit()
+    if db.bind.dialect.name == "postgresql":
+        db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+
+
 def insert_into(db, model):
     """INSERT que aceita `on_conflict_do_update`, no PostgreSQL e no SQLite."""
     dialect = postgresql if db.bind.dialect.name == "postgresql" else sqlite

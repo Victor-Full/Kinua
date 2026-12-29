@@ -1,5 +1,5 @@
-// As quatro jornadas que abrem o plano de testes: do convite ao laudo, o vídeo,
-// a pessoa que atende em duas clínicas e o computador usado por duas pessoas.
+// As jornadas do plano de testes: do convite ao laudo, o retorno, o vídeo, a
+// pessoa que atende em duas clínicas e o computador usado por duas pessoas.
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import {
@@ -184,6 +184,98 @@ test("primeiro atendimento: do convite ao laudo e ao histórico", async ({
     patients: 1,
     assessments: 1,
   });
+});
+
+test("retorno do paciente: compara as visitas e o primeiro laudo não muda", async ({
+  page,
+  request,
+}) => {
+  const suffix = Date.now();
+  const email = `retorno${suffix}@qa.local`;
+  await newClinic(request, `Clínica Retorno ${suffix}`, email);
+  await acceptInvite(request, email, PASSWORD);
+  await page.goto("/");
+  await signIn(page, email);
+  await expect(heading(page, /^Olá,/)).toBeVisible();
+  const patient = await register(page, `Ana Retorno ${suffix}`, "Queixa.");
+  const first = await assessPhoto(page);
+  await reviewAndConclude(page, "Nota um.", "Conclusão da primeira visita.");
+  const before = {
+    saved: await read(page.request, "assessments/" + first),
+    report: await reportText(page),
+  };
+
+  await page.goto("/pacientes/" + patient);
+  // A segunda visita tem outra pose: há diferença de verdade para conferir.
+  const { analyses } = before.saved;
+  const second = await create(page.request, "assessments", {
+    patient_id: patient,
+  });
+  const photo = await page.request.get("/api/media/" + analyses[0].media_id);
+  const media = await page.request.post(`/api/assessments/${second.id}/media`, {
+    headers,
+    multipart: {
+      file: {
+        name: "visita.jpg",
+        mimeType: "image/jpeg",
+        buffer: await photo.body(),
+      },
+      view: "anterior",
+    },
+  });
+  expect(media.status()).toBe(201);
+  const landmarks = analyses[0].frames[0].landmarks.map(
+    (point: { name: string; y: number }) =>
+      point.name === "left_shoulder" ? { ...point, y: point.y + 0.03 } : point,
+  );
+  const after = await create(page.request, `assessments/${second.id}/analyze`, {
+    media_id: (await media.json()).id,
+    landmarks,
+    provider: analyses[0].provider,
+    provider_version: analyses[0].provider_version,
+    camera_level_confirmed: true,
+    view_confirmed: true,
+  });
+
+  await page.reload();
+  await press(page, "Selecionar capturas");
+  const choose = (name: RegExp) => page.getByRole("combobox", { name });
+  await choose(/^Avaliação A/).selectOption(analyses[0].id);
+  await choose(/^Avaliação B/).selectOption(after.analyses[0].id);
+  await press(page, "Comparar medidas");
+  const shoulders = page
+    .getByRole("row")
+    .filter({ hasText: "Inclinação aparente dos ombros" });
+  const value = (assessment: typeof after) =>
+    assessment.analyses[0].measurements.find(
+      ({ label }: { label: string }) =>
+        label === "Inclinação aparente dos ombros",
+    ).value as number;
+  const [a, b] = [value(before.saved), value(after)];
+  expect(Math.abs(b - a)).toBeGreaterThan(1);
+  const compared = await read(
+    page.request,
+    `comparisons?a=${analyses[0].id}&b=${after.analyses[0].id}`,
+  );
+  const line = compared.measurements.find(
+    ({ label }: { label: string }) =>
+      label === "Inclinação aparente dos ombros",
+  );
+  expect(line).toMatchObject({ a, b });
+  expect(line.difference).toBeCloseTo(b - a, 3);
+  await expect(shoulders).toHaveCount(1);
+  await expect(page.locator(".comparison-panel")).not.toContainText(
+    /melhorou|piorou|evoluiu bem/i,
+  );
+
+  await page.goto("/avaliacoes/" + first);
+  await expect(page.locator(".assessment-heading")).toContainText("Concluída");
+  expect(await read(page.request, "assessments/" + first)).toEqual(
+    before.saved,
+  );
+  const plain = (text: string) =>
+    text.replace(/(Gerado|Emitido)[^.]*?\d{2}:\d{2}(:\d{2})?/g, "");
+  expect(plain(await reportText(page))).toBe(plain(before.report));
 });
 
 test("vídeo enviado: fila, série, revisão e laudo da pessoa certa", async ({

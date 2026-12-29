@@ -100,7 +100,8 @@ def test_patient_edit_preserves_fields_and_refuses_stale_revision(auth):
     r = auth.patch("/patients/" + original["id"], json=payload)
     assert r.status_code == 200
     assert r.json()["details"]["phone"] == "123456"
-    assert auth.patch("/patients/" + original["id"], json=payload).status_code == 409
+    stale = {**payload, "phone": "654321"}
+    assert auth.patch("/patients/" + original["id"], json=stale).status_code == 409
     assert auth.get("/patients/" + original["id"]).json()["name"] == "QA Edited"
 
 

@@ -1876,8 +1876,8 @@ export interface components {
       /** Archived */
       archived: boolean;
     };
-    /** PatientInput */
-    PatientInput: {
+    /** PatientCreate */
+    PatientCreate: {
       /**
        * Biological Sex
        * @default
@@ -1912,6 +1912,11 @@ export interface components {
        * @default
        */
       history?: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id?: string;
       /** Name */
       name: string;
       /**
@@ -4032,7 +4037,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["PatientInput"];
+        "application/json": components["schemas"]["PatientCreate"];
       };
     };
     responses: {

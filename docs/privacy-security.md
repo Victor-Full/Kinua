@@ -23,7 +23,7 @@
 - O navegador só alcança as rotas da API que estão em lista (`frontend/engines/security/api-routes.mjs`).
 - Política de conteúdo (CSP) com código novo a cada página; nenhum script de fora.
 - Porta de entrada com HTTPS e limite de pedidos por endereço (`infra/entrada/`).
-- Toda semana e nos PRs que tocam essas partes: OWASP ZAP, CodeQL, Trivy e teste da porta de entrada.
+- Toda semana e nos PRs que tocam essas partes: OWASP ZAP, CodeQL (telas e servidor), pip-audit, Trivy (as duas imagens) e teste da porta de entrada.
 - O GitHub avisa quando uma dependência do Python ou do frontend tem falha conhecida (ver "Alertas do GitHub").
 - 19 grupos de ataque testados de ponta a ponta (`frontend/e2e/attacks.spec.ts`).
 - Frontend publica `robots.txt` com `Disallow: /` e `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex`.

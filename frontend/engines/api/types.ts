@@ -4,7 +4,8 @@ import type * as schemas from "./schemas";
 
 // Corpos de requisição: gerados do OpenAPI do backend (npm run contract).
 type Body = components["schemas"];
-export type PatientInput = Body["PatientInput"];
+export type PatientInput = Omit<Body["PatientCreate"], "id">;
+export type PatientCreate = Body["PatientCreate"];
 export type PatientSearch = Body["PatientSearch"];
 export type PatientUpdate = Body["PatientUpdate"];
 export type AssessmentInput = Body["AssessmentInput"];

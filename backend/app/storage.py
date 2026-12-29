@@ -2,6 +2,7 @@ import hashlib
 import io
 import re
 import uuid
+from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 from pathlib import Path
@@ -33,6 +34,18 @@ class StorageProvider(Protocol):
     def delete(self, key: str) -> None: ...
 
 
+@contextmanager
+def new_file(target: Path):
+    """Disco cheio no meio da gravação não deixa um arquivo pela metade."""
+    stream = target.open("xb")
+    try:
+        with stream:
+            yield stream
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
+
+
 class LocalStorageProvider:
     def __init__(self):
         self.root = Path(settings().storage_dir).resolve()
@@ -60,7 +73,7 @@ class LocalStorageProvider:
         key = prefix + str(uuid.uuid4()) + extension
         target = self.path(key)
         target.parent.mkdir(parents=True, exist_ok=True)
-        with target.open("xb") as stream:
+        with new_file(target) as stream:
             stream.write(data)
         return key, hashlib.sha256(data).hexdigest()
 
@@ -74,7 +87,7 @@ class LocalStorageProvider:
         target = self.path(key)
         target.parent.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256()
-        with source.open("rb") as input_stream, target.open("xb") as output_stream:
+        with source.open("rb") as input_stream, new_file(target) as output_stream:
             while chunk := input_stream.read(1024 * 1024):
                 digest.update(chunk)
                 output_stream.write(chunk)

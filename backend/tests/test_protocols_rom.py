@@ -35,7 +35,8 @@ def test_protocol_resume_conflict_skip_and_version_snapshot(auth, db, catalog):
     r = auth.patch(url + "/steps/history", json=payload)
     assert r.status_code == 200
     assert r.json()["steps"][0]["started_at"]
-    assert auth.patch(url + "/steps/history", json=payload).status_code == 409
+    stale = {**payload, "result": "Outra janela"}
+    assert auth.patch(url + "/steps/history", json=stale).status_code == 409
     payload.update(revision=1, state="completed")
     assert auth.patch(url + "/steps/history", json=payload).status_code == 200
     assert auth.get(url).json()["steps"][0]["result"] == "História profissional"

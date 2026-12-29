@@ -1,3 +1,5 @@
+import { ApiError } from "./http/errors";
+
 type Options<T> = {
   initial: T;
   /** Valor da tela no momento de gravar. */
@@ -24,14 +26,30 @@ export function createAutosave<T>({
 }: Options<T>) {
   let saved = JSON.stringify(initial);
   let queue: Promise<boolean> = Promise.resolve(true);
+  // Enviado sem resposta: o servidor pode ter gravado ou não.
+  let unanswered: { value: T } | null = null;
+
+  async function send(value: T) {
+    try {
+      await write(value);
+      unanswered = null;
+    } catch (error) {
+      unanswered = error instanceof ApiError ? null : { value };
+      throw error;
+    }
+  }
 
   async function saveLatest(): Promise<boolean> {
     const value = read();
     const serialized = JSON.stringify(value);
-    if (serialized === saved) return true;
+    if (serialized === saved && !unanswered) return true;
     onBusy?.(true);
     try {
-      await write(value);
+      // Repetir o mesmo valor é aceito. Mandar o novo direto seria recusado como
+      // alteração de outra pessoa, se o anterior tiver sido gravado.
+      if (unanswered && JSON.stringify(unanswered.value) !== serialized)
+        await send(unanswered.value);
+      await send(value);
       saved = serialized;
       onSaved?.(value);
       return true;

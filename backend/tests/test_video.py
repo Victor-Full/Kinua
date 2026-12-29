@@ -167,9 +167,7 @@ def test_mov_container_upload_and_worker_pipeline(
     ).json()
     uploaded = auth.post(
         f"/assessments/{assessment['id']}/videos",
-        files={
-            "file": ("iphone.mov", mov_video.read_bytes(), "video/quicktime")
-        },
+        files={"file": ("iphone.mov", mov_video.read_bytes(), "video/quicktime")},
         data={"view": "anterior"},
     )
     assert uploaded.status_code == 201, uploaded.text

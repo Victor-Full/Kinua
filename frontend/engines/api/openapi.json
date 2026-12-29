@@ -2025,7 +2025,7 @@
         "title": "PatientArchive",
         "type": "object"
       },
-      "PatientInput": {
+      "PatientCreate": {
         "additionalProperties": false,
         "properties": {
           "biological_sex": {
@@ -2086,6 +2086,11 @@
             "title": "History",
             "type": "string"
           },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
           "name": {
             "maxLength": 160,
             "minLength": 2,
@@ -2134,7 +2139,7 @@
           "name",
           "birth_date"
         ],
-        "title": "PatientInput",
+        "title": "PatientCreate",
         "type": "object"
       },
       "PatientPage": {
@@ -5522,7 +5527,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PatientInput"
+                "$ref": "#/components/schemas/PatientCreate"
               }
             }
           },

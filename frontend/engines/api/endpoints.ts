@@ -12,7 +12,7 @@ import type {
   ClinicExtension,
   ClinicPatch,
   LoginInput,
-  PatientInput,
+  PatientCreate,
   PatientSearch,
   PasswordChange,
   PasswordReset,
@@ -102,7 +102,7 @@ export const kinua = {
   // POST: o nome buscado não pode ir para a URL nem para os logs.
   searchPatients: (body: PatientSearch) =>
     create(s.patientPageSchema, "/patients/search", body),
-  createPatient: (body: PatientInput) =>
+  createPatient: (body: PatientCreate) =>
     create(s.patientSchema, "/patients", body),
   updatePatient: (id: string, body: PatientUpdate) =>
     change(s.patientSchema, `/patients/${id}`, body),

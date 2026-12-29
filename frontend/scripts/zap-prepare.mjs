@@ -66,6 +66,11 @@ async function prepare(output) {
   );
   for (const schema of Object.values(spec.components.schemas))
     for (const [name, property] of Object.entries(schema.properties ?? {})) {
+      // Código opcional do cadastro: fixo, só o primeiro pedido gravaria.
+      if (property.format === "uuid") {
+        delete schema.properties[name];
+        continue;
+      }
       const { anyOf, ...rest } = property;
       const option = {
         ...rest,

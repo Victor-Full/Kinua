@@ -39,7 +39,9 @@ def test_search_ignores_accents(auth, typed):
 
 def test_search_never_shows_another_clinic(auth, db):
     with db() as session:
-        session.add(m.Patient(clinic_id="clinic-2", name="João", birth_date=date(1990, 1, 1)))
+        session.add(
+            m.Patient(clinic_id="clinic-2", name="João", birth_date=date(1990, 1, 1))
+        )
         session.commit()
     assert auth.post("/patients/search", json={"q": "joao"}).json()["total"] == 0
 

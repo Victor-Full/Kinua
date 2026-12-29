@@ -25,6 +25,8 @@ export default function PatientForm({
   const confirm = useConfirm();
   // Versão que o formulário mostrou: o servidor recusa se alguém salvou depois.
   const [patient] = useState(current);
+  // Um código por cadastro: repetir depois de uma queda de rede não duplica.
+  const [newId] = useState(() => crypto.randomUUID());
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty);
   const { run, busy, error } = useApiMutation(
@@ -34,7 +36,7 @@ export default function PatientForm({
             ...data,
             expected_revision: patient.revision,
           })
-        : kinua.createPatient(data),
+        : kinua.createPatient({ ...data, id: newId }),
     {
       invalidates: [queries.patients().queryKey, queries.dashboard().queryKey],
     },

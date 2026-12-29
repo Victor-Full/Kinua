@@ -39,7 +39,7 @@ from .core.attempts import (
 )
 from .core.body_limit import BodyLimitMiddleware
 from .core.config import settings
-from .core.database import get_db
+from .core.database import get_db, insert_into, one_moment
 from .core.devices import device_name
 from .core.failure_count import counting
 from .core.failures import install as install_failures
@@ -407,20 +407,37 @@ def get_patient(
     return row(patient_for(db, patient_id, user))
 
 
+def patient_fields(body: s.PatientInput) -> dict:
+    data = body.model_dump(mode="json", include=set(s.PatientInput.model_fields))
+    return {**data, "birth_date": body.birth_date}
+
+
+def holds(record, data: dict) -> bool:
+    return all(getattr(record, field) == value for field, value in data.items())
+
+
 @app.post("/patients", response_model=r.Patient, status_code=201)
 def create_patient(
-    body: s.PatientInput,
+    body: s.PatientCreate,
     user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
-    data = body.model_dump(mode="json", exclude={"birth_date"})
-    patient = m.Patient(
-        clinic_id=user.clinic_id,
-        birth_date=body.birth_date,
-        **data,
+    data = patient_fields(body)
+    identifier = str(body.id)
+    created = db.scalar(
+        insert_into(db, m.Patient)
+        .values(id=identifier, clinic_id=user.clinic_id, **data)
+        .on_conflict_do_nothing()
+        .returning(m.Patient.id)
     )
-    db.add(patient)
-    db.flush()
+    patient = db.get(m.Patient, identifier)
+    if not created:
+        if patient and patient.clinic_id == user.clinic_id and holds(patient, data):
+            return row(patient)
+        raise HTTPException(
+            409,
+            "Este cadastro já foi salvo. Procure o paciente na lista para alterá-lo.",
+        )
     audit(db, user, "patient.created", patient.id)
     db.commit()
     return row(patient)
@@ -434,15 +451,17 @@ def update_patient(
     db: DBSession = Depends(get_db, scope="function"),
 ):
     patient = active_patient_for(db, patient_id, user, lock=True)
+    data = patient_fields(body)
     if (
         body.expected_revision is not None
         and body.expected_revision != row(patient)["revision"]
     ):
+        # A resposta se perdeu e a tela repetiu o que já está salvo.
+        if holds(patient, data):
+            return row(patient)
         raise HTTPException(
             409, "Paciente alterado em outra janela. Reabra o cadastro antes de salvar."
         )
-    data = body.model_dump(mode="json", exclude={"expected_revision", "birth_date"})
-    patient.birth_date = body.birth_date
     for field, value in data.items():
         setattr(patient, field, value)
     audit(db, user, "patient.updated", patient.id)
@@ -539,7 +558,10 @@ def update_assessment(
         )
     for field in ("notes", "conclusion"):
         expected = getattr(body, "expected_" + field)
-        if expected is not None and expected != getattr(assessment, field):
+        current = getattr(assessment, field)
+        # Igual ao que já está salvo: a resposta se perdeu e a tela repetiu.
+        repeated = field in body.model_fields_set and current == getattr(body, field)
+        if expected is not None and expected != current and not repeated:
             raise HTTPException(
                 409,
                 "Observações alteradas em outra janela. Reabra a avaliação antes de salvar.",
@@ -741,6 +763,8 @@ def report(
     user: Actor = Depends(current_user),
     db: DBSession = Depends(get_db, scope="function"),
 ):
+    # Um colega pode revisar enquanto o PDF é montado: o laudo não mistura versões.
+    one_moment(db)
     assessment = assessment_for(db, assessment_id, user)
     patient = patient_for(db, assessment.patient_id, user)
     snapshot = {
@@ -778,6 +802,7 @@ def report(
             "date_b": assessment.created_at.isoformat(),
         }
     pdf = make_pdf(snapshot, db)
+    db.commit()  # Fim da leitura: gravar com ela aberta falharia se algo mudou.
     record = m.Report(
         assessment_id=assessment.id,
         created_by=user.id,

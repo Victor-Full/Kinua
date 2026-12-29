@@ -256,6 +256,14 @@ def update_step(
 ):
     parent, run, step, config = mutable_step(db, assessment_id, key, user)
     if step.revision != body.revision:
+        # A resposta se perdeu e a tela repetiu o que já está salvo.
+        repeated = (step.revision, step.updated_by, step.state) == (
+            body.revision + 1,
+            user.id,
+            body.state,
+        )
+        if repeated and (step.result, step.note) == (body.result, body.note):
+            return protocol_result(db, run)
         raise HTTPException(
             409, "Etapa alterada em outra janela. Recarregue antes de salvar."
         )
