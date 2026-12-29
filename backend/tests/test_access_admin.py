@@ -502,6 +502,21 @@ def test_platform_admin_and_demo_access_regressions():
     assert access_state(demo_user, demo, NOW)["allowed"] is True
 
 
+def test_demo_keeps_the_personal_date_and_the_suspension():
+    demo = m.Clinic(
+        is_demo=True, is_active=True, plan_code="trial", subscription_status="expired"
+    )
+
+    def allowed(**values):
+        member = m.ClinicMember(role="physiotherapist", **{"is_active": True, **values})
+        return access_state(member, demo, NOW)["allowed"]
+
+    assert allowed(access_expires_at=NOW + timedelta(seconds=1))
+    assert not allowed(access_expires_at=NOW - timedelta(seconds=1))
+    assert not allowed(access_starts_at=NOW + timedelta(seconds=1))
+    assert not allowed(is_active=False)
+
+
 def test_user_access_start_requires_timezone(platform):
     clinic = platform.post(
         "/platform/clinics",
