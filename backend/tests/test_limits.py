@@ -274,9 +274,63 @@ def test_peak_follows_the_direction(movement, peak):
 
 
 @pytest.mark.parametrize("change, start", [(4, None), (4.1, 3)])
-def test_movement_starts_after_four_degrees(change, start):
-    details, _ = series("knee_flexion", [10, 10, 10, 10 + change])
+@pytest.mark.parametrize("movement", DEFINITIONS)
+def test_movement_starts_after_four_degrees(movement, change, start):
+    # Na extensão, o movimento é o ângulo diminuir.
+    turn = -change if movement.endswith("extension") else change
+    details, _ = series(movement, [30, 30, 30, 30 + turn])
     assert details["movement_start_index"] == start
+
+
+def test_start_needs_a_stable_moment_without_a_gap():
+    assert series("knee_flexion", [10, 15, 20, 25])[0]["baseline"] is None
+    assert series("knee_flexion", [10, 14, 12])[0]["baseline"] == pytest.approx(12)
+    # 2,1 intervalos ainda contam; depois disso a espera recomeça.
+    still = [10, 10, 10, 20]
+    assert series("knee_flexion", still, 210)[0]["movement_start_index"] == 3
+    assert series("knee_flexion", still, 211)[0]["movement_start_index"] is None
+    assert series("knee_flexion", still, 1100, 1)[0]["movement_start_index"] == 3
+    assert series("knee_flexion", still, 1101, 1)[0]["movement_start_index"] is None
+
+
+def test_only_points_inside_the_picture_are_measured():
+    points = limb("knee_flexion", 60, 640, 480)
+    for axis in ("x", "y"):
+        for value, available in [(0, True), (1, True), (-0.01, False), (1.01, False)]:
+            moved = points[0].model_copy(update={axis: value})
+            result = measured("knee_flexion", [moved, *points[1:]])
+            assert (result["value"] is not None) is available
+    # Sem o ponto, a visibilidade é zero, e não a dos outros.
+    assert measured("knee_flexion", points[1:])["confidence"] == 0
+
+
+def test_summary_describes_the_whole_video():
+    engine = ROMEngine(definition("shoulder_abduction"))
+    right = limb("shoulder_abduction", 60, 640, 480)
+    half, quality = engine.measure(right, 640, 480, "anterior", "rom", "bilateral", 0.7)
+    assert [m["value"] is None for m in half] == [True, False]
+    assert quality["valid_frames"] == 1 and quality["coverage"] == 0.5
+    assert quality["landmark_visibility_mean"] == pytest.approx(0.96)
+    nobody, empty = engine.measure([], 640, 480, "anterior", "rom", "right", 0.7)
+    assert (empty["valid_frames"], empty["landmark_visibility_mean"]) == (0, 0)
+    records = [
+        {
+            "frame_index": i,
+            "timestamp_ms": i * 500,
+            "measurements": {"right_rom": found},
+            "quality": state,
+        }
+        for i, (found, state) in enumerate(
+            [(half[1], quality), (nobody[0], empty), (half[1], quality)]
+        )
+    ]
+    (summary,), motion = engine.summarize(records, "anterior", "rom", "right", 2)
+    assert motion["duration_seconds"] == 1 and motion["sample_count"] == 3
+    assert summary["value"] == pytest.approx(60, abs=0.01)
+    assert summary["confidence"] == pytest.approx(0.96)
+    assert summary["details"]["valid_samples"] == 2
+    (summary,), _ = engine.summarize([records[1]], "anterior", "rom", "right", 2)
+    assert summary["value"] is None and summary["confidence"] == 0
 
 
 @pytest.mark.parametrize("step, speed", [(200, 50), (220, None), (0, None)])
