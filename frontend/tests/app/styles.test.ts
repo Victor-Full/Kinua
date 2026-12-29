@@ -1,7 +1,10 @@
 import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-const files = globSync("app/styles/**/*.css");
+// No Windows, o caminho vem com barra invertida.
+const files = globSync("app/styles/**/*.css").map((file) =>
+  file.replaceAll("\\", "/"),
+);
 const lines = files.flatMap((file) =>
   readFileSync(file, "utf8")
     .split("\n")
@@ -9,10 +12,14 @@ const lines = files.flatMap((file) =>
 );
 
 it("todo arquivo de estilo está ligado em globals.css", () => {
-  const index = readFileSync("app/globals.css", "utf8");
-  const missing = files.filter(
-    (file) => !index.includes(file.replace("app/", "./")),
+  // Só o que está importado no começo da linha: comentário não conta.
+  const linked = Array.from(
+    readFileSync("app/globals.css", "utf8").matchAll(
+      /^@import "\.\/(styles\/.+?)";/gm,
+    ),
+    ([, path]) => "app/" + path,
   );
+  const missing = files.filter((file) => !linked.includes(file));
   expect(files.length).toBeGreaterThan(10);
   expect(missing).toEqual([]);
 });
