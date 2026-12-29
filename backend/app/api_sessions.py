@@ -1,7 +1,7 @@
 """Sessão em uso e os outros aparelhos conectados da pessoa."""
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from . import models as m
@@ -20,7 +20,14 @@ def keep_session(
     db: Session = Depends(get_db, scope="function"),
 ):
     """A pessoa mexeu na tela. As leituras automáticas não contam como uso."""
-    current.session.last_seen_at = m.now()
+    kept = db.execute(
+        update(m.Session)
+        .where(m.Session.id == current.session.id)
+        .values(last_seen_at=m.now())
+    ).rowcount
+    if not kept:
+        # A pessoa saiu, ou outro aparelho encerrou este, durante o pedido.
+        raise HTTPException(401, "Sessão expirada. Entre novamente.")
     db.commit()
     return {"ok": True}
 
