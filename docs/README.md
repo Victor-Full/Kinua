@@ -26,6 +26,7 @@
 ## Operação e segurança
 
 - [`deployment.md`](deployment.md): instalar, atualizar e publicar.
+- [`teste-interno.md`](teste-interno.md): instalar no Windows e testar como uma clínica, passo a passo.
 - [`avisos.md`](avisos.md): o que fazer em cada aviso do vigia.
 - [`backup-recovery.md`](backup-recovery.md): cópia de segurança e restauração.
 - [`privacy-security.md`](privacy-security.md): proteções, pendências e LGPD.

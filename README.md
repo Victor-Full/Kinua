@@ -68,7 +68,7 @@ Detalhes: [`docs/architecture.md`](docs/architecture.md). Frontend: [`docs/front
 
 ## Instalação local
 
-O jeito mais simples é com Docker: veja [`docs/deployment.md`](docs/deployment.md). Sem Docker:
+No Windows, para testar: [`docs/teste-interno.md`](docs/teste-interno.md). O jeito mais simples é com Docker: veja [`docs/deployment.md`](docs/deployment.md). Sem Docker:
 
 Requisitos: Python 3.12, Node.js 24, npm e opcionalmente PostgreSQL 17+.
 
