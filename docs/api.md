@@ -4,6 +4,9 @@ Documentação interativa local: `http://127.0.0.1:8000/docs`. OpenAPI: `/openap
 
 Recursos clínicos exigem o cookie da sessão (`__Host-kinua` com HTTPS, `biometria_session` sem). Mutações exigem `X-Requested-With: Biometria` e Origin permitido quando presente.
 
+Repetir um envio cuja resposta se perdeu não duplica nem gera conflito: `POST /patients` aceita um `id` (UUID) criado
+pela tela, e a edição que chega de novo com o mesmo conteúdo recebe 200. Conteúdo diferente sobre versão antiga continua 409.
+
 ## Rotas
 
 O contrato completo está em `frontend/engines/api/openapi.json`, gerado por `python backend/scripts/export_openapi.py`.

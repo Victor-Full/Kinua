@@ -171,7 +171,9 @@ def lock_clinic(db, identifier):
     clinic = db.scalar(
         select(m.Clinic)
         .where(m.Clinic.id == identifier)
-        .with_for_update()
+        # Sem `key_share`, o cadastro de um usuário pararia toda gravação que cita a
+        # clínica, e travaria com quem responde ao convite no mesmo instante.
+        .with_for_update(key_share=True)
         .execution_options(populate_existing=True)
     )
     if not clinic:

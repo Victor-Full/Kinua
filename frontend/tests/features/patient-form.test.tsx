@@ -40,6 +40,22 @@ it("cadastra com números convertidos e campos vazios como texto vazio", async (
   });
 });
 
+it("repetir depois de uma queda de rede leva o mesmo código", async () => {
+  const create = vi
+    .spyOn(kinua, "createPatient")
+    .mockRejectedValueOnce(new Error("Sem conexão"))
+    .mockResolvedValue(patient);
+  const { onSaved } = open();
+  type("Nome completo", "Paciente QA");
+  submit();
+  expect(await screen.findByText("Sem conexão")).toBeTruthy();
+  submit();
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  const [first, second] = create.mock.calls.map(([body]) => body.id);
+  expect(first).toMatch(/^[0-9a-f-]{36}$/);
+  expect(second).toBe(first);
+});
+
 it("na edição envia a versão aberta e mantém o texto se outra pessoa salvou antes", async () => {
   const update = vi
     .spyOn(kinua, "updatePatient")

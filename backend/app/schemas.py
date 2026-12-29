@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Literal
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -104,6 +105,11 @@ class PatientInput(StrictModel):
         if value > date.today() or value.year < 1900:
             raise ValueError("Data de nascimento inválida")
         return value
+
+
+class PatientCreate(PatientInput):
+    # Criado pela tela: repetir o envio depois de uma queda de rede não duplica.
+    id: UUID = Field(default_factory=uuid4)
 
 
 class PatientUpdate(PatientInput):
